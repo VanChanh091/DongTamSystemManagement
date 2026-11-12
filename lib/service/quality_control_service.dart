@@ -1,11 +1,11 @@
-import 'package:dio/dio.dart';
-import 'package:dongtam/data/models/qualityControl/qcWaitingCheck/qc_sample_result_model.dart';
-import 'package:dongtam/data/models/qualityControl/qcWaitingCheck/qc_sample_submit_model.dart';
-import 'package:dongtam/data/models/qualityControl/qcWaitingCheck/qc_session_model.dart';
-import 'package:dongtam/data/models/qualityControl/qc_shift.dart';
-import 'package:dongtam/data/models/qualityControl/qcInspection/inspection_request_model.dart';
-import 'package:dongtam/utils/handleError/dio_client.dart';
-import 'package:dongtam/utils/helper/helper_service.dart';
+import "package:dio/dio.dart";
+import "package:dongtam/data/models/qualityControl/qcWaitingCheck/qc_sample_result_model.dart";
+import "package:dongtam/data/models/qualityControl/qcWaitingCheck/qc_sample_submit_model.dart";
+import "package:dongtam/data/models/qualityControl/qcWaitingCheck/qc_session_model.dart";
+import "package:dongtam/data/models/qualityControl/qc_shift.dart";
+import "package:dongtam/data/models/qualityControl/qcInspection/inspection_request_model.dart";
+import "package:dongtam/utils/handleError/dio_client.dart";
+import "package:dongtam/utils/helper/helper_service.dart";
 
 class QualityControlService {
   final Dio dioService = DioClient().dio;
@@ -62,7 +62,7 @@ class QualityControlService {
     return HelperService().updateItem(
       endpoint: "qc/result/confirm",
       queryParameters: {},
-      body: {"planningId": planningId, 'planningBoxId': planningBoxId, "isPaper": isPaper},
+      body: {"planningId": planningId, "planningBoxId": planningBoxId, "isPaper": isPaper},
     );
   }
 
@@ -73,14 +73,16 @@ class QualityControlService {
     int? planningBoxId,
     int totalSample = 3,
     required List<QcSampleSubmitModel> samples,
+    bool? isFinal,
   }) async {
     final data = {
-      'inboundQty': inboundQty,
+      "inboundQty": inboundQty,
       "processType": processType,
       "planningId": planningId,
       "planningBoxId": planningBoxId,
       "totalSample": totalSample,
       "samples": samples.map((sample) => sample.toJson()).toList(),
+      if (isFinal != null) "isFinal": isFinal,
     };
 
     return HelperService().addItem(endpoint: "qc/submit", body: data);
@@ -172,7 +174,7 @@ class QualityControlService {
     return HelperService().fetchSingleData<T>(
       endpoint: "qc/inspection/check",
       queryParameters: {
-        'isPaper': isPaper,
+        "isPaper": isPaper,
         "planningId": planningId,
         "planningBoxId": planningBoxId,
         "machine": machine,

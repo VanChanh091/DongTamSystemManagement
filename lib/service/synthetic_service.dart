@@ -2,6 +2,7 @@ import "dart:io";
 
 import "package:dio/dio.dart";
 import "package:dongtam/data/models/order/order_model.dart";
+import "package:dongtam/data/models/synthetic/production/production_multi_year_comparison_model.dart";
 import "package:dongtam/data/models/synthetic/production/production_stage1_report_model.dart";
 import "package:dongtam/data/models/planning/planning_box_model.dart";
 import "package:dongtam/data/models/planning/planning_paper_model.dart";
@@ -254,5 +255,21 @@ class SyntheticService {
       fromJson: (json) => ProductionCombinedReportModel.fromJson(json),
     );
     return result ?? ProductionCombinedReportModel(machines: [], workers: []);
+  }
+
+  Future<ProductionMultiYearComparisonModel?> getProductionMultiYearComparison({
+    required List<int> years,
+    String target = "machine",
+    String? dimensionKey,
+  }) async {
+    return await HelperService().fetchingSingleListData<ProductionMultiYearComparisonModel>(
+      endpoint: "synthetic/report-production/comparison",
+      queryParameters: {
+        "years": years.join(","),
+        "target": target,
+        if (dimensionKey != null && dimensionKey != "Tất cả") "dimensionKey": dimensionKey,
+      },
+      fromJson: (json) => ProductionMultiYearComparisonModel.fromJson(json),
+    );
   }
 }

@@ -18,6 +18,11 @@ class PageRule {
   static const sale = PageRule(departments: ["Sale"], permissions: ["sale"], requireDept: true);
   static const qc = PageRule(departments: ["QC"], requireDept: true);
   static const hr = PageRule(departments: ["HR"], permissions: ["HR"], requireDept: true);
+  static const delivery = PageRule(
+    departments: ["Delivery"],
+    permissions: ["delivery"],
+    requireDept: true,
+  );
   static const plan = PageRule(
     departments: ["Operation"],
     permissions: ["plan"],

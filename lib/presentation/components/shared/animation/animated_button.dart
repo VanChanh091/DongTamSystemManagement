@@ -6,14 +6,16 @@ class AnimatedButton extends StatefulWidget {
   final Function()? onPressed;
   final IconData? icon;
   final String label;
+  final double? fontSize;
   final dynamic backgroundColor;
   final Color foregroundColor;
 
   const AnimatedButton({
     super.key,
     required this.onPressed,
-    required this.label,
     required this.icon,
+    required this.label,
+    this.fontSize = 15,
     this.backgroundColor,
     this.foregroundColor = Colors.white,
   });
@@ -49,7 +51,7 @@ class _AnimatedButtonState extends State<AnimatedButton> {
                   : const SizedBox.shrink(),
           label: Text(
             widget.label,
-            style: GoogleFonts.inter(fontSize: 15.5, fontWeight: FontWeight.bold),
+            style: GoogleFonts.inter(fontSize: widget.fontSize, fontWeight: FontWeight.bold),
           ),
           style: ElevatedButton.styleFrom(
             backgroundColor: bgColor,

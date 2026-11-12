@@ -417,7 +417,8 @@ class MachineBoxDatasource extends DataGridSource {
               label: _formatCellValueBool(dataCell),
               alignment: alignment,
               cellColor: cellColor,
-              textStyle: customTextStyle, zoom: zoom,
+              textStyle: customTextStyle,
+              zoom: zoom,
             );
 
             return PulsingRowAnimation(isFailed: isFailed, child: cellWidget);

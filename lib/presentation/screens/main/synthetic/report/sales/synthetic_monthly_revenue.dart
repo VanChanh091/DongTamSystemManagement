@@ -10,7 +10,6 @@ import 'package:dongtam/presentation/components/sources/synthetic/report/sales/m
 import 'package:dongtam/service/customer_service.dart';
 import 'package:dongtam/service/synthetic_service.dart';
 import 'package:dongtam/utils/helper/skeleton/skeleton_loading.dart';
-import 'package:dongtam/utils/helper/style_table.dart';
 import 'package:dongtam/utils/logger/app_logger.dart';
 import 'package:dongtam/utils/storage/sharedPreferences/column_width_table.dart';
 import 'package:dongtam/presentation/screens/main/synthetic/report/sales/top_tab_synthetic_revenue.dart';
@@ -419,21 +418,10 @@ class _SyntheticMonthlyRevenueState extends State<SyntheticMonthlyRevenue> {
                             zoom: zoom,
                           ),
 
-                          stackedHeaderRows: <StackedHeaderRow>[
-                            StackedHeaderRow(
-                              cells: [
-                                StackedHeaderCell(
-                                  columnNames: ["totalBeforeVat", "totalVat", "salesAmount"],
-                                  child: Obx(
-                                    () => formatColumn(
-                                      label: "DS Bán Hàng",
-                                      themeController: themeController,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                          stackedHeaderRows: buildMonthlyRevenueSHR(
+                            themeController: themeController,
+                            zoom: zoom,
+                          ),
 
                           tableSummaryRows: [
                             GridTableSummaryRow(
@@ -444,6 +432,16 @@ class _SyntheticMonthlyRevenueState extends State<SyntheticMonthlyRevenue> {
                                 GridSummaryColumn(
                                   name: 'sumOrderApproved',
                                   columnName: 'orderApprovedAmount',
+                                  summaryType: GridSummaryType.sum,
+                                ),
+                                GridSummaryColumn(
+                                  name: 'sumPaperProduction',
+                                  columnName: 'paperProductionAmount',
+                                  summaryType: GridSummaryType.sum,
+                                ),
+                                GridSummaryColumn(
+                                  name: 'sumBoxProduction',
+                                  columnName: 'boxProductionAmount',
                                   summaryType: GridSummaryType.sum,
                                 ),
                                 GridSummaryColumn(

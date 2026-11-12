@@ -17,6 +17,9 @@ class DialogCheckQC extends StatefulWidget {
   final VoidCallback onQcSessionAddOrUpdate;
   final String type;
   final int valueInbound;
+  final int? quantityCustomer;
+  final int? totalProduced;
+  final int? totalInbounded;
 
   const DialogCheckQC({
     super.key,
@@ -25,6 +28,9 @@ class DialogCheckQC extends StatefulWidget {
     required this.onQcSessionAddOrUpdate,
     required this.type,
     required this.valueInbound,
+    this.quantityCustomer,
+    this.totalProduced,
+    this.totalInbounded,
   });
 
   @override
@@ -41,6 +47,14 @@ class _DialogCheckQcPaperState extends State<DialogCheckQC> {
   List<QcCriteriaModel> criteriaList = [];
   Map<int, Map<String, bool>> samples = {};
   String? inboundQtyError;
+  bool isFinal = false;
+
+  int get _enteredQty => int.tryParse(qtyController.trimmed) ?? widget.valueInbound;
+  int get _totalInboundAfter => (widget.totalInbounded ?? 0) + _enteredQty;
+  bool get _isShortOfCustomer =>
+      (widget.quantityCustomer ?? 0) > 0 && _totalInboundAfter < widget.quantityCustomer!;
+  bool get _isAllProducedInbounded =>
+      (widget.totalProduced ?? 0) > 0 && _totalInboundAfter >= widget.totalProduced!;
 
   @override
   void initState() {
@@ -48,6 +62,16 @@ class _DialogCheckQcPaperState extends State<DialogCheckQC> {
 
     futureCriteria = AdminService().getAllQcCriteria(type: widget.type);
     qtyController.text = widget.valueInbound.toString();
+
+    // Chỉ tự động check khi tổng số lượng nhập >= số lượng khách đặt
+    if (widget.type == "box") {
+      final totalInboundAfter = (widget.totalInbounded ?? 0) + widget.valueInbound;
+      final customerQty = widget.quantityCustomer ?? 0;
+
+      if (customerQty > 0 && totalInboundAfter >= customerQty) {
+        isFinal = true;
+      }
+    }
   }
 
   // check REQUIRED criteria
@@ -68,9 +92,63 @@ class _DialogCheckQcPaperState extends State<DialogCheckQC> {
       return;
     }
 
-    try {
-      AppLogger.i("Thêm phiên kiểm tra mới cho ${widget.type == "paper" ? "giấy" : "thùng"}");
+    // Chốt chặn 2: Nếu nhập hết hàng xưởng làm nhưng chưa đủ đơn đặt VÀ user chưa tick isFinal
+    if (widget.type == "box" && !isFinal && _isShortOfCustomer && _isAllProducedInbounded) {
+      final bool? confirmFinal = await showDialog<bool>(
+        context: context,
+        builder:
+            (ctx) => AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              title: const Row(
+                children: [
+                  Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 28),
+                  SizedBox(width: 8),
+                  Text(
+                    "Xác nhận đợt nhập kho",
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                  ),
+                ],
+              ),
+              content: Text(
+                "Bạn đang nhập kho toàn bộ sản lượng hiện có ($_totalInboundAfter/${widget.totalProduced} thùng), "
+                "nhưng số lượng vẫn ít hơn đơn đặt (${widget.quantityCustomer} thùng) và bạn CHƯA chọn Chốt hoàn tất.\n\n"
+                "Đơn hàng này có tiếp tục chạy bù đợt tiếp theo không?",
+                style: const TextStyle(fontSize: 15),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text(
+                    "Có, xưởng sẽ chạy bù",
+                    style: TextStyle(color: Colors.blueGrey, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                  ),
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text(
+                    "Không, chốt hoàn tất",
+                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+      );
 
+      if (confirmFinal == null) return;
+      if (confirmFinal == true) {
+        setState(() => isFinal = true);
+      }
+    }
+
+    _executeSubmit();
+  }
+
+  void _executeSubmit() async {
+    try {
       final submitSamples =
           samples.entries.map((entry) {
             return QcSampleSubmitModel(sampleIndex: entry.key, checklist: entry.value);
@@ -83,6 +161,7 @@ class _DialogCheckQcPaperState extends State<DialogCheckQC> {
         planningBoxId: widget.planningBoxId,
         totalSample: submitSamples.length,
         samples: submitSamples,
+        isFinal: widget.type == "box" ? isFinal : null,
       );
 
       // clear lỗi
@@ -244,46 +323,97 @@ class _DialogCheckQcPaperState extends State<DialogCheckQC> {
     );
   }
 
-  // ===== QTY INPUT =====
+  // ===== QTY INPUT & FINAL CHECKBOX =====
   Widget buildQtyInput() {
     final enabled = isAllChecked;
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text("SL Nhập Kho:", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        const SizedBox(width: 16),
-        Expanded(
-          child: TextFormField(
-            controller: qtyController,
-            enabled: enabled,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              hintText: "Nhập số lượng",
-              filled: true,
-              fillColor: enabled ? Colors.white : Colors.grey.shade200,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-              errorText: inboundQtyError,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const Text("SL Nhập Kho:", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 4,
+              child: TextFormField(
+                controller: qtyController,
+                enabled: enabled,
+                keyboardType: TextInputType.number,
+                onChanged: (val) {
+                  setState(() {
+                    if (widget.type == "box") {
+                      final customerQty = widget.quantityCustomer ?? 0;
+                      if (customerQty > 0 && _totalInboundAfter >= customerQty) {
+                        isFinal = true;
+                      }
+                    }
+                  });
+                },
+                decoration: InputDecoration(
+                  hintText: "Nhập số lượng",
+                  filled: true,
+                  fillColor: enabled ? Colors.white : Colors.grey.shade200,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  errorText: inboundQtyError,
+                ),
+                validator: (value) {
+                  if (!enabled) return null;
+                  if (value == null || value.isEmpty) {
+                    return "Vui lòng nhập số lượng";
+                  }
+
+                  final qty = int.tryParse(value);
+                  if (qty == null) {
+                    return "Chỉ chấp nhận số nguyên";
+                  }
+
+                  if (qty <= 0) {
+                    return "Số lượng phải lớn hơn 0";
+                  }
+                  return null;
+                },
+              ),
             ),
-            validator: (value) {
-              if (!enabled) return null;
-              if (value == null || value.isEmpty) {
-                return "Vui lòng nhập số lượng";
-              }
-
-              final qty = int.tryParse(value);
-              if (qty == null) {
-                return "Chỉ chấp nhận số nguyên";
-              }
-
-              if (qty <= 0) {
-                return "Số lượng phải lớn hơn 0";
-              }
-              return null;
-            },
-          ),
+            if (widget.type == "box") ...[
+              const SizedBox(width: 20),
+              InkWell(
+                onTap: () => setState(() => isFinal = !isFinal),
+                borderRadius: BorderRadius.circular(6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Checkbox(
+                      value: isFinal,
+                      activeColor: Colors.green,
+                      onChanged: (val) => setState(() => isFinal = val ?? false),
+                    ),
+                    const Text(
+                      "Chốt nhập kho (Đợt cuối)",
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
         ),
+        if (widget.type == "box" && _isShortOfCustomer && _isAllProducedInbounded)
+          Padding(
+            padding: const EdgeInsets.only(top: 8.0, left: 4.0),
+            child: Text(
+              "⚠️ Đơn hàng thiếu ${widget.quantityCustomer! - _totalInboundAfter} thùng so với đơn đặt "
+              "($_totalInboundAfter/${widget.quantityCustomer}), nhưng đã nhập hết toàn bộ sản phẩm xưởng làm ra "
+              "($_totalInboundAfter/${widget.totalProduced}). Nếu xưởng KHÔNG chạy bù thêm đợt sau, vui lòng tích chọn để chốt hoàn tất đơn.",
+              style: const TextStyle(
+                color: Colors.orange,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
       ],
     );
   }

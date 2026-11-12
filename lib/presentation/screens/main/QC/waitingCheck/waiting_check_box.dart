@@ -239,29 +239,31 @@ class _WaitingCheckBoxState extends State<WaitingCheckBox> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       //inbound warehouse
-                      AnimatedButton(
-                        onPressed:
-                            qcCheck
-                                ? () async {
-                                  final int remainQty =
-                                      requestQtyProduced - selectedPlanning!.getTotalQtyInbound;
+                      qcCheck
+                          ? AnimatedButton(
+                            onPressed: () async {
+                              final int remainQty =
+                                  requestQtyProduced - selectedPlanning!.getTotalQtyInbound;
 
-                                  showDialog(
-                                    context: context,
-                                    builder:
-                                        (_) => DialogCheckQC(
-                                          planningBoxId: selectedPlanningBoxIds!,
-                                          onQcSessionAddOrUpdate: () => loadBoxWaiting(),
-                                          valueInbound: remainQty,
-                                          type: "box",
-                                        ),
-                                  );
-                                }
-                                : null,
-                        label: "Nhập Kho",
-                        icon: Symbols.input,
-                        backgroundColor: themeController.buttonColor,
-                      ),
+                              showDialog(
+                                context: context,
+                                builder:
+                                    (_) => DialogCheckQC(
+                                      planningBoxId: selectedPlanningBoxIds!,
+                                      onQcSessionAddOrUpdate: () => loadBoxWaiting(),
+                                      valueInbound: remainQty,
+                                      type: "box",
+                                      quantityCustomer: selectedPlanning.order?.quantityCustomer,
+                                      totalProduced: requestQtyProduced,
+                                      totalInbounded: selectedPlanning.getTotalQtyInbound,
+                                    ),
+                              );
+                            },
+                            label: "Nhập Kho",
+                            icon: Symbols.input,
+                            backgroundColor: themeController.buttonColor,
+                          )
+                          : const SizedBox.shrink(),
                       const SizedBox(width: 8),
                     ],
                   );

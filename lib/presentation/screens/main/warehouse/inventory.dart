@@ -223,8 +223,7 @@ class _InventoryState extends State<Inventory> {
                 return SliderZoom(
                   zoomLevel: zoom,
                   onZoomChanged: _updateZoom,
-                  // initialMargin: Offset(73, 125),
-                  initialMargin: Offset(73, 152),
+                  initialMargin: Offset(75, 200),
                   buttonColor: themeController.buttonColor.value,
                 );
               },

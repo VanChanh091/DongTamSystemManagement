@@ -1,13 +1,13 @@
 import "package:flutter/material.dart";
-import "package:flutter_secure_storage/flutter_secure_storage.dart";
 import "package:get/get.dart";
+import "package:shared_preferences/shared_preferences.dart";
 
 class ThemeController extends GetxController {
   static const _keyThemeColor = "theme_color";
   static const _keyButtonColor = "button_color";
   static const _keyIsThemeCustomized = "is_theme_customized";
 
-  final _storage = const FlutterSecureStorage();
+  SharedPreferences? _prefs;
 
   //default color
   static const Color defaultThemeColor = Color(0xffcfa381);
@@ -26,18 +26,20 @@ class ThemeController extends GetxController {
   }
 
   Future<void> _loadTheme() async {
-    final hexColor = await _storage.read(key: _keyThemeColor);
-    final hexButtonColor = await _storage.read(key: _keyButtonColor);
-    final customizedFlag = await _storage.read(key: _keyIsThemeCustomized);
+    _prefs = await SharedPreferences.getInstance();
 
-    if (hexColor != null) {
-      currentColor.value = Color(int.parse(hexColor, radix: 16));
+    final savedThemeColor = _prefs?.getInt(_keyThemeColor);
+    final savedButtonColor = _prefs?.getInt(_keyButtonColor);
+    final customizedFlag = _prefs?.getBool(_keyIsThemeCustomized);
+
+    if (savedThemeColor != null) {
+      currentColor.value = Color(savedThemeColor);
     }
-    if (hexButtonColor != null) {
-      buttonColor.value = Color(int.parse(hexButtonColor, radix: 16));
+    if (savedButtonColor != null) {
+      buttonColor.value = Color(savedButtonColor);
     }
 
-    isThemeCustomized.value = customizedFlag == "true";
+    isThemeCustomized.value = customizedFlag ?? false;
   }
 
   Future<void> updateColor({required Color newColor}) async {
@@ -45,26 +47,23 @@ class ThemeController extends GetxController {
     buttonColor.value = newColor;
     isThemeCustomized.value = true;
 
-    await _storage.write(key: _keyThemeColor, value: newColor.toARGB32().toRadixString(16));
-    await _storage.write(key: _keyButtonColor, value: newColor.toARGB32().toRadixString(16));
-    await _storage.write(key: _keyIsThemeCustomized, value: "true");
+    _prefs ??= await SharedPreferences.getInstance();
+
+    // Lưu mã màu ARGB 32-bit và cờ boolean trực tiếp
+    await _prefs!.setInt(_keyThemeColor, newColor.toARGB32());
+    await _prefs!.setInt(_keyButtonColor, newColor.toARGB32());
+    await _prefs!.setBool(_keyIsThemeCustomized, true);
   }
 
-  void resetColor() async {
+  Future<void> resetColor() async {
     currentColor.value = defaultThemeColor;
     buttonColor.value = defaultButtonColor;
     isThemeCustomized.value = false;
 
-    await _storage.write(
-      key: _keyThemeColor,
-      value: defaultThemeColor.toARGB32().toRadixString(16),
-    );
+    _prefs ??= await SharedPreferences.getInstance();
 
-    await _storage.write(
-      key: _keyButtonColor,
-      value: defaultButtonColor.toARGB32().toRadixString(16),
-    );
-
-    await _storage.write(key: _keyIsThemeCustomized, value: "false");
+    await _prefs!.setInt(_keyThemeColor, defaultThemeColor.toARGB32());
+    await _prefs!.setInt(_keyButtonColor, defaultButtonColor.toARGB32());
+    await _prefs!.setBool(_keyIsThemeCustomized, false);
   }
 }

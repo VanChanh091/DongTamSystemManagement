@@ -1,7 +1,7 @@
-import 'package:dongtam/data/controller/theme_controller.dart';
-import 'package:dongtam/utils/helper/style_table.dart';
-import 'package:flutter/material.dart';
-import 'package:syncfusion_flutter_datagrid/datagrid.dart';
+import "package:dongtam/data/controller/theme_controller.dart";
+import "package:dongtam/utils/helper/style_table.dart";
+import "package:flutter/material.dart";
+import "package:syncfusion_flutter_datagrid/datagrid.dart";
 
 List<GridColumn> buildProductionReportColumns({
   required ThemeController themeController,
@@ -20,7 +20,7 @@ List<GridColumn> buildProductionReportColumns({
     if (isMachine) {"key": "fulfillmentRate", "title": "% Đạt KH"},
     {"key": "timeAdherenceRate", "title": "Chỉ Số Định Mức"},
     {"key": "totalQcErrors", "title": "Số Lỗi"},
-    {"key": "qcErrorPerTon", "title": "% Lỗi (Tấn Giấy)"},
+    {"key": "qcErrorPerTon", "title": "% Lỗi/Tấn Giấy"},
   ];
 
   return buildGridColumns(

@@ -264,6 +264,47 @@ class _SyntheticYearlyErrProductionState extends State<SyntheticYearlyErrProduct
                           return Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              // Dropdown machine
+                              buildDropdownItems(
+                                value:
+                                    machineItems.contains(selectedMachine)
+                                        ? selectedMachine
+                                        : machineItems.first,
+                                items: machineItems,
+                                width: 180,
+                                itemLabelBuilder: (item) => item == "Tất cả" ? "Máy: Tất cả" : item,
+                                onChanged: (value) {
+                                  if (value != null && value != selectedMachine) {
+                                    setState(() {
+                                      selectedMachine = value;
+                                    });
+                                    _loadReport();
+                                  }
+                                },
+                              ),
+                              const SizedBox(width: 12),
+
+                              // Dropdown employee
+                              buildDropdownItems(
+                                value:
+                                    empUserItems.contains(selectedEmpUser)
+                                        ? selectedEmpUser
+                                        : empUserItems.first,
+                                items: empUserItems,
+                                width: 200,
+                                itemLabelBuilder:
+                                    (item) => item == "Tất cả" ? "Nhân viên: Tất cả" : item,
+                                onChanged: (value) {
+                                  if (value != null && value != selectedEmpUser) {
+                                    setState(() {
+                                      selectedEmpUser = value;
+                                    });
+                                    _loadReport();
+                                  }
+                                },
+                              ),
+                              const SizedBox(width: 12),
+
                               // Year Picker
                               SizedBox(
                                 width: 170,
@@ -306,45 +347,6 @@ class _SyntheticYearlyErrProductionState extends State<SyntheticYearlyErrProduct
                                     ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 12),
-
-                              // Dropdown machine
-                              buildDropdownItems(
-                                value:
-                                    machineItems.contains(selectedMachine)
-                                        ? selectedMachine
-                                        : machineItems.first,
-                                items: machineItems,
-                                width: 180,
-                                itemLabelBuilder: (item) => item == "Tất cả" ? "Máy: Tất cả" : item,
-                                onChanged: (value) {
-                                  if (value != null && value != selectedMachine) {
-                                    setState(() {
-                                      selectedMachine = value;
-                                    });
-                                    _loadReport();
-                                  }
-                                },
-                              ),
-                              const SizedBox(width: 12),
-
-                              // Dropdown employee
-                              buildDropdownItems(
-                                value:
-                                    empUserItems.contains(selectedEmpUser)
-                                        ? selectedEmpUser
-                                        : empUserItems.first,
-                                items: empUserItems,
-                                width: 180,
-                                onChanged: (value) {
-                                  if (value != null && value != selectedEmpUser) {
-                                    setState(() {
-                                      selectedEmpUser = value;
-                                    });
-                                    _loadReport();
-                                  }
-                                },
                               ),
                             ],
                           );

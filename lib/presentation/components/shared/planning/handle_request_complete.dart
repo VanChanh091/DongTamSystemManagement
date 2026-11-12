@@ -56,6 +56,7 @@ Future<void> handlePlanningTask({
         "PLANNING_NO_PRODUCED_QUANTITY" => e.message!,
         "PLANNING_NOT_FAILED" => e.message!,
         "INSPECTION_REQUEST_EXISTS" => e.message!,
+        "ACCESS_DENIED" => e.message ?? "Bạn không có quyền thao tác trên máy này",
         _ => "Có lỗi xảy ra, vui lòng thử lại",
       };
       showSnackBarError(context, errorText);

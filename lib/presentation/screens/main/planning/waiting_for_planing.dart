@@ -75,7 +75,11 @@ class WaitingForPlanningState extends State<WaitingForPlanning> {
     super.initState();
     loadOrders();
 
-    isPlan = userController.hasPermission(permission: "plan");
+    isPlan = userController.canAccess(
+      roles: ["manager"],
+      departments: ["Operation", "Sale"],
+      requireDept: true,
+    );
 
     columns = buildColumnPlanning(themeController: themeController, zoomNotifier: _zoomNotifier);
     ColumnWidthTable.loadWidths(tableKey: "waitingPlanning", columns: columns).then((w) {

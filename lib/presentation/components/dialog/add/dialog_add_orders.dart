@@ -387,6 +387,39 @@ class _OrderDialogState extends State<OrderDialog> {
       return;
     }
 
+    // Chặn lưu khi Mã sản phẩm không khớp Sóng / Số lớp với Kết cấu
+    if (structureController.text.trim().isNotEmpty) {
+      final structWave = _detectWaveFromForm();
+      final structLayers = _countLayersFromForm();
+      final prod =
+          selectedProduct ??
+          allProducts.firstWhereOrNull(
+            (p) =>
+                p.productId.trim().toUpperCase() == productIdController.text.trim().toUpperCase(),
+          );
+
+      if (prod != null) {
+        final prodWave = prod.wave?.trim().toUpperCase();
+        final prodLayers = prod.layerCount;
+
+        final waveMismatch =
+            prodWave != null &&
+            prodWave.isNotEmpty &&
+            structWave.isNotEmpty &&
+            prodWave != structWave;
+        final layerMismatch =
+            prodLayers != null && prodLayers > 0 && structLayers > 0 && prodLayers != structLayers;
+
+        if (waveMismatch || layerMismatch) {
+          showSnackBarError(
+            context,
+            "Không thể lưu: Sản phẩm '${prod.productId}' (Sóng ${prod.wave}, ${prod.layerCount} lớp) không khớp với kết cấu đang nhập (Sóng $structWave, $structLayers lớp). Vui lòng kiểm tra lại!",
+          );
+          return;
+        }
+      }
+    }
+
     try {
       final prefix = orderIdController.text.toUpperCase();
 
@@ -1388,6 +1421,7 @@ class _OrderDialogState extends State<OrderDialog> {
       context: context,
       builder:
           (ctx) => PaperStructureHelper(
+            productName: selectedProduct?.productName ?? nameSpController.text,
             allPapers: allPapers,
             initialData: {
               "day": dayController.text,
@@ -1426,6 +1460,45 @@ class _OrderDialogState extends State<OrderDialog> {
         songE2Controller.text = result.songE2 ?? "";
         matE2Controller.text = result.matE2 ?? "";
       });
+
+      if (!mounted) return;
+      if (result.wave != null &&
+          selectedProduct?.wave != null &&
+          selectedProduct!.wave!.isNotEmpty) {
+        if (result.wave!.toUpperCase() != selectedProduct!.wave!.toUpperCase()) {
+          showSnackBarWarning(
+            context,
+            "Cảnh báo: Kết cấu vừa chọn (Sóng ${result.wave}) khác với sóng của mã sản phẩm (Sóng ${selectedProduct!.wave})",
+          );
+        }
+      }
     }
+  }
+
+  int _countLayersFromForm() {
+    return [
+      dayController,
+      songEController,
+      matEController,
+      songBController,
+      matBController,
+      songCController,
+      matCController,
+      songAController,
+      matAController,
+      songE2Controller,
+      matE2Controller,
+    ].where((c) => c.text.trim().isNotEmpty).length;
+  }
+
+  String _detectWaveFromForm() {
+    final hasE = songEController.text.trim().isNotEmpty || matEController.text.trim().isNotEmpty;
+    final hasB = songBController.text.trim().isNotEmpty || matBController.text.trim().isNotEmpty;
+    final hasC = songCController.text.trim().isNotEmpty || matCController.text.trim().isNotEmpty;
+    final hasA = songAController.text.trim().isNotEmpty || matAController.text.trim().isNotEmpty;
+    final hasE2 = songE2Controller.text.trim().isNotEmpty || matE2Controller.text.trim().isNotEmpty;
+
+    if (hasE2) return hasB ? "EBE" : (hasC ? "ECE" : "EE");
+    return [if (hasE) "E", if (hasB) "B", if (hasC) "C", if (hasA) "A"].join();
   }
 }

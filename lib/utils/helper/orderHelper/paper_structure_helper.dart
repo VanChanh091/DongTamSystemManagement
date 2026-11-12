@@ -1,13 +1,14 @@
-import 'package:flutter/material.dart';
-import 'package:dongtam/utils/helper/orderHelper/paper_picker_dialog.dart';
-import 'package:dongtam/data/models/order/model_helper/paper_structure_result.dart';
-import 'package:dongtam/data/models/order/model_helper/paper_classification_item.dart';
+import "package:flutter/material.dart";
+import "package:dongtam/utils/helper/orderHelper/paper_picker_dialog.dart";
+import "package:dongtam/data/models/order/model_helper/paper_structure_result.dart";
+import "package:dongtam/data/models/order/model_helper/paper_classification_item.dart";
 
 class PaperStructureHelper extends StatefulWidget {
   final List<PaperClassificationItem> allPapers;
   final Map<String, String?>? initialData;
   final String? initialWave;
   final int? initialLayerCount;
+  final String? productName;
 
   const PaperStructureHelper({
     super.key,
@@ -15,6 +16,7 @@ class PaperStructureHelper extends StatefulWidget {
     this.initialData,
     this.initialWave,
     this.initialLayerCount,
+    this.productName,
   });
 
   @override
@@ -170,7 +172,7 @@ class _PaperStructureHelperState extends State<PaperStructureHelper> {
       "layers": [4, 5],
       "defaultLayer": 4,
     },
-    "EA": {
+    "BA": {
       "layers": [4, 5],
       "defaultLayer": 4,
     },
@@ -213,7 +215,7 @@ class _PaperStructureHelperState extends State<PaperStructureHelper> {
       "EE": ["E", "E2"],
       "EB": ["E", "B"],
       "EC": ["E", "C"],
-      "EA": ["E", "A"],
+      "BA": ["B", "A"],
       "BC": ["B", "C"],
       "EBE": ["E", "B", "E2"],
       "ECE": ["E", "C", "E2"],
@@ -239,6 +241,60 @@ class _PaperStructureHelperState extends State<PaperStructureHelper> {
     }
 
     return slots;
+  }
+
+  // Hàm phân loại slot là Giấy Sóng hay Giấy Mặt theo productName
+  bool _isSlotFlute(int index, int totalSlots, bool defaultIsFlute) {
+    final name = (widget.productName ?? "").toUpperCase();
+    if (name.isEmpty) return defaultIsFlute;
+
+    // 1. Kiểm tra có chứa mã giấy mặt (2N, 1W, 1N, 2W, 1V, 1T, 1I...) hay không
+    final hasLiner = RegExp(r'\b\d+[NWVTI]\b').hasMatch(name);
+    final hasX = RegExp(r'\b\d+X\b').hasMatch(name);
+
+    // 2. Case All-X (2X, 3X, 4X, 5X...): Chỉ kích hoạt khi KHÔNG CÓ bất kỳ mã giấy mặt nào
+    if (!hasLiner && RegExp(r'\b[2-7]X\b').hasMatch(name)) {
+      return true; // Tất cả slot đều là Giấy Sóng
+    }
+
+    // 3. Case All-Liner (vd: 2B 2N, 2B 2W...): Có mã giấy mặt, KHÔNG CÓ X và tổng số bằng số lớp -> tất cả là Giấy Mặt
+    if (hasLiner && !hasX && RegExp('\\b$currentLayerCount[NWVTI]\\b').hasMatch(name)) {
+      return false; // Tất cả slot đều là Giấy Mặt
+    }
+
+    // Nhóm lớp lẻ (có đáy ở index 0)
+    if (currentLayerCount.isOdd) {
+      // 2N/3X, 2W/3X, 2N/1X, 1W/3X/1N... -> Đáy (0) và Mặt cuối cùng (totalSlots - 1) là Giấy Mặt, ở giữa là Giấy Sóng
+      if (RegExp(r'\b2[NW]\b').hasMatch(name) ||
+          (RegExp(r'\b1W\b').hasMatch(name) && RegExp(r'\b1N\b').hasMatch(name))) {
+        return index != 0 && index != totalSlots - 1;
+      }
+
+      // 1W/4X, 1N/4X, 1W/2X, 1V/4X, 1T/4X... -> Đáy (0) là Giấy Mặt, còn lại là Giấy Sóng
+      if (RegExp(r'\b1[NWVTI]\b').hasMatch(name)) {
+        return index != 0;
+      }
+
+      // 3N/2X -> các lớp mặt là Giấy Mặt, các lớp sóng là Giấy Sóng
+      if (RegExp(r'\b3N\b').hasMatch(name)) {
+        return defaultIsFlute;
+      }
+    }
+
+    // Nhóm lớp chẵn (không có đáy: 2B, 4BC, 6EBC...)
+    if (currentLayerCount.isEven) {
+      // 1W/3X, 1N/3X, 1W/1X, 1N/1X... -> mặt sóng lớn nhất (slot cuối) là Giấy Mặt, còn lại là Giấy Sóng
+      if (RegExp(r'\b1[NWVTI]\b').hasMatch(name)) {
+        return index != totalSlots - 1;
+      }
+
+      // Case 4BC 2N/2X, 4BC 2W/2X...
+      if (RegExp(r'\b2[NWVTI]\b').hasMatch(name)) {
+        return defaultIsFlute;
+      }
+    }
+
+    return defaultIsFlute;
   }
 
   @override
@@ -442,7 +498,8 @@ class _PaperStructureHelperState extends State<PaperStructureHelper> {
                 itemBuilder: (context, index) {
                   final slot = activeSlots[index];
                   final paper = chosenSlots[index];
-                  final isFlute = slot["isFlute"] as bool;
+                  final isFlute = _isSlotFlute(index, activeSlots.length, slot["isFlute"] as bool);
+                  final typeText = isFlute ? "Giấy Sóng" : "Giấy Mặt";
 
                   return Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -456,7 +513,7 @@ class _PaperStructureHelperState extends State<PaperStructureHelper> {
                     child: Row(
                       children: [
                         SizedBox(
-                          width: 130,
+                          width: 180,
                           child: Row(
                             children: [
                               Icon(
@@ -471,6 +528,22 @@ class _PaperStructureHelperState extends State<PaperStructureHelper> {
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
                                   color: Color(0xFF1E293B),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                decoration: BoxDecoration(
+                                  color: isFlute ? const Color(0xFFFEF3C7) : const Color(0xFFDCFCE7),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  typeText,
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: isFlute ? const Color(0xFFB45309) : const Color(0xFF15803D),
+                                  ),
                                 ),
                               ),
                             ],
@@ -518,7 +591,7 @@ class _PaperStructureHelperState extends State<PaperStructureHelper> {
                           onPressed: () {
                             PaperPickerDialog.show(
                               context: context,
-                              title: slot["name"],
+                              title: "${slot["name"]} ($typeText)",
                               isFluteOnly: isFlute,
                               allPapers: widget.allPapers,
                               onSelect: (selectedPaper) {
@@ -620,7 +693,12 @@ class _PaperStructureHelperState extends State<PaperStructureHelper> {
                                 };
                                 Navigator.pop(
                                   context,
-                                  PaperStructureResult.fromMap(previewResult, data),
+                                  PaperStructureResult.fromMap(
+                                    previewResult,
+                                    data,
+                                    wave: currentWave,
+                                    layerCount: currentLayerCount,
+                                  ),
                                 );
                               }
                               : null,

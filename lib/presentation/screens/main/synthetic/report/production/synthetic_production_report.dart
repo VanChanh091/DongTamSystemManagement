@@ -1,3 +1,5 @@
+import "package:dongtam/presentation/components/dialog/chart/dialog_production_comparison_chart.dart";
+import "package:dongtam/presentation/components/shared/animation/animated_button.dart";
 import "package:dongtam/presentation/components/shared/other/grid_resize_helper.dart";
 import "package:dongtam/presentation/components/shared/other/slider_zoom.dart";
 import "package:flutter/material.dart";
@@ -189,9 +191,37 @@ class _SyntheticProductionReportState extends State<SyntheticProductionReport> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
+                      isManager
+                          ? AnimatedButton(
+                            onPressed: () {
+                              showDialog(
+                                context: context,
+                                barrierDismissible: true,
+                                builder:
+                                    (context) => DialogProductionComparisonChart(
+                                      initialYear: selectedEndDate.year,
+                                      machineList:
+                                          _cachedProductionReport?.machines
+                                              .map((m) => m.dimensionKey)
+                                              .toList() ??
+                                          [],
+                                      workerList:
+                                          _cachedProductionReport?.workers
+                                              .map((w) => w.dimensionKey)
+                                              .toList() ??
+                                          [],
+                                    ),
+                              );
+                            },
+                            label: "Biểu đồ so sánh",
+                            icon: Icons.bar_chart_rounded,
+                          )
+                          : const SizedBox.shrink(),
+                      const SizedBox(width: 12),
+
                       // Nút chọn ngày / khoảng ngày
                       PickerDateHelper(
-                        width: 240,
+                        width: 220,
                         height: 38,
                         startDate: selectedStartDate,
                         endDate: selectedEndDate,
@@ -232,6 +262,7 @@ class _SyntheticProductionReportState extends State<SyntheticProductionReport> {
                           _loadReport();
                         },
                       ),
+                      const SizedBox(width: 5),
                     ],
                   ),
                 ),

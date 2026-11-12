@@ -28,7 +28,7 @@ import "package:dongtam/presentation/screens/main/delivery/delivery_prepare_good
 import "package:dongtam/presentation/screens/main/delivery/delivery_schedule.dart";
 import "package:dongtam/presentation/screens/main/delivery/delivery_planning.dart";
 import "package:dongtam/presentation/screens/main/employee/employee.dart";
-import "package:dongtam/presentation/screens/main/manufacture/box_printing_production.dart";
+import "package:dongtam/presentation/screens/main/manufacture/box_production.dart";
 import "package:dongtam/presentation/screens/main/manufacture/paper_production.dart";
 import "package:dongtam/presentation/screens/main/order/top_tab_order.dart";
 import "package:dongtam/presentation/screens/main/planning/planning_stop.dart";
@@ -42,9 +42,9 @@ import "package:dongtam/presentation/screens/main/QC/waitingCheck/waiting_check_
 import "package:dongtam/presentation/screens/main/QC/waitingCheck/waiting_check_paper.dart";
 import "package:dongtam/presentation/screens/main/QC/waitingCheck/waiting_check_scrap_report.dart";
 import "package:dongtam/presentation/screens/main/synthetic/report/sales/top_tab_synthetic_revenue.dart";
-import "package:dongtam/presentation/screens/main/warehouse/inventory.dart";
 import "package:dongtam/presentation/screens/main/warehouse/liquidation_inventory.dart";
 import "package:dongtam/presentation/screens/main/warehouse/outbound_history.dart";
+import "package:dongtam/presentation/screens/main/warehouse/top_tab_inventory.dart";
 import "package:dongtam/utils/helper/home/leaf_menu_config.dart";
 import "package:dongtam/utils/helper/home/page_rule.dart";
 import "package:flutter/material.dart";
@@ -74,6 +74,7 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
       icon: Icons.analytics,
       label: "Báo Cáo & Tổng Hợp",
       children: [
+        //synthetic
         GroupMenuConfig(
           icon: Icons.stacked_bar_chart,
           label: "Tổng Hợp",
@@ -82,16 +83,15 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
               icon: Symbols.orders,
               label: "Tổng Hợp Đơn Hàng",
               pageType: SyntheticOrder,
+              rule: const PageRule(
+                departments: ["Operation", "Sale", "Accountant"],
+                requireDept: true,
+              ),
             ),
             LeafMenuConfig(
               icon: Symbols.dual_screen,
               label: "Tổng Hợp Sản Xuất",
               pageType: SyntheticPlanning,
-            ),
-            LeafMenuConfig(
-              icon: Symbols.category,
-              label: "Phân Loại Giấy",
-              pageType: TopTabAdminPaperType,
             ),
             LeafMenuConfig(
               icon: Symbols.analytics,
@@ -107,6 +107,8 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
             ),
           ],
         ),
+
+        //report
         GroupMenuConfig(
           icon: Icons.folder_shared,
           label: "Lịch Sử",
@@ -123,7 +125,7 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
             ),
             LeafMenuConfig(
               icon: Icons.engineering_outlined,
-              label: "Tiến Trình Sản Xuất",
+              label: "Lịch Sử Kiểm Hàng",
               pageType: TopTabInspectionReport,
             ),
             LeafMenuConfig(
@@ -152,7 +154,11 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
       rule: const PageRule(departments: ["Accountant"], requireDept: true),
       children: [
         LeafMenuConfig(icon: Symbols.lab_profile, label: "Xuất Kho", pageType: OutboundHistory),
-        LeafMenuConfig(icon: Symbols.garage_home, label: "Kho Thành Phẩm", pageType: Inventory),
+        LeafMenuConfig(
+          icon: Symbols.garage_home,
+          label: "Kho Thành Phẩm",
+          pageType: TopTabInventory,
+        ),
         LeafMenuConfig(
           icon: Symbols.account_balance_wallet,
           label: "Công Nợ Khách Hàng",
@@ -164,6 +170,31 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
           pageType: DebtDeductionRequest,
           badge: badges.numberDebtDeduction,
           rule: const PageRule(roles: ["admin", "manager"]),
+        ),
+
+        //delivery
+        GroupMenuConfig(
+          label: "Giao Hàng",
+          icon: Symbols.airport_shuttle,
+          items: [
+            LeafMenuConfig(
+              icon: Symbols.calendar_add_on,
+              label: "Xếp Xe Giao Hàng",
+              pageType: DeliveryPlanning,
+              badge: badges.numberDeliveryRequest,
+            ),
+            LeafMenuConfig(
+              icon: Symbols.schedule,
+              label: "Lịch Giao Hàng",
+              pageType: DeliverySchedule,
+            ),
+            LeafMenuConfig(
+              icon: Symbols.local_shipping,
+              label: "Lệnh Xuất Hàng",
+              pageType: DeliveryPrepareGoods,
+              badge: badges.numberPrepareGoods,
+            ),
+          ],
         ),
       ],
     ),
@@ -191,24 +222,13 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
         ),
 
         //delivery
-        GroupMenuConfig(
-          icon: Icons.local_shipping,
-          label: "Giao Hàng",
-          items: [
-            LeafMenuConfig(
-              icon: Symbols.pending_actions,
-              label: "Đăng Ký Giao Hàng",
-              pageType: DeliveryEstimateTime,
-            ),
-            LeafMenuConfig(
-              icon: Symbols.calendar_add_on,
-              label: "Xếp Xe Giao Hàng",
-              pageType: DeliveryPlanning,
-              badge: badges.numberDeliveryRequest,
-            ),
-          ],
+        LeafMenuConfig(
+          icon: Symbols.pending_actions,
+          label: "Đăng Ký Giao Hàng",
+          pageType: DeliveryEstimateTime,
         ),
 
+        // statistics
         GroupMenuConfig(
           icon: Icons.bar_chart,
           label: "Thống Kê",
@@ -220,7 +240,7 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
             ),
             LeafMenuConfig(
               icon: Symbols.analytics,
-              label: "Báo Cáo Doanh Số",
+              label: "Thống Kê Doanh Số",
               pageType: TopTabBusinessRevenue,
             ),
           ],
@@ -232,7 +252,13 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
     DepartmentMenuConfig(
       icon: Icons.business_center,
       label: "Nghiệp Vụ",
+      rule: const PageRule(
+        roles: ["manager"],
+        departments: ["Operation", "Sale"],
+        requireDept: true,
+      ),
       children: [
+        //planning
         GroupMenuConfig(
           icon: Icons.schedule,
           label: "Kế Hoạch",
@@ -253,18 +279,30 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
               label: "Sản Xuất Thùng",
               pageType: ProductionQueueBox,
             ),
+          ],
+        ),
+
+        //delivery
+        GroupMenuConfig(
+          label: "Giao Hàng",
+          icon: Symbols.airport_shuttle,
+          rule: PageRule.plan,
+          items: [
             LeafMenuConfig(
               icon: Symbols.pending_actions,
               label: "Đăng Ký Giao Hàng",
               pageType: DeliveryEstimateTime,
-              rule: const PageRule(departments: ["Operation"], requireDept: true),
             ),
             LeafMenuConfig(
               icon: Symbols.calendar_add_on,
               label: "Xếp Xe Giao Hàng",
               pageType: DeliveryPlanning,
               badge: badges.numberDeliveryRequest,
-              rule: const PageRule(departments: ["Operation"], requireDept: true),
+            ),
+            LeafMenuConfig(
+              icon: Symbols.schedule,
+              label: "Lịch Giao Hàng",
+              pageType: DeliverySchedule,
             ),
           ],
         ),
@@ -284,7 +322,7 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
           icon: Icons.list_alt,
           label: "Tổng Hợp Đơn Hàng",
           pageType: SyntheticOrder,
-          rule: const PageRule(departments: ["Operation"], requireDept: true),
+          rule: PageRule.plan,
         ),
       ],
     ),
@@ -295,21 +333,28 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
       label: "Sản Xuất",
       children: [
         LeafMenuConfig(icon: Icons.article, label: "Giấy Tấm", pageType: PaperProduction),
-        LeafMenuConfig(
-          icon: Symbols.package_2,
-          label: "Thùng và In ấn",
-          pageType: BoxPrintingProduction,
-        ),
+        LeafMenuConfig(icon: Symbols.package_2, label: "Công Đoạn 2", pageType: BoxProduction),
         LeafMenuConfig(
           icon: Symbols.delete_sweep,
           label: "Báo Cáo Phế Liệu",
           pageType: ScrapReportPaper,
         ),
-        LeafMenuConfig(
-          icon: Symbols.precision_manufacturing,
-          label: "Thống Kê Sản Xuất",
-          pageType: SyntheticProductionReport,
+        GroupMenuConfig(
+          icon: Icons.analytics_outlined,
+          label: "Thống Kê",
           rule: const PageRule(departments: ["Production"], requireDept: true),
+          items: [
+            LeafMenuConfig(
+              icon: Symbols.precision_manufacturing,
+              label: "Thống Kê Sản Xuất",
+              pageType: SyntheticProductionReport,
+            ),
+            LeafMenuConfig(
+              icon: Symbols.engineering,
+              label: "Thống Kê Lỗi Vận Hành",
+              pageType: TopTabAdminErrProduction,
+            ),
+          ],
         ),
       ],
     ),
@@ -318,10 +363,12 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
     DepartmentMenuConfig(
       icon: Icons.fact_check,
       label: "Chất Lượng",
+      rule: const PageRule(departments: ["QC", "Delivery", "Operation", "Sale"], requireDept: true),
       children: [
+        //waiting check
         GroupMenuConfig(
           icon: Icons.schedule,
-          label: "Chờ Kiểm",
+          label: "Hàng Chờ Kiểm",
           items: [
             LeafMenuConfig(
               icon: Icons.article,
@@ -331,23 +378,32 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
             ),
             LeafMenuConfig(
               icon: Symbols.package_2,
-              label: "Thùng và In Ấn",
+              label: "Công Đoạn 2",
               pageType: WaitingCheckBox,
               badge: badges.numberBoxWaiting,
             ),
-            LeafMenuConfig(
-              icon: Symbols.delete_sweep,
-              label: "Phế Liệu",
-              pageType: WaitingCheckScrapReport,
-              badge: badges.numberScrapWaiting,
-            ),
           ],
         ),
+
         LeafMenuConfig(
-          icon: Symbols.engineering,
+          icon: Symbols.delete_sweep,
+          label: "Phế Liệu Chờ Kiểm",
+          pageType: WaitingCheckScrapReport,
+          badge: badges.numberScrapWaiting,
+          rule: PageRule.qc,
+        ),
+        LeafMenuConfig(
+          icon: Symbols.precision_manufacturing,
           label: "Tiến Trình Sản Xuất",
           pageType: TopTabInspectionCheck,
           badge: badges.numberScrapWaiting,
+          rule: PageRule.qc,
+        ),
+        LeafMenuConfig(
+          icon: Symbols.engineering,
+          label: "Thống Kê Lỗi Vận Hành",
+          pageType: TopTabAdminErrProduction,
+          rule: PageRule.qc,
         ),
       ],
     ),
@@ -357,12 +413,21 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
       icon: Icons.local_shipping,
       label: "Kho Vận",
       children: [
+        //inventory
         GroupMenuConfig(
           icon: Icons.warehouse,
           label: "Tồn Kho",
+          rule: const PageRule(
+            departments: ["Delivery", "Sale", "Operation", "QC"],
+            requireDept: true,
+          ),
           items: [
             LeafMenuConfig(icon: Symbols.lab_profile, label: "Xuất Kho", pageType: OutboundHistory),
-            LeafMenuConfig(icon: Symbols.garage_home, label: "Kho Thành Phẩm", pageType: Inventory),
+            LeafMenuConfig(
+              icon: Symbols.garage_home,
+              label: "Kho Thành Phẩm",
+              pageType: TopTabInventory,
+            ),
             LeafMenuConfig(
               icon: Symbols.garage_home,
               label: "Kho Thanh Lý",
@@ -370,9 +435,12 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
             ),
           ],
         ),
+
+        //delivery
         GroupMenuConfig(
           label: "Giao Hàng",
           icon: Symbols.airport_shuttle,
+          rule: const PageRule(departments: ["Delivery", "Sale", "QC"], requireDept: true),
           items: [
             LeafMenuConfig(
               icon: Symbols.calendar_add_on,
@@ -400,6 +468,7 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
     DepartmentMenuConfig(
       icon: Icons.admin_panel_settings,
       label: "Quản Trị Hệ Thống",
+      rule: const PageRule(roles: ["admin"]),
       children: [
         //category
         GroupMenuConfig(
@@ -426,7 +495,6 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
               icon: Symbols.account_balance_wallet,
               label: "Công Nợ Khách Hàng",
               pageType: DebtCustomerSummary,
-              rule: const PageRule(roles: ["admin"]),
             ),
           ],
         ),
@@ -450,7 +518,6 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
               icon: Symbols.precision_manufacturing,
               label: "Thống Kê Sản Xuất",
               pageType: SyntheticProductionReport,
-              rule: const PageRule(roles: ["admin"]),
             ),
           ],
         ),
@@ -464,7 +531,6 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
               icon: Symbols.category,
               label: "Phân Loại Giấy",
               pageType: TopTabAdminPaperType,
-              rule: const PageRule(roles: ["admin"]),
             ),
             LeafMenuConfig(
               icon: Symbols.category,
@@ -473,6 +539,8 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
             ),
           ],
         ),
+
+        //criteria check
         GroupMenuConfig(
           icon: Icons.rule_folder,
           label: "Tiêu Chí Kiểm Tra",

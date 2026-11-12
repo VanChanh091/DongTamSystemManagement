@@ -18,6 +18,7 @@ import "package:dongtam/service/quality_control_service.dart";
 import "package:dongtam/utils/handleError/api_exception.dart";
 import "package:dongtam/utils/extension/extension_helper.dart";
 import "package:dongtam/utils/handleError/show_snack_bar.dart";
+import "package:dongtam/utils/helper/machine_helper.dart";
 import "package:dongtam/utils/helper/paste_image_order.dart";
 import "package:dongtam/utils/helper/reponsive/reponsive_dialog.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
@@ -69,11 +70,8 @@ class _DialogInspectionCheckState extends State<DialogInspectionCheck> {
   final userController = Get.find<UserController>();
   late bool isAdmin;
 
-  final List<String> fixErrorPermissions = const [
-    "machine1350",
-    "machine1900",
-    "machine2Layer",
-    "MachineRollPaper",
+  final List<String> fixErrorPermissions = [
+    ...MachineHelper.machinePermissionKeys,
     "step2Production",
   ];
 

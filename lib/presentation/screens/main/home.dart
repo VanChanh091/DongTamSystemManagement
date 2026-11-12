@@ -6,6 +6,7 @@ import "package:dongtam/presentation/screens/main/report/report_debt_deduction.d
 import "package:dongtam/presentation/screens/main/synthetic/report/errorProduction/top_tab_err_production.dart";
 import "package:dongtam/presentation/screens/main/synthetic/report/sales/top_tab_synthetic_revenue.dart";
 import "package:dongtam/presentation/screens/main/synthetic/report/production/synthetic_production_report.dart";
+import "package:dongtam/presentation/screens/main/warehouse/top_tab_inventory.dart";
 import "package:dongtam/service/quality_control_service.dart";
 import "package:dongtam/utils/helper/home/page_rule.dart";
 import "package:get/get.dart";
@@ -35,7 +36,6 @@ import "package:dongtam/presentation/screens/main/employee/employee.dart";
 import "package:dongtam/presentation/screens/main/customer/customer.dart";
 import "package:dongtam/presentation/screens/main/dashboard/dashboard.dart";
 import "package:dongtam/presentation/screens/main/admin/admin_vehicle.dart";
-import "package:dongtam/presentation/screens/main/warehouse/inventory.dart";
 import "package:dongtam/presentation/screens/main/order/top_tab_order.dart";
 import "package:dongtam/presentation/screens/main/admin/admin_criteria.dart";
 import "package:dongtam/presentation/screens/main/admin/admin_mange_user.dart";
@@ -55,7 +55,7 @@ import "package:dongtam/presentation/screens/main/delivery/delivery_estimate_tim
 import "package:dongtam/presentation/screens/main/delivery/delivery_prepare_goods.dart";
 import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper.dart";
 import "package:dongtam/presentation/screens/main/QC/waitingCheck/waiting_check_box.dart";
-import "package:dongtam/presentation/screens/main/manufacture/box_printing_production.dart";
+import "package:dongtam/presentation/screens/main/manufacture/box_production.dart";
 import "package:dongtam/presentation/screens/main/QC/waitingCheck/waiting_check_paper.dart";
 import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_criteria_check.dart";
 import "package:dongtam/presentation/screens/main/QC/waitingCheck/waiting_check_scrap_report.dart";
@@ -74,8 +74,11 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  late final List<Widget> _pages;
-  late final List<SidebarItem> _cachedMenuConfigs;
+  // true: bật cache menu, false: build lại menu mỗi lần reload khi dev
+  static const bool _enableMenuCache = true;
+
+  List<Widget>? _cachedPages;
+  List<SidebarItem>? _cachedMenuConfigs;
 
   final AuthService authService = AuthService();
   final socketService = SocketService();
@@ -99,9 +102,21 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     isQC = userController.hasPermission(permission: "QC");
 
-    _pages = _initPages();
-    _cachedMenuConfigs = getSidebarConfigs(badgesController, () => showThemeColorDialog(context));
+    if (_enableMenuCache) {
+      _cachedPages = _initPages();
+      _cachedMenuConfigs = getSidebarConfigs(badgesController, () => showThemeColorDialog(context));
+    }
   }
+
+  List<Widget> get _pages => _enableMenuCache ? (_cachedPages ??= _initPages()) : _initPages();
+
+  List<SidebarItem> get _menuConfigs =>
+      _enableMenuCache
+          ? (_cachedMenuConfigs ??= getSidebarConfigs(
+            badgesController,
+            () => showThemeColorDialog(context),
+          ))
+          : getSidebarConfigs(badgesController, () => showThemeColorDialog(context));
 
   // build danh sách pages dựa vào quyền/role
   List<Widget> _initPages() {
@@ -120,36 +135,32 @@ class _HomePageState extends State<HomePage> {
 
       //Operation
       ..._buildPage(
-        rule: PageRule.plan,
-        child: const [
-          WaitingForPlanning(),
-          PlanningStop(),
-          ProductionQueuePaper(),
-          ProductionQueueBox(),
-        ],
+        rule: const PageRule(
+          roles: ["manager"],
+          departments: ["Operation", "Sale"],
+          requireDept: true,
+        ),
+        child: const [WaitingForPlanning(), ProductionQueuePaper(), ProductionQueueBox()],
       ),
       ..._buildPage(
         rule: const PageRule(departments: ["Operation"], requireDept: true),
-        child: const [PaperRequirements()],
+        child: const [PlanningStop(), PaperRequirements()],
       ),
 
       //Production
       const PaperProduction(),
-      const BoxPrintingProduction(),
+      const BoxProduction(),
       ..._buildPage(
         rule: const PageRule(departments: ["Production"], requireDept: true),
         child: const [ScrapReportPaper()],
       ),
 
       //waiting check
+      WaitingCheckPaper(),
+      WaitingCheckBox(),
       ..._buildPage(
         rule: PageRule.qc,
-        child: const [
-          WaitingCheckPaper(),
-          WaitingCheckBox(),
-          WaitingCheckScrapReport(),
-          TopTabInspectionCheck(),
-        ],
+        child: const [WaitingCheckScrapReport(), TopTabInspectionCheck()],
       ),
 
       //outbound
@@ -161,7 +172,7 @@ class _HomePageState extends State<HomePage> {
         ),
         child: const [OutboundHistory()],
       ),
-      const Inventory(),
+      const TopTabInventory(),
       const LiquidationInventory(),
 
       //debt closing & payment
@@ -196,7 +207,10 @@ class _HomePageState extends State<HomePage> {
       //reporting hitstory
       const TopTabHistoryReport(),
       const ReportInboundHistory(),
-      const TopTabInspectionReport(),
+      ..._buildPage(
+        rule: const PageRule(departments: ["QC", "Production"], requireDept: true),
+        child: const [TopTabInspectionReport()],
+      ),
 
       //synthetic
       const SyntheticPlanning(),
@@ -204,6 +218,7 @@ class _HomePageState extends State<HomePage> {
       const SyntheticOrder(),
       const TopTabSyntheticRevenue(),
       const SyntheticProductionReport(),
+      const TopTabAdminErrProduction(),
 
       // admin
       ..._buildPage(
@@ -222,7 +237,6 @@ class _HomePageState extends State<HomePage> {
           TopTabAdminPaperType(),
           TopTabAdminPaperCode(),
           TopTabAdminRevenue(),
-          TopTabAdminErrProduction(),
         ],
       ),
     ].whereType<Widget>().toList(); // lọc bỏ null
@@ -295,7 +309,7 @@ class _HomePageState extends State<HomePage> {
         setState(() => _isSidebarOpen = open);
       },
       pages: pages,
-      menuConfigs: _cachedMenuConfigs,
+      menuConfigs: _menuConfigs,
     );
   }
 

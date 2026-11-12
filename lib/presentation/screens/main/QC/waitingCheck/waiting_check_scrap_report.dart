@@ -34,7 +34,7 @@ class WaitingCheckScrapReport extends StatefulWidget {
 
 class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport> {
   late Future<Map<String, dynamic>> futureScrap;
-  late ScrapReportDataSource scrapReportDatasource;
+  ScrapReportDataSource? scrapReportDatasource;
   late List<GridColumn> columns;
 
   //controller
@@ -46,7 +46,7 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport> {
 
   final _zoomNotifier = ValueNotifier<double>(1.0);
   List<ScrapReportModel>? _cachedScraps;
-  ScrapReportDataSource? _cachedDatasource;
+
 
   List<int> selectedScrapIds = [];
   Map<String, double> columnWidths = {}; //map header table
@@ -141,6 +141,9 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport> {
     );
 
     selectedScrapIds.clear();
+    dataGridController.selectedRows = [];
+    dataGridController.selectedRow = null;
+    dataGridController.selectedIndex = -1;
   }
 
   void loadScrapReports() {
@@ -166,9 +169,9 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport> {
   void _updateZoom(double newZoom) {
     final clamped = newZoom.clamp(0.5, 1.5);
     _zoomNotifier.value = clamped;
-    if (_cachedDatasource != null) {
-      _cachedDatasource!.zoom = clamped;
-      _cachedDatasource!.notifyListeners();
+    if (scrapReportDatasource != null) {
+      scrapReportDatasource!.zoom = clamped;
+      scrapReportDatasource!.notifyListeners();
     }
   }
 
@@ -345,11 +348,9 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport> {
                             items: machineList,
                             onChanged: (value) {
                               if (value == null) return;
-                              setState(() {
-                                machine = value;
-                                selectedScrapIds.clear();
-                                loadScrapReports();
-                              });
+                              machine = value;
+                              currentPage = 1;
+                              loadScrapReports();
                             },
                           ),
                           const SizedBox(width: 8),
@@ -360,11 +361,10 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport> {
                             value: filterType,
                             items: const ["pending", "confirmed", "allocated"],
                             onChanged: (value) {
-                              setState(() {
-                                filterType = value!;
-                                selectedScrapIds.clear();
-                                loadScrapReports();
-                              });
+                              if (value == null) return;
+                              filterType = value;
+                              currentPage = 1;
+                              loadScrapReports();
                             },
                             itemLabelBuilder: (value) => filterOptions[value] ?? value,
                           ),
@@ -413,8 +413,8 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport> {
         final currentPg = data["currentPage"];
         final totalPgs = data["totalPages"];
 
-        if (_cachedScraps == null || _cachedScraps != scrapReports) {
-          _cachedDatasource = scrapReportDatasource;
+        if (_cachedScraps == null || _cachedScraps != scrapReports || scrapReportDatasource == null) {
+          _cachedScraps = scrapReports;
           scrapReportDatasource = ScrapReportDataSource(
             scrapReports: scrapReports,
             selectedScrapIds: selectedScrapIds,
@@ -439,7 +439,7 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport> {
                         ),
                         child: SfDataGrid(
                           controller: dataGridController,
-                          source: scrapReportDatasource,
+                          source: scrapReportDatasource!,
                           isScrollbarAlwaysShown: true,
                           columnWidthMode: ColumnWidthMode.auto,
                           selectionMode: SelectionMode.multiple,
@@ -504,8 +504,8 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport> {
                                   }).toList();
 
                               // cập nhật cho datasource
-                              scrapReportDatasource.selectedScrapIds = selectedScrapIds;
-                              scrapReportDatasource.notifyListeners();
+                              scrapReportDatasource?.selectedScrapIds = selectedScrapIds;
+                              scrapReportDatasource?.notifyListeners();
                             });
                           },
                         ),

@@ -148,20 +148,20 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
         child: Stack(
           children: [
             Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(padding: const EdgeInsets.all(12), child: _buildHeaderBar()),
-                  Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: _buildTableSection(),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(padding: const EdgeInsets.all(12), child: _buildHeaderBar()),
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(8),
                     ),
+                    child: _buildTableSection(),
                   ),
-                ],
-              ),
+                ),
+              ],
+            ),
             ValueListenableBuilder<double>(
               valueListenable: _zoomNotifier,
               builder: (context, zoom, _) {
@@ -233,7 +233,7 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
                               if (isAccountant) ...[
                                 AnimatedButton(
                                   onPressed: isPending ? _processApprove : null,
-                                  label: "Duyệt Đơn",
+                                  label: "Duyệt Yêu Cầu",
                                   icon: Icons.check,
                                 ),
                                 const SizedBox(width: 8),
@@ -370,92 +370,94 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
           valueListenable: _zoomNotifier,
           builder: (context, zoom, _) {
             return Column(
-          children: [
-            Expanded(
-              child: StatefulBuilder(
-                builder: (context, localSetState) {
-                  return SfDataGridTheme(
-                    data: SfDataGridThemeData(selectionColor: Colors.blue.withValues(alpha: 0.3)),
-                    child: SfDataGrid(
-                      source: _cachedDatasource!,
-                      isScrollbarAlwaysShown: true,
-                      columnWidthMode: ColumnWidthMode.auto,
-                      selectionMode: SelectionMode.single,
-                      headerRowHeight: (30 * zoom).clamp(24.0, 60.0),
-                      rowHeight: (40 * zoom).clamp(24.0, 60.0),
-                      columns: ColumnWidthTable.applySavedWidths(
-                        columns: columnsDebtDeduction,
-                        widths: columnWidths,
-                        zoom: zoom,
-                      ),
-                      allowColumnsResizing: true,
-                      columnResizeMode: ColumnResizeMode.onResize,
-                      onColumnResizeStart: GridResizeHelper.onResizeStart,
-                      onColumnResizeUpdate:
-                          (details) => GridResizeHelper.onResizeUpdate(
-                            details: details,
+              children: [
+                Expanded(
+                  child: StatefulBuilder(
+                    builder: (context, localSetState) {
+                      return SfDataGridTheme(
+                        data: SfDataGridThemeData(
+                          selectionColor: Colors.blue.withValues(alpha: 0.3),
+                        ),
+                        child: SfDataGrid(
+                          source: _cachedDatasource!,
+                          isScrollbarAlwaysShown: true,
+                          columnWidthMode: ColumnWidthMode.auto,
+                          selectionMode: SelectionMode.single,
+                          headerRowHeight: (30 * zoom).clamp(24.0, 60.0),
+                          rowHeight: (40 * zoom).clamp(24.0, 60.0),
+                          columns: ColumnWidthTable.applySavedWidths(
                             columns: columnsDebtDeduction,
-                            setState: localSetState,
+                            widths: columnWidths,
+                            zoom: zoom,
                           ),
-                      onColumnResizeEnd:
-                          (details) => GridResizeHelper.onResizeEnd(
-                            details: details,
-                            tableKey: "debt_deduction_request",
-                            columnWidths: columnWidths,
-                            setState: setState,
-                          ),
-                      onSelectionChanged: (addedRows, removedRows) async {
-                        if (addedRows.isNotEmpty) {
-                          final selectedRow = addedRows.first;
-                          final requestId =
-                              selectedRow
-                                      .getCells()
-                                      .firstWhere((cell) => cell.columnName == "requestId")
-                                      .value
-                                  as int?;
+                          allowColumnsResizing: true,
+                          columnResizeMode: ColumnResizeMode.onResize,
+                          onColumnResizeStart: GridResizeHelper.onResizeStart,
+                          onColumnResizeUpdate:
+                              (details) => GridResizeHelper.onResizeUpdate(
+                                details: details,
+                                columns: columnsDebtDeduction,
+                                setState: localSetState,
+                              ),
+                          onColumnResizeEnd:
+                              (details) => GridResizeHelper.onResizeEnd(
+                                details: details,
+                                tableKey: "debt_deduction_request",
+                                columnWidths: columnWidths,
+                                setState: setState,
+                              ),
+                          onSelectionChanged: (addedRows, removedRows) async {
+                            if (addedRows.isNotEmpty) {
+                              final selectedRow = addedRows.first;
+                              final requestId =
+                                  selectedRow
+                                          .getCells()
+                                          .firstWhere((cell) => cell.columnName == "requestId")
+                                          .value
+                                      as int?;
 
-                          _selectedRequestIdNotifier.value = requestId;
-                          try {
-                            selectedDebtDeduction = _cachedDebtDeduction?.firstWhere(
-                              (item) => item.requestId == requestId,
-                            );
-                          } catch (_) {
-                            selectedDebtDeduction = null;
-                          }
-                        } else {
-                          _selectedRequestIdNotifier.value = null;
-                          selectedDebtDeduction = null;
-                        }
-                      },
-                    ),
-                  );
-                },
-              ),
-            ),
-            PaginationControls(
-              currentPage: currentPg,
-              totalPages: totalPgs,
-              onPrevious: () {
-                setState(() {
-                  currentPage--;
-                  loadDebtDeduction();
-                });
-              },
-              onNext: () {
-                setState(() {
-                  currentPage++;
-                  loadDebtDeduction();
-                });
-              },
-              onJumpToPage: (page) {
-                setState(() {
-                  currentPage = page;
-                  loadDebtDeduction();
-                });
-              },
-            ),
-          ],
-        );
+                              _selectedRequestIdNotifier.value = requestId;
+                              try {
+                                selectedDebtDeduction = _cachedDebtDeduction?.firstWhere(
+                                  (item) => item.requestId == requestId,
+                                );
+                              } catch (_) {
+                                selectedDebtDeduction = null;
+                              }
+                            } else {
+                              _selectedRequestIdNotifier.value = null;
+                              selectedDebtDeduction = null;
+                            }
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                PaginationControls(
+                  currentPage: currentPg,
+                  totalPages: totalPgs,
+                  onPrevious: () {
+                    setState(() {
+                      currentPage--;
+                      loadDebtDeduction();
+                    });
+                  },
+                  onNext: () {
+                    setState(() {
+                      currentPage++;
+                      loadDebtDeduction();
+                    });
+                  },
+                  onJumpToPage: (page) {
+                    setState(() {
+                      currentPage = page;
+                      loadDebtDeduction();
+                    });
+                  },
+                ),
+              ],
+            );
           },
         );
       },

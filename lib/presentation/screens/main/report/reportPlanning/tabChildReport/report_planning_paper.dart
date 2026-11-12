@@ -257,7 +257,6 @@ class _ReportPlanningPaperState extends State<ReportPlanningPaper> {
                 return SliderZoom(
                   zoomLevel: zoom,
                   onZoomChanged: _updateZoom,
-                  // initialMargin: Offset(73, 173),
                   initialMargin: Offset(73, 200),
                   buttonColor: themeController.buttonColor.value,
                 );
@@ -454,7 +453,9 @@ class _ReportPlanningPaperState extends State<ReportPlanningPaper> {
                   child: StatefulBuilder(
                     builder: (context, localSetState) {
                       return SfDataGridTheme(
-                        data: SfDataGridThemeData(selectionColor: Colors.blue.withValues(alpha: 0.3)),
+                        data: SfDataGridThemeData(
+                          selectionColor: Colors.blue.withValues(alpha: 0.3),
+                        ),
                         child: SfDataGrid(
                           source: _cachedDatasource!,
                           isScrollbarAlwaysShown: true,
@@ -475,73 +476,73 @@ class _ReportPlanningPaperState extends State<ReportPlanningPaper> {
                             zoom: zoom,
                           ),
 
-                      //auto resize
-                      allowColumnsResizing: true,
-                      columnResizeMode: ColumnResizeMode.onResize,
+                          //auto resize
+                          allowColumnsResizing: true,
+                          columnResizeMode: ColumnResizeMode.onResize,
 
-                      onColumnResizeStart: GridResizeHelper.onResizeStart,
-                      onColumnResizeUpdate:
-                          (details) => GridResizeHelper.onResizeUpdate(
-                            details: details,
-                            columns: columns,
-                            setState: localSetState,
-                          ),
-                      onColumnResizeEnd:
-                          (details) => GridResizeHelper.onResizeEnd(
-                            details: details,
-                            tableKey: 'reportPaper',
-                            columnWidths: columnWidths,
-                            setState: setState,
-                          ),
+                          onColumnResizeStart: GridResizeHelper.onResizeStart,
+                          onColumnResizeUpdate:
+                              (details) => GridResizeHelper.onResizeUpdate(
+                                details: details,
+                                columns: columns,
+                                setState: localSetState,
+                              ),
+                          onColumnResizeEnd:
+                              (details) => GridResizeHelper.onResizeEnd(
+                                details: details,
+                                tableKey: 'reportPaper',
+                                columnWidths: columnWidths,
+                                setState: setState,
+                              ),
 
-                      onSelectionChanged: (addedRows, removedRows) {
-                        if (addedRows.isNotEmpty) {
-                          final selectedRow = addedRows.first;
-                          final selectedReportId =
-                              selectedRow
-                                      .getCells()
-                                      .firstWhere((cell) => cell.columnName == 'reportPaperId')
-                                      .value
-                                  as int?;
+                          onSelectionChanged: (addedRows, removedRows) {
+                            if (addedRows.isNotEmpty) {
+                              final selectedRow = addedRows.first;
+                              final selectedReportId =
+                                  selectedRow
+                                          .getCells()
+                                          .firstWhere((cell) => cell.columnName == 'reportPaperId')
+                                          .value
+                                      as int?;
 
-                          _selectedReportIdNotifier.value = selectedReportId;
-                        } else {
-                          _selectedReportIdNotifier.value = null;
-                        }
-                      },
-                    ),
-                  );
-                },
-              ),
-            ),
+                              _selectedReportIdNotifier.value = selectedReportId;
+                            } else {
+                              _selectedReportIdNotifier.value = null;
+                            }
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                ),
 
-            // Nút chuyển trang
-            PaginationControls(
-              currentPage: currentPg,
-              totalPages: totalPgs,
-              onPrevious: () {
-                setState(() {
-                  currentPage--;
-                  loadReportPaper();
-                });
-              },
-              onNext: () {
-                setState(() {
-                  currentPage++;
-                  loadReportPaper();
-                });
-              },
-              onJumpToPage: (page) {
-                setState(() {
-                  currentPage = page;
-                  loadReportPaper();
-                });
-              },
-            ),
-          ],
+                // Nút chuyển trang
+                PaginationControls(
+                  currentPage: currentPg,
+                  totalPages: totalPgs,
+                  onPrevious: () {
+                    setState(() {
+                      currentPage--;
+                      loadReportPaper();
+                    });
+                  },
+                  onNext: () {
+                    setState(() {
+                      currentPage++;
+                      loadReportPaper();
+                    });
+                  },
+                  onJumpToPage: (page) {
+                    setState(() {
+                      currentPage = page;
+                      loadReportPaper();
+                    });
+                  },
+                ),
+              ],
+            );
+          },
         );
-      },
-    );
       },
     );
   }

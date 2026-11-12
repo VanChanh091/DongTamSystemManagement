@@ -29,14 +29,14 @@ import "package:material_symbols_icons/material_symbols_icons.dart";
 import "package:syncfusion_flutter_core/theme.dart";
 import "package:syncfusion_flutter_datagrid/datagrid.dart";
 
-class BoxPrintingProduction extends StatefulWidget {
-  const BoxPrintingProduction({super.key});
+class BoxProduction extends StatefulWidget {
+  const BoxProduction({super.key});
 
   @override
-  State<BoxPrintingProduction> createState() => _BoxPrintingProductionState();
+  State<BoxProduction> createState() => _BoxPrintingProductionState();
 }
 
-class _BoxPrintingProductionState extends State<BoxPrintingProduction> {
+class _BoxPrintingProductionState extends State<BoxProduction> {
   late Future<List<PlanningBoxModel>> futurePlanning;
   late InitSocketManufacture _initSocket;
   late List<GridColumn> columns;

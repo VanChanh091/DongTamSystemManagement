@@ -11,6 +11,7 @@ import "package:dongtam/presentation/components/shared/cardForm/building_card_fo
 import "package:dongtam/presentation/components/shared/cardForm/format_key_value_card.dart";
 import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
 import "package:dongtam/utils/extension/extension_helper.dart";
+import "package:dongtam/utils/helper/machine_helper.dart";
 import "package:dongtam/utils/helper/reponsive/reponsive_dialog.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
 import "package:dongtam/utils/handleError/show_snack_bar.dart";
@@ -289,16 +290,18 @@ class _PLanningDialogState extends State<PLanningDialog> {
 
     final flute = fluteController.text.trim();
     final lengthVal = double.tryParse(lengthPaperPlanningController.text) ?? 0;
+    final isTwoLayer = MachineHelper.isTwoLayerMachine(machine);
+    final isRollPaper = MachineHelper.isRollPaperMachine(machine);
 
     // check flute để sắp đúng máy
     if (flute.startsWith("2")) {
-      if (machine == "Máy 2 Lớp") {
+      if (isTwoLayer) {
         // Máy 2 lớp bắt buộc phải có cả Dài và Khổ (length > 0)
         if (lengthVal <= 0) {
-          showSnackBarError(context, "Máy 2 Lớp yêu cầu phải có chiều dài!");
+          showSnackBarError(context, "$machine yêu cầu phải có chiều dài!");
           return;
         }
-      } else if (machine == "Máy Quấn Cuồn") {
+      } else if (isRollPaper) {
         // Máy Quấn Cuộn chỉ có Khổ, không có Dài (length phải bằng 0)
         if (lengthVal > 0) {
           showSnackBarError(context, "Máy Quấn Cuộn không được có chiều dài!");
@@ -310,7 +313,7 @@ class _PLanningDialogState extends State<PLanningDialog> {
         return;
       }
     } else {
-      if (machine == "Máy 2 Lớp" || machine == "Máy Quấn Cuồn") {
+      if (isTwoLayer || isRollPaper) {
         showSnackBarError(context, "Đơn này không được chạy ở máy này!");
         return;
       }

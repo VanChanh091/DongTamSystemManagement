@@ -6,6 +6,17 @@ import 'package:flutter/material.dart';
 /// Lớp cơ sở cho các item hiển thị trực tiếp ở thanh Sidebar chính (Dashboard, Phòng ban, Đổi màu...)
 abstract class SidebarItem {}
 
+bool _canAccessRule(PageRule? rule, UserController userController) {
+  if (rule == null) return true;
+  return userController.canAccess(
+    departments: rule.departments,
+    managerDept: rule.managerDept,
+    permissions: rule.permissions,
+    roles: rule.roles,
+    requireDept: rule.requireDept,
+  );
+}
+
 // Menu cấp 3 (Leaf): Chức năng chính
 class LeafMenuConfig extends SidebarItem {
   final IconData icon;
@@ -44,17 +55,7 @@ class LeafMenuConfig extends SidebarItem {
     if (!pageTypeMap.containsKey(pageType)) return false;
 
     // Nếu vị trí menu này có đặt điều kiện riêng -> Kiểm tra thêm rule
-    if (rule != null) {
-      return userController.canAccess(
-        departments: rule!.departments,
-        managerDept: rule!.managerDept,
-        permissions: rule!.permissions,
-        roles: rule!.roles,
-        requireDept: rule!.requireDept,
-      );
-    }
-
-    return true;
+    return _canAccessRule(rule, userController);
   }
 }
 
@@ -67,38 +68,28 @@ class GroupMenuConfig {
 
   GroupMenuConfig({required this.icon, required this.label, required this.items, this.rule});
 
-  bool isActive({required Map<Type, int> pageTypeMap, required UserController userController}) {
-    // Kiểm tra quyền của chính Group này trước
-    if (rule != null) {
-      final canAccess = userController.canAccess(
-        departments: rule!.departments,
-        managerDept: rule!.managerDept,
-        permissions: rule!.permissions,
-        roles: rule!.roles,
-        requireDept: rule!.requireDept,
-      );
-      if (!canAccess) return false;
-    }
+  bool isActive({required Map<Type, int> pageTypeMap, required UserController userController}) =>
+      isVisible(pageTypeMap: pageTypeMap, userController: userController);
 
+  bool isVisible({required Map<Type, int> pageTypeMap, required UserController userController}) {
+    // Kiểm tra quyền của chính Group này trước
+    if (!_canAccessRule(rule, userController)) return false;
+
+    // Chỉ hiển thị Group nếu có ít nhất một chức năng con bên trong được phép truy cập
     return items.any(
       (leaf) => leaf.isVisible(pageTypeMap: pageTypeMap, userController: userController),
     );
   }
 
   int getBadgeValue({required Map<Type, int> pageTypeMap, required UserController userController}) {
+    if (!_canAccessRule(rule, userController)) return 0;
+
     return items.fold(0, (sum, leaf) {
       if (!leaf.isVisible(pageTypeMap: pageTypeMap, userController: userController)) {
         return sum;
       }
       return sum + leaf.getBadgeValue();
     });
-  }
-
-  bool isVisible({required Map<Type, int> pageTypeMap, required UserController userController}) {
-    // Chỉ hiển thị Group nếu có ít nhất một chức năng con bên trong được phép truy cập
-    return items.any(
-      (leaf) => leaf.isVisible(pageTypeMap: pageTypeMap, userController: userController),
-    );
   }
 }
 
@@ -120,16 +111,7 @@ class DepartmentMenuConfig extends SidebarItem {
 
   bool isVisible({required Map<Type, int> pageTypeMap, required UserController userController}) {
     // Kiểm tra quyền của chính Phòng ban này trước
-    if (rule != null) {
-      final canAccess = userController.canAccess(
-        departments: rule!.departments,
-        managerDept: rule!.managerDept,
-        permissions: rule!.permissions,
-        roles: rule!.roles,
-        requireDept: rule!.requireDept,
-      );
-      if (!canAccess) return false;
-    }
+    if (!_canAccessRule(rule, userController)) return false;
 
     return children.any((child) {
       if (child is GroupMenuConfig) {

@@ -3,10 +3,10 @@ import 'package:dongtam/presentation/components/shared/animation/animated_button
 import 'package:dongtam/presentation/components/shared/other/resizable_dialog.dart';
 import 'package:dongtam/service/report_service.dart';
 import 'package:dongtam/utils/handleError/show_snack_bar.dart';
+import 'package:dongtam/utils/helper/picker_date_helper.dart';
 import 'package:dongtam/utils/helper/reponsive/reponsive_dialog.dart';
 import 'package:dongtam/utils/validation/validation_helper.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 enum InspectionType { paper, box }
 
@@ -30,7 +30,6 @@ class _DialogSummaryInspecErrState extends State<DialogSummaryInspecErr> {
   final formKey = GlobalKey<FormState>();
 
   // Danh sách tổng hợp lỗi nhận từ BE
-  final _dateController = TextEditingController();
   List<QcErrorSummaryModel> listErrorSummary = [];
 
   // Date range variables
@@ -43,47 +42,6 @@ class _DialogSummaryInspecErrState extends State<DialogSummaryInspecErr> {
   void initState() {
     super.initState();
     selectedMachine = widget.machine;
-  }
-
-  Future<void> _selectDateRange() async {
-    final now = DateTime.now();
-    final size = MediaQuery.of(context).size;
-
-    final DateTimeRange? picked = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(2025),
-      lastDate: DateTime(2100),
-      initialDateRange:
-          (startDate != null && endDate != null)
-              ? DateTimeRange(start: startDate!, end: endDate!)
-              : DateTimeRange(start: now.subtract(const Duration(days: 7)), end: now),
-      builder: (context, child) {
-        return Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: size.width * 0.35 < 400 ? 400 : size.width * 0.35,
-              maxHeight: size.height * 0.8,
-            ),
-            child: Material(
-              borderRadius: BorderRadius.circular(16),
-              clipBehavior: Clip.antiAlias,
-              child: child!,
-            ),
-          ),
-        );
-      },
-    );
-
-    if (picked != null) {
-      final displayStart = DateFormat('dd/MM/yyyy').format(picked.start);
-      final displayEnd = DateFormat('dd/MM/yyyy').format(picked.end);
-
-      setState(() {
-        startDate = picked.start;
-        endDate = picked.end;
-        _dateController.text = '$displayStart - $displayEnd';
-      });
-    }
   }
 
   Future<void> _handleFilter() async {
@@ -114,7 +72,6 @@ class _DialogSummaryInspecErrState extends State<DialogSummaryInspecErr> {
 
   @override
   void dispose() {
-    _dateController.dispose();
     super.dispose();
   }
 
@@ -159,29 +116,16 @@ class _DialogSummaryInspecErrState extends State<DialogSummaryInspecErr> {
                   //select date range
                   Expanded(
                     flex: 2,
-                    child: TextFormField(
-                      controller: _dateController,
-                      readOnly: true,
-                      onTap: _selectDateRange,
-                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                    child: PickerDateHelper(
+                      height: null,
+                      startDate: startDate,
+                      endDate: endDate,
+                      firstDate: DateTime(2025),
+                      textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
                       decoration: InputDecoration(
                         hintText: "Vui lòng chọn khoảng ngày...",
                         hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
                         prefixIcon: const Icon(Icons.calendar_month, color: Colors.red, size: 20),
-                        suffixIcon:
-                            _dateController.text.isNotEmpty
-                                ? IconButton(
-                                  icon: const Icon(Icons.clear, size: 18, color: Colors.grey),
-                                  onPressed: () {
-                                    setState(() {
-                                      startDate = null;
-                                      endDate = null;
-                                      _dateController.clear();
-                                      listErrorSummary.clear();
-                                    });
-                                  },
-                                )
-                                : null,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         filled: true,
                         fillColor: Colors.grey.shade50,
@@ -198,6 +142,19 @@ class _DialogSummaryInspecErrState extends State<DialogSummaryInspecErr> {
                           borderSide: const BorderSide(color: Colors.red),
                         ),
                       ),
+                      onDateRangeChanged: (range) {
+                        setState(() {
+                          startDate = range.start;
+                          endDate = range.end;
+                        });
+                      },
+                      onClear: () {
+                        setState(() {
+                          startDate = null;
+                          endDate = null;
+                          listErrorSummary.clear();
+                        });
+                      },
                       validator: (value) {
                         if (startDate == null || endDate == null) {
                           return "Vui lòng chọn thời gian!";

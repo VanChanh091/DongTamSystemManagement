@@ -14,6 +14,10 @@ void showSnackBarError(BuildContext context, String message) {
   _showOverlay(context, message, Colors.red.shade600, Icons.error_outline);
 }
 
+void showSnackBarWarning(BuildContext context, String message) {
+  _showOverlay(context, message, Colors.orange.shade700, Icons.warning_amber_rounded);
+}
+
 //helper
 void showError(BuildContext context, String message) {
   _showOverlay(context, message, Colors.red.shade600, Icons.error_outline);

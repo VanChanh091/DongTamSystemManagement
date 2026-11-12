@@ -7,13 +7,15 @@ class PickerDateHelper extends StatefulWidget {
   final DateTime? endDate;
   final ValueChanged<DateTimeRange> onDateRangeChanged;
   final double? width;
-  final double height;
+  final double? height;
   final String hintText;
   final String dateFormat;
   final DateTime? firstDate;
   final DateTime? lastDate;
   final InputDecoration? decoration;
   final TextStyle? textStyle;
+  final FormFieldValidator<String>? validator;
+  final VoidCallback? onClear;
 
   const PickerDateHelper({
     super.key,
@@ -29,6 +31,8 @@ class PickerDateHelper extends StatefulWidget {
     this.lastDate,
     this.decoration,
     this.textStyle,
+    this.validator,
+    this.onClear,
   });
 
   @override
@@ -37,6 +41,7 @@ class PickerDateHelper extends StatefulWidget {
 
 class _PickerDateHelpersState extends State<PickerDateHelper> {
   TextEditingController? _internalController;
+  final _formFieldKey = GlobalKey<FormFieldState<String>>();
   TextEditingController get _effectiveController => widget.controller ?? _internalController!;
 
   @override
@@ -177,6 +182,9 @@ class _PickerDateHelpersState extends State<PickerDateHelper> {
 
     if (picked != null) {
       widget.onDateRangeChanged(picked);
+      _formFieldKey.currentState?.didChange(
+        '${DateFormat(widget.dateFormat).format(picked.start)} - ${DateFormat(widget.dateFormat).format(picked.end)}',
+      );
     }
   }
 
@@ -188,6 +196,55 @@ class _PickerDateHelpersState extends State<PickerDateHelper> {
       suffixIcon: const Icon(Icons.calendar_today, size: 20),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12),
     );
+
+    // Dùng TextField + FormField thay cho TextFormField để tránh lỗi gọi FormState.setState trong didUpdateWidget.
+    if (widget.validator != null || widget.onClear != null) {
+      final effectiveDecoration = (widget.decoration ?? defaultDecoration).copyWith(
+        suffixIcon:
+            widget.decoration?.suffixIcon ??
+            (widget.onClear != null && _effectiveController.text.isNotEmpty
+                ? IconButton(
+                  icon: const Icon(Icons.clear, size: 18, color: Colors.grey),
+                  onPressed: () {
+                    _effectiveController.clear();
+                    _formFieldKey.currentState?.didChange('');
+                    widget.onClear?.call();
+                    setState(() {});
+                  },
+                )
+                : (widget.decoration == null ? const Icon(Icons.calendar_today, size: 20) : null)),
+      );
+
+      Widget buildField(String? errorText) {
+        return TextField(
+          controller: _effectiveController,
+          readOnly: true,
+          onTap: _handleTap,
+          textAlignVertical: TextAlignVertical.center,
+          style: widget.textStyle,
+          decoration: effectiveDecoration.copyWith(errorText: errorText),
+        );
+      }
+
+      final Widget content =
+          widget.validator != null
+              ? FormField<String>(
+                key: _formFieldKey,
+                initialValue: _effectiveController.text,
+                validator: (_) => widget.validator?.call(_effectiveController.text),
+                builder: (field) => buildField(field.errorText),
+              )
+              : buildField(null);
+
+      if (widget.width != null || (widget.height != null && widget.validator == null)) {
+        return SizedBox(
+          width: widget.width,
+          height: widget.validator == null ? widget.height : null,
+          child: content,
+        );
+      }
+      return content;
+    }
 
     return SizedBox(
       width: widget.width,

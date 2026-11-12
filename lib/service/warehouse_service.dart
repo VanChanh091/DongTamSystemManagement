@@ -9,6 +9,7 @@ import "package:dongtam/data/models/planning/planning_paper_model.dart";
 import "package:dongtam/data/models/planning/planning_stages.dart";
 import "package:dongtam/data/models/warehouse/inbound_history_model.dart";
 import "package:dongtam/data/models/warehouse/inventory/inventory_model.dart";
+import "package:dongtam/data/models/warehouse/inventory/inventory_wip_sheet_model.dart";
 import "package:dongtam/data/models/warehouse/inventory/liquidation_inventory_model.dart";
 import "package:dongtam/data/models/warehouse/outbound/outbound_detail_model.dart";
 import "package:dongtam/data/models/warehouse/outbound/outbound_history_model.dart";
@@ -394,6 +395,59 @@ class WarehouseService {
       }
     } catch (e, s) {
       AppLogger.e("failed to export Excel inventory", error: e, stackTrace: s);
+      return null;
+    }
+  }
+
+  //============================INVENTORY WIP SHEETS===============================
+  Future<Map<String, dynamic>> getInventoryWipSheets({
+    required int page,
+    required int pageSize,
+    String? field,
+    String? keyword,
+  }) async {
+    return HelperService().fetchPaginatedData<InventoryWipSheetModel>(
+      endpoint: "warehouse/inventory-wip-sheets",
+      queryParameters: {
+        "page": page,
+        "pageSize": pageSize,
+        if (field != null) "field": field,
+        if (keyword != null) "keyword": keyword,
+      },
+      fromJson: (json) => InventoryWipSheetModel.fromJson(json),
+      dataKey: "wipSheets",
+    );
+  }
+
+  Future<File?> exportExcelInventoryWip({DateTime? fromDate, DateTime? toDate}) async {
+    try {
+      final token = await SecureStorageService().getToken();
+      final Map<String, dynamic> body = {};
+
+      if (fromDate != null) body["fromDate"] = fromDate.toIso8601String();
+      if (toDate != null) body["toDate"] = toDate.toIso8601String();
+
+      final response = await dioService.post(
+        "/api/warehouse/inventory-wip-sheets/export",
+        data: body,
+        options: Options(
+          headers: {"Authorization": "Bearer $token", "Content-Type": "application/json"},
+          responseType: ResponseType.bytes,
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        return await HelperService().saveExcelFile(
+          bytes: response.data as List<int>,
+          fileNamePrefix: "inventory_wip_sheets",
+          dateTime: toDate ?? fromDate,
+        );
+      } else {
+        AppLogger.w("Export failed with statusCode: ${response.statusCode}");
+        return null;
+      }
+    } catch (e, s) {
+      AppLogger.e("failed to export Excel inventory wip", error: e, stackTrace: s);
       return null;
     }
   }

@@ -19,6 +19,7 @@ import "package:dongtam/socket/socket_service.dart";
 import "package:dongtam/presentation/components/shared/animation/animated_button.dart";
 import "package:dongtam/utils/handleError/api_exception.dart";
 import "package:dongtam/presentation/components/shared/other/grid_resize_helper.dart";
+import "package:dongtam/utils/helper/machine_helper.dart";
 import "package:dongtam/utils/helper/skeleton/skeleton_loading.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
 import "package:dongtam/utils/handleError/show_snack_bar.dart";
@@ -77,15 +78,6 @@ class _PaperProductionState extends State<PaperProduction> {
   List<String> machineList = [];
   Map<String, int?> rawMachineMap = {};
 
-  //convert machine
-  Map<String, String> permissionToMachineMap = {
-    "machine1350": "Máy 1350",
-    "machine1800": "Máy 1800",
-    "machine1900": "Máy 1900",
-    "machine2Layer": "Máy 2 Lớp",
-    "MachineRollPaper": "Máy Quấn Cuồn",
-  };
-
   //filter by machine & runningPlan
   String filterType = "all";
   final Map<String, String> filterOptions = {
@@ -108,15 +100,7 @@ class _PaperProductionState extends State<PaperProduction> {
     super.initState();
 
     isManager = userController.canAccess(roles: ["manager"]);
-    permissionCheck = userController.canAccess(
-      permissions: [
-        "machine1350",
-        "machine1800",
-        "machine1900",
-        "machine2Layer",
-        "MachineRollPaper",
-      ],
-    );
+    permissionCheck = userController.canAccess(permissions: MachineHelper.machinePermissionKeys);
     isPlanningUser = userController.canAccess(
       departments: ["Operation"],
       permissions: ["plan"],
@@ -213,9 +197,8 @@ class _PaperProductionState extends State<PaperProduction> {
     required UserController userController,
     required String machine,
   }) {
-    return permissionToMachineMap.entries.any(
-      (entry) => entry.value == machine && userController.hasPermission(permission: entry.key),
-    );
+    final requiredPermission = MachineHelper.permissionKeyForMachine(machine);
+    return userController.hasPermission(permission: requiredPermission);
   }
 
   bool canExecuteAction({
@@ -254,15 +237,27 @@ class _PaperProductionState extends State<PaperProduction> {
     required List<PlanningPaperModel> planningList,
   }) {
     if (selectedPlanningIds.length != 1) return false;
-    if (userController.role.value == "admin") return true;
 
-    final selectedPlanning = planningList.firstWhere(
-      (p) => p.planningId == selectedPlanningIds.first,
-      orElse: () => throw Exception("Không tìm thấy kế hoạch"),
+    final selectedPlanning = planningList.cast<PlanningPaperModel?>().firstWhere(
+      (p) => p?.planningId == selectedPlanningIds.first,
+      orElse: () => null,
     );
+    if (selectedPlanning == null) return false;
+    if (selectedPlanning.chooseMachine != machine) return false;
+
+    final role = userController.role.value;
+    if (role == "admin") return true;
 
     // check số lượng sản xuất
     if ((selectedPlanning.qtyProduced ?? 0) <= 0) return false;
+
+    if (role != "manager" &&
+        !userHasPermissionForMachine(
+          userController: userController,
+          machine: selectedPlanning.chooseMachine,
+        )) {
+      return false;
+    }
 
     return true;
   }

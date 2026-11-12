@@ -3,6 +3,7 @@ import "dart:io";
 import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
 import "package:dongtam/service/warehouse_service.dart";
 import "package:dongtam/utils/handleError/show_snack_bar.dart";
+import "package:dongtam/utils/helper/picker_date_helper.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
 import "package:flutter/material.dart";
 
@@ -16,35 +17,6 @@ class DialogExportInbound extends StatefulWidget {
 class _DialogExportInboundState extends State<DialogExportInbound> {
   ValueNotifier<String?> selectedOption = ValueNotifier<String?>(null);
   DateTimeRange? selectedRange;
-
-  Future<void> pickDateRange(BuildContext context) async {
-    final size = MediaQuery.of(context).size;
-
-    final DateTimeRange? result = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(2025),
-      lastDate: DateTime(2100),
-      initialDateRange: selectedRange,
-      builder: (context, child) {
-        return Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: size.width * 0.3, maxHeight: size.height * 0.8),
-            child: Material(
-              borderRadius: BorderRadius.circular(16),
-              clipBehavior: Clip.antiAlias,
-              child: child!,
-            ),
-          ),
-        );
-      },
-    );
-
-    if (result != null) {
-      setState(() {
-        selectedRange = result;
-      });
-    }
-  }
 
   void submit() async {
     try {
@@ -112,29 +84,18 @@ class _DialogExportInboundState extends State<DialogExportInbound> {
                 if (value == "dateInbound") ...[
                   Column(
                     children: [
-                      SizedBox(
-                        width: 250,
-                        height: 50,
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                            side: BorderSide(color: Colors.blue.shade400, width: 1.5),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                          onPressed: () => pickDateRange(context),
-                          icon: Icon(Icons.date_range, color: Colors.blue.shade400),
-                          label: Text(
-                            selectedRange == null
-                                ? "Chọn khoảng thời gian"
-                                : "${selectedRange!.start.day}/${selectedRange!.start.month}/${selectedRange!.start.year} - "
-                                    "${selectedRange!.end.day}/${selectedRange!.end.month}/${selectedRange!.end.year}",
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.blue.shade700,
-                            ),
-                          ),
-                        ),
+                      PickerDateHelper(
+                        width: 260,
+                        height: 48,
+                        startDate: selectedRange?.start,
+                        endDate: selectedRange?.end,
+                        firstDate: DateTime(2025),
+                        hintText: "Chọn khoảng thời gian",
+                        onDateRangeChanged: (range) {
+                          setState(() {
+                            selectedRange = range;
+                          });
+                        },
                       ),
                       const SizedBox(height: 5),
                       if (selectedRange == null)

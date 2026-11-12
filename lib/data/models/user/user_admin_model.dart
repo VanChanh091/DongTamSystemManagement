@@ -1,3 +1,5 @@
+import "package:dongtam/utils/helper/machine_helper.dart";
+
 class UserAdminModel {
   final int userId;
   final String fullName, email, role;
@@ -72,11 +74,7 @@ class UserAdminModel {
       "design": "Thiết kế",
       "accountant": "Kế toán",
       "production": "Sản xuất",
-      "machine1350": "Máy 1350",
-      "machine1800": "Máy 1800",
-      "machine1900": "Máy 1900",
-      "machine2Layer": "Máy 2 Lớp",
-      "MachineRollPaper": "Máy Quấn Cuồn",
+      ...MachineHelper.machinePermissionLabels,
       "step2Production": "Công Đoạn 2",
       "QC": "Chất Lượng",
       "delivery": "Giao Hàng",

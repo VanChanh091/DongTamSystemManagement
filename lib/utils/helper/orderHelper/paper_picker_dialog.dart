@@ -44,6 +44,7 @@ class _PaperPickerDialogState extends State<PaperPickerDialog> {
   late final TextEditingController _searchInputCtrl;
   String _selectedSupplier = "Tất cả";
   String _searchText = "";
+  bool _showAllPapers = false;
 
   @override
   void initState() {
@@ -112,7 +113,29 @@ class _PaperPickerDialogState extends State<PaperPickerDialog> {
                     color: Color(0xFF1E293B),
                   ),
                 ),
-                IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+                Row(
+                  children: [
+                    Checkbox(
+                      value: _showAllPapers,
+                      activeColor: const Color(0xFF2563EB),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                      onChanged: (val) => setState(() => _showAllPapers = val ?? false),
+                    ),
+                    InkWell(
+                      onTap: () => setState(() => _showAllPapers = !_showAllPapers),
+                      child: const Text(
+                        "Hiển thị tất cả loại giấy",
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF475569),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+                  ],
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -270,7 +293,7 @@ class _PaperPickerDialogState extends State<PaperPickerDialog> {
                             ],
 
                             // 2. NHÓM ƯU TIÊN 2
-                            if (secondList.isNotEmpty) ...[
+                            if (_showAllPapers && secondList.isNotEmpty) ...[
                               SliverToBoxAdapter(
                                 child: _buildSectionHeader(
                                   title: secondTitle,

@@ -63,7 +63,6 @@ List<GridColumn> buildReportPaperColumn({
   zoomNotifier: zoomNotifier,
 );
 
-
 List<StackedHeaderRow> buildReportPaperSHR({
   required ThemeController themeController,
   required double zoom,
@@ -72,25 +71,13 @@ List<StackedHeaderRow> buildReportPaperSHR({
     StackedHeaderRow(
       cells: [
         buildStackedHeaderCell(
-          columnNames: [
-            "quantityOrd",
-            "runningPlanProd",
-            "qtyReported",
-            "lackOfQty",
-          ],
+          columnNames: ["quantityOrd", "runningPlanProd", "qtyReported", "lackOfQty"],
           label: "Số Lượng",
           themeController: themeController,
           zoom: zoom,
         ),
         buildStackedHeaderCell(
-          columnNames: [
-            "bottom",
-            "fluteE",
-            "fluteB",
-            "fluteC",
-            "knife",
-            "totalLoss",
-          ],
+          columnNames: ["bottom", "fluteE", "fluteB", "fluteC", "fluteA", "knife", "totalLoss"],
           label: "Định Mức Phế Liệu (Kg)",
           themeController: themeController,
           zoom: zoom,

@@ -93,8 +93,8 @@ class BadgesController extends GetxController {
 
     // badge cho đơn dừng sản xuất và chờ lên kế hoạch
     if (_userController.canAccess(
-      departments: ["Operation"],
-      permissions: ["plan"],
+      roles: ["manager"],
+      departments: ["Operation", "Sale"],
       requireDept: true,
     )) {
       tasks.add(fetchPlanningStop());

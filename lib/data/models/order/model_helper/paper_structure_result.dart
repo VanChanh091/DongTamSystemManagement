@@ -1,6 +1,8 @@
 // --- CLASS KẾT QUẢ TRẢ VỀ CHO ORDER DIALOG ---
 class PaperStructureResult {
   final String formattedString; // Chuỗi hiển thị: NTA100/BMAT150/NKA110...
+  final String? wave;
+  final int? layerCount;
   final String? day;
   final String? songE;
   final String? matE;
@@ -15,6 +17,8 @@ class PaperStructureResult {
 
   PaperStructureResult({
     required this.formattedString,
+    this.wave,
+    this.layerCount,
     this.day,
     this.songE,
     this.matE,
@@ -45,9 +49,11 @@ class PaperStructureResult {
     return parts.where((part) => part != null && part.trim().isNotEmpty).join('/');
   }
 
-  factory PaperStructureResult.fromMap(String formatted, Map<String, String?> map) {
+  factory PaperStructureResult.fromMap(String formatted, Map<String, String?> map, {String? wave, int? layerCount}) {
     return PaperStructureResult(
       formattedString: formatted,
+      wave: wave,
+      layerCount: layerCount,
       day: map["day"],
       songE: map["songE"],
       matE: map["matE"],

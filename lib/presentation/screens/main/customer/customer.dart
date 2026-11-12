@@ -11,6 +11,7 @@ import "package:dongtam/presentation/components/shared/animation/animated_button
 import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
 import "package:dongtam/presentation/components/shared/other/grid_resize_helper.dart";
 import "package:dongtam/presentation/components/shared/other/pagination_controls.dart";
+import "package:dongtam/utils/helper/picker_date_helper.dart";
 import "package:dongtam/utils/helper/skeleton/skeleton_loading.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
 import "package:dongtam/utils/handleError/show_snack_bar.dart";
@@ -18,7 +19,6 @@ import "package:dongtam/utils/storage/sharedPreferences/column_width_table.dart"
 import "package:flutter/material.dart";
 import "package:dongtam/data/models/customer/customer_model.dart";
 import "package:get/get.dart";
-import "package:intl/intl.dart";
 import "package:material_symbols_icons/material_symbols_icons.dart";
 import "package:syncfusion_flutter_core/theme.dart";
 import "package:syncfusion_flutter_datagrid/datagrid.dart";
@@ -116,46 +116,6 @@ class _CustomerPageState extends State<CustomerPage> {
       isSearching = (searchType != "Tất cả");
       _fetchData();
     });
-  }
-
-  Future<void> _selectDateRange() async {
-    final now = DateTime.now();
-    final size = MediaQuery.of(context).size;
-
-    final DateTimeRange? picked = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(2025),
-      lastDate: DateTime(2100),
-      initialDateRange:
-          (startDate != null && endDate != null)
-              ? DateTimeRange(start: startDate!, end: endDate!)
-              : DateTimeRange(start: now.subtract(const Duration(days: 7)), end: now),
-      builder:
-          (context, child) => Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: size.width * 0.35,
-                maxHeight: size.height * 0.8,
-              ),
-              child: Material(
-                borderRadius: BorderRadius.circular(12),
-                clipBehavior: Clip.antiAlias,
-                child: child!,
-              ),
-            ),
-          ),
-    );
-
-    if (picked != null) {
-      final displayStart = DateFormat("dd/MM/yyyy").format(picked.start);
-      final displayEnd = DateFormat("dd/MM/yyyy").format(picked.end);
-
-      setState(() {
-        startDate = picked.start;
-        endDate = picked.end;
-        searchController.text = "$displayStart - $displayEnd";
-      });
-    }
   }
 
   void _updateZoom(double newZoom) {
@@ -278,6 +238,10 @@ class _CustomerPageState extends State<CustomerPage> {
                             startDate = null;
                             endDate = null;
 
+                            if (searchType == "Ngày Tạo") {
+                              searchController.clear();
+                            }
+
                             if (searchType == "Tất cả" && searchController.text.isNotEmpty) {
                               searchController.clear();
                               currentPage = 1;
@@ -291,27 +255,30 @@ class _CustomerPageState extends State<CustomerPage> {
                         onSearch: searchCustomer,
                         customInputBuilder: (inputWidth) {
                           if (searchType != "Ngày Tạo") return null;
-                          return SizedBox(
+                          return PickerDateHelper(
+                            controller: searchController,
                             width: inputWidth,
                             height: 45,
-                            child: InkWell(
-                              onTap: _selectDateRange,
-                              child: IgnorePointer(
-                                child: TextField(
-                                  controller: searchController,
-                                  decoration: InputDecoration(
-                                    hintText: "Chọn khoảng thời gian...",
-                                    filled: true,
-                                    fillColor: Colors.white,
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    suffixIcon: const Icon(Icons.calendar_today, size: 18),
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 10),
-                                  ),
-                                ),
+                            startDate: startDate,
+                            endDate: endDate,
+                            firstDate: DateTime(2025),
+                            hintText: "Chọn khoảng thời gian...",
+                            decoration: InputDecoration(
+                              hintText: "Chọn khoảng thời gian...",
+                              filled: true,
+                              fillColor: Colors.white,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
                               ),
+                              suffixIcon: const Icon(Icons.calendar_today, size: 18),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 10),
                             ),
+                            onDateRangeChanged: (range) {
+                              setState(() {
+                                startDate = range.start;
+                                endDate = range.end;
+                              });
+                            },
                           );
                         },
                       ),

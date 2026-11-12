@@ -58,6 +58,9 @@ class _ScrapReportPaperState extends State<ScrapReportPaper> {
     setState(() {
       futureScrap = ensureMinLoading(ScrapReportService().getScrapReportWaitingCheck());
       selectedScrapIds = [];
+      dataGridController.selectedRows = [];
+      dataGridController.selectedRow = null;
+      dataGridController.selectedIndex = -1;
     });
   }
 

@@ -1,25 +1,25 @@
-import 'package:dongtam/data/controller/theme_controller.dart';
-import 'package:dongtam/data/controller/user_controller.dart';
-import 'package:dongtam/data/models/synthetic/errorProduction/monthly_error_production_model.dart';
-import 'package:dongtam/presentation/components/dialog/date/dialog_picker_month.dart';
-import 'package:dongtam/presentation/components/headerTable/synthetic/report/errProduction/header_table_monthly_err_production.dart';
-import 'package:dongtam/presentation/components/shared/other/grid_resize_helper.dart';
-import 'package:dongtam/presentation/components/shared/other/slider_zoom.dart';
-import 'package:dongtam/presentation/components/shared/planning/widgets_planning.dart';
-import 'package:dongtam/presentation/screens/main/synthetic/report/errorProduction/top_tab_err_production.dart';
-import 'package:dongtam/presentation/components/sources/synthetic/report/errProduction/monthly_err_production_data_source.dart';
-import 'package:dongtam/service/admin/admin_service.dart';
-import 'package:dongtam/service/employee_service.dart';
-import 'package:dongtam/service/synthetic_service.dart';
-import 'package:dongtam/utils/helper/helper_model.dart';
-import 'package:dongtam/utils/helper/machine_helper.dart';
-import 'package:dongtam/utils/helper/skeleton/skeleton_loading.dart';
-import 'package:dongtam/utils/logger/app_logger.dart';
-import 'package:dongtam/utils/storage/sharedPreferences/column_width_table.dart';
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-import 'package:syncfusion_flutter_core/theme.dart';
-import 'package:syncfusion_flutter_datagrid/datagrid.dart';
+import "package:dongtam/data/controller/theme_controller.dart";
+import "package:dongtam/data/controller/user_controller.dart";
+import "package:dongtam/data/models/synthetic/errorProduction/monthly_error_production_model.dart";
+import "package:dongtam/presentation/components/dialog/date/dialog_picker_month.dart";
+import "package:dongtam/presentation/components/headerTable/synthetic/report/errProduction/header_table_monthly_err_production.dart";
+import "package:dongtam/presentation/components/shared/other/grid_resize_helper.dart";
+import "package:dongtam/presentation/components/shared/other/slider_zoom.dart";
+import "package:dongtam/presentation/components/shared/planning/widgets_planning.dart";
+import "package:dongtam/presentation/screens/main/synthetic/report/errorProduction/top_tab_err_production.dart";
+import "package:dongtam/presentation/components/sources/synthetic/report/errProduction/monthly_err_production_data_source.dart";
+import "package:dongtam/service/admin/admin_service.dart";
+import "package:dongtam/service/employee_service.dart";
+import "package:dongtam/service/synthetic_service.dart";
+import "package:dongtam/utils/helper/helper_model.dart";
+import "package:dongtam/utils/helper/machine_helper.dart";
+import "package:dongtam/utils/helper/skeleton/skeleton_loading.dart";
+import "package:dongtam/utils/logger/app_logger.dart";
+import "package:dongtam/utils/storage/sharedPreferences/column_width_table.dart";
+import "package:flutter/material.dart";
+import "package:get/get.dart";
+import "package:syncfusion_flutter_core/theme.dart";
+import "package:syncfusion_flutter_datagrid/datagrid.dart";
 
 class SyntheticMonthlyErrProduction extends StatefulWidget {
   final ErrScope scope;
@@ -81,7 +81,7 @@ class _SyntheticMonthlyErrProductionState extends State<SyntheticMonthlyErrProdu
       daysInMonth: _cachedDaysInMonth,
     );
 
-    ColumnWidthTable.loadWidths(tableKey: 'monthly_err_production', columns: columns).then((w) {
+    ColumnWidthTable.loadWidths(tableKey: "monthly_err_production", columns: columns).then((w) {
       if (mounted) setState(() => columnWidths = w);
     });
   }
@@ -283,21 +283,62 @@ class _SyntheticMonthlyErrProductionState extends State<SyntheticMonthlyErrProdu
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               //dropdown type: giấy tấm / thùng carton
+                              // buildDropdownItems(
+                              //   value: selectedType == "paper" ? "Giấy Tấm" : "Thùng Carton",
+                              //   items: const ["Giấy Tấm", "Thùng Carton"],
+                              //   width: 160,
+                              //   onChanged: (val) {
+                              //     if (val != null) {
+                              //       final newType = val == "Giấy Tấm" ? "paper" : "box";
+                              //       if (newType != selectedType) {
+                              //         setState(() {
+                              //           selectedType = newType;
+                              //           selectedMachine = "Tất cả";
+                              //         });
+                              //         _loadMachines();
+                              //         _loadReport();
+                              //       }
+                              //     }
+                              //   },
+                              // ),
+                              // const SizedBox(width: 12),
+
+                              // Dropdown machine
                               buildDropdownItems(
-                                value: selectedType == "paper" ? "Giấy Tấm" : "Thùng Carton",
-                                items: const ["Giấy Tấm", "Thùng Carton"],
-                                width: 160,
-                                onChanged: (val) {
-                                  if (val != null) {
-                                    final newType = val == "Giấy Tấm" ? "paper" : "box";
-                                    if (newType != selectedType) {
-                                      setState(() {
-                                        selectedType = newType;
-                                        selectedMachine = "Tất cả";
-                                      });
-                                      _loadMachines();
-                                      _loadReport();
-                                    }
+                                value:
+                                    machineItems.contains(selectedMachine)
+                                        ? selectedMachine
+                                        : machineItems.first,
+                                items: machineItems,
+                                width: 170,
+                                itemLabelBuilder: (item) => item == "Tất cả" ? "Máy: Tất cả" : item,
+                                onChanged: (value) {
+                                  if (value != null && value != selectedMachine) {
+                                    setState(() {
+                                      selectedMachine = value;
+                                    });
+                                    _loadReport();
+                                  }
+                                },
+                              ),
+                              const SizedBox(width: 12),
+
+                              // Dropdown employee
+                              buildDropdownItems(
+                                value:
+                                    empUserItems.contains(selectedEmpUser)
+                                        ? selectedEmpUser
+                                        : empUserItems.first,
+                                items: empUserItems,
+                                width: 200,
+                                itemLabelBuilder:
+                                    (item) => item == "Tất cả" ? "Nhân viên: Tất cả" : item,
+                                onChanged: (value) {
+                                  if (value != null && value != selectedEmpUser) {
+                                    setState(() {
+                                      selectedEmpUser = value;
+                                    });
+                                    _loadReport();
                                   }
                                 },
                               ),
@@ -351,46 +392,6 @@ class _SyntheticMonthlyErrProductionState extends State<SyntheticMonthlyErrProdu
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 12),
-
-                              // Dropdown machine
-                              buildDropdownItems(
-                                value:
-                                    machineItems.contains(selectedMachine)
-                                        ? selectedMachine
-                                        : machineItems.first,
-                                items: machineItems,
-                                width: 170,
-                                itemLabelBuilder: (item) => item == "Tất cả" ? "Máy: Tất cả" : item,
-                                onChanged: (value) {
-                                  if (value != null && value != selectedMachine) {
-                                    setState(() {
-                                      selectedMachine = value;
-                                    });
-                                    _loadReport();
-                                  }
-                                },
-                              ),
-                              const SizedBox(width: 12),
-
-                              // Dropdown employee
-                              buildDropdownItems(
-                                value:
-                                    empUserItems.contains(selectedEmpUser)
-                                        ? selectedEmpUser
-                                        : empUserItems.first,
-                                items: empUserItems,
-                                width: 180,
-                                itemLabelBuilder: (item) => item,
-                                onChanged: (value) {
-                                  if (value != null && value != selectedEmpUser) {
-                                    setState(() {
-                                      selectedEmpUser = value;
-                                    });
-                                    _loadReport();
-                                  }
-                                },
-                              ),
                             ],
                           );
                         },
@@ -437,13 +438,13 @@ class _SyntheticMonthlyErrProductionState extends State<SyntheticMonthlyErrProdu
           );
         }
 
-        final int daysInMonth = toInt(responseMap['daysInMonth']);
+        final int daysInMonth = toInt(responseMap["daysInMonth"]);
         final effectiveDaysInMonth = daysInMonth > 0 ? daysInMonth : 31;
 
         MonthlyErrorReportSummary? summary;
-        if (responseMap['summary'] != null && responseMap['summary'] is Map<String, dynamic>) {
+        if (responseMap["summary"] != null && responseMap["summary"] is Map<String, dynamic>) {
           summary = MonthlyErrorReportSummary.fromJson(
-            responseMap['summary'] as Map<String, dynamic>,
+            responseMap["summary"] as Map<String, dynamic>,
           );
         }
 
@@ -532,7 +533,7 @@ class _SyntheticMonthlyErrProductionState extends State<SyntheticMonthlyErrProdu
                           onColumnResizeEnd:
                               (details) => GridResizeHelper.onResizeEnd(
                                 details: details,
-                                tableKey: 'monthly_err_production',
+                                tableKey: "monthly_err_production",
                                 columnWidths: columnWidths,
                                 setState: setState,
                               ),

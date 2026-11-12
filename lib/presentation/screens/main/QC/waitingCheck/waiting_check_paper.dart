@@ -201,39 +201,36 @@ class _WaitingCheckPaperState extends State<WaitingCheckPaper> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       //inbound warehouse
-                      AnimatedButton(
-                        onPressed:
-                            qcCheck
-                                ? () async {
-                                  final int selectedPlanningId = int.parse(
-                                    selectedPlanningIds.first,
-                                  );
+                      qcCheck
+                          ? AnimatedButton(
+                            onPressed: () async {
+                              final int selectedPlanningId = int.parse(selectedPlanningIds.first);
 
-                                  final selectedPlanning = planningList.firstWhere(
-                                    (p) => p.planningId == selectedPlanningId,
-                                    orElse: () => throw Exception("Không tìm thấy kế hoạch"),
-                                  );
+                              final selectedPlanning = planningList.firstWhere(
+                                (p) => p.planningId == selectedPlanningId,
+                                orElse: () => throw Exception("Không tìm thấy kế hoạch"),
+                              );
 
-                                  final int remainQty =
-                                      (selectedPlanning.qtyProduced ?? 0) -
-                                      selectedPlanning.getTotalQtyInbound;
+                              final int remainQty =
+                                  (selectedPlanning.qtyProduced ?? 0) -
+                                  selectedPlanning.getTotalQtyInbound;
 
-                                  showDialog(
-                                    context: context,
-                                    builder:
-                                        (_) => DialogCheckQC(
-                                          planningId: selectedPlanning.planningId,
-                                          onQcSessionAddOrUpdate: () => loadPaperWaiting(),
-                                          type: "paper",
-                                          valueInbound: remainQty,
-                                        ),
-                                  );
-                                }
-                                : null,
-                        label: "Nhập Kho",
-                        icon: Symbols.input,
-                        backgroundColor: themeController.buttonColor,
-                      ),
+                              showDialog(
+                                context: context,
+                                builder:
+                                    (_) => DialogCheckQC(
+                                      planningId: selectedPlanning.planningId,
+                                      onQcSessionAddOrUpdate: () => loadPaperWaiting(),
+                                      type: "paper",
+                                      valueInbound: remainQty,
+                                    ),
+                              );
+                            },
+                            label: "Nhập Kho",
+                            icon: Symbols.input,
+                            backgroundColor: themeController.buttonColor,
+                          )
+                          : const SizedBox.shrink(),
                       const SizedBox(width: 8),
                     ],
                   );

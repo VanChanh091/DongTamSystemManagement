@@ -8,6 +8,7 @@ import 'package:dongtam/presentation/components/sources/admin/machine_paper_data
 import 'package:dongtam/service/admin/admin_service.dart';
 import 'package:dongtam/utils/handleError/show_snack_bar.dart';
 import 'package:dongtam/presentation/components/shared/other/grid_resize_helper.dart';
+import 'package:dongtam/utils/helper/machine_helper.dart';
 import 'package:dongtam/utils/helper/skeleton/skeleton_loading.dart';
 import 'package:dongtam/utils/storage/sharedPreferences/column_width_table.dart';
 import 'package:flutter/material.dart';
@@ -54,6 +55,7 @@ class _AdminMachinePaperState extends State<AdminMachinePaper> {
   }
 
   void loadMachinePaper() {
+    MachineHelper.clearCache();
     machineDatasource = null;
     setState(() {
       futureMachinePaper = ensureMinLoading(AdminService().getMachinePapers());

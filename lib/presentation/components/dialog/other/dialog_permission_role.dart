@@ -1,5 +1,6 @@
 import "package:dongtam/data/models/user/user_admin_model.dart";
 import "package:dongtam/service/admin/admin_service.dart";
+import "package:dongtam/utils/helper/machine_helper.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
 import "package:dongtam/utils/handleError/show_snack_bar.dart";
 import "package:flutter/material.dart";
@@ -41,11 +42,7 @@ class _DialogPermissionRoleState extends State<DialogPermissionRole> {
     "plan": "Kế hoạch",
     "HR": "Nhân sự",
     "production": "Sản xuất",
-    "machine1350": "Máy 1350",
-    "machine1800": "Máy 1800",
-    "machine1900": "Máy 1900",
-    "machine2Layer": "Máy 2 Lớp",
-    "MachineRollPaper": "Máy Quấn Cuộn",
+    ...MachineHelper.machinePermissionLabels,
     "step2Production": "Công Đoạn 2",
     "QC": "Chất Lượng",
     "accountant": "Kế toán",

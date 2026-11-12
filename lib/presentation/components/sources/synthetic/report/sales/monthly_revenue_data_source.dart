@@ -51,6 +51,14 @@ class MonthlyRevenueDataSource extends DataGridSource {
       DataGridCell<int>(columnName: "index", value: index + 1),
       DataGridCell<String>(columnName: "date", value: displayDate),
       DataGridCell<int>(columnName: "orderApprovedAmount", value: item.orderApprovedAmount),
+      DataGridCell<int>(
+        columnName: "paperProductionAmount",
+        value: item.paperProductionAmount,
+      ),
+      DataGridCell<int>(
+        columnName: "boxProductionAmount",
+        value: item.boxProductionAmount,
+      ),
       DataGridCell<int>(columnName: "productionAmount", value: item.productionAmount),
       DataGridCell<int>(columnName: "totalBeforeVat", value: item.totalBeforeVat),
       DataGridCell<int>(columnName: "totalVat", value: item.totalVat),
@@ -102,6 +110,8 @@ class MonthlyRevenueDataSource extends DataGridSource {
     if (summary != null) {
       final val = switch (summaryColumn.columnName) {
         "orderApprovedAmount" => summary!.totalOrderApproved,
+        "paperProductionAmount" => summary!.totalPaperProduction,
+        "boxProductionAmount" => summary!.totalBoxProduction,
         "productionAmount" => summary!.totalProduction,
         "totalBeforeVat" => summary!.totalBeforeVat,
         "totalVat" => summary!.totalVat,
