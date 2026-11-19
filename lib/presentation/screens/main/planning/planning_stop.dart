@@ -44,6 +44,7 @@ class _PlanningStopState extends State<PlanningStop> {
   Map<String, double> columnWidths = {}; //map header table
   bool selectedAll = false;
   bool isTextFieldEnabled = false;
+  late bool isPlan;
 
   List<String> selectedPlanningIds = [];
 
@@ -54,6 +55,12 @@ class _PlanningStopState extends State<PlanningStop> {
   @override
   void initState() {
     super.initState();
+
+    isPlan = userController.canAccess(
+      departments: ["Operation"],
+      permissions: ["plan"],
+      requireDept: true,
+    );
     loadPlanning();
 
     columns = buildMachinePaperColumns(
@@ -98,8 +105,6 @@ class _PlanningStopState extends State<PlanningStop> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isPlan = userController.hasPermission(permission: "plan");
-
     return Scaffold(
       backgroundColor: themeController.backgroundColor.value, // Nền xám nhạt giúp bảng nổi bật
       body: Listener(
@@ -115,7 +120,7 @@ class _PlanningStopState extends State<PlanningStop> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // title & buttons
-                Container(padding: const EdgeInsets.all(12), child: _buildHeaderBar(isPlan)),
+                Container(padding: const EdgeInsets.all(12), child: _buildHeaderBar()),
 
                 //table & pagination
                 Expanded(
@@ -153,7 +158,7 @@ class _PlanningStopState extends State<PlanningStop> {
     );
   }
 
-  Widget _buildHeaderBar(bool isPlan) {
+  Widget _buildHeaderBar() {
     return Column(
       children: [
         //title
@@ -175,28 +180,30 @@ class _PlanningStopState extends State<PlanningStop> {
             Expanded(flex: 2, child: SizedBox()),
 
             //right button
-            Expanded(
-              flex: 3,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  handleCancelOrContinue(
-                    isPlan: isPlan,
-                    action: "planning",
-                    label: "Tiếp Tục Chạy",
-                    iconData: Symbols.check,
-                  ),
-                  const SizedBox(width: 10),
+            isPlan
+                ? Expanded(
+                  flex: 3,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      handleCancelOrContinue(
+                        isPlan: isPlan,
+                        action: "planning",
+                        label: "Tiếp Tục Chạy",
+                        iconData: Symbols.check,
+                      ),
+                      const SizedBox(width: 10),
 
-                  handleCancelOrContinue(
-                    isPlan: isPlan,
-                    action: "cancel",
-                    label: "Hủy Đơn",
-                    iconData: Symbols.cancel,
+                      handleCancelOrContinue(
+                        isPlan: isPlan,
+                        action: "cancel",
+                        label: "Hủy Đơn",
+                        iconData: Symbols.cancel,
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
+                )
+                : const SizedBox.shrink(),
           ],
         ),
       ],

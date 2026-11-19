@@ -51,6 +51,12 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // Prevent WM_GETOBJECT from triggering the vulnerable AccessibilityBridge in flutter_windows.dll
+  // which causes access violation crashes (0xc0000005) during rapid UI reparenting/updates.
+  if (message == WM_GETOBJECT) {
+    return DefWindowProc(hwnd, message, wparam, lparam);
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

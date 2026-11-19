@@ -16,7 +16,7 @@ class ProgressUploadOrverlay extends StatelessWidget {
       color: Colors.transparent,
       child: Stack(
         children: [
-          KeyedSubtree(key: GlobalKey(), child: child),
+          child,
 
           Obx(() {
             if (!uploadProgressController.isUploading.value) return const SizedBox.shrink();

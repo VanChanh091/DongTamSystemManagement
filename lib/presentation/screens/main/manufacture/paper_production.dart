@@ -99,7 +99,11 @@ class _PaperProductionState extends State<PaperProduction> {
   void initState() {
     super.initState();
 
-    isManager = userController.canAccess(roles: ["manager"]);
+    isManager = userController.canAccess(
+      departments: ["Production"],
+      roles: ["manager"],
+      requireDept: true,
+    );
     permissionCheck = userController.canAccess(permissions: MachineHelper.machinePermissionKeys);
     isPlanningUser = userController.canAccess(
       departments: ["Operation"],
@@ -198,7 +202,7 @@ class _PaperProductionState extends State<PaperProduction> {
     required String machine,
   }) {
     final requiredPermission = MachineHelper.permissionKeyForMachine(machine);
-    return userController.hasPermission(permission: requiredPermission);
+    return userController.canAccess(permissions: [requiredPermission]);
   }
 
   bool canExecuteAction({
@@ -221,6 +225,7 @@ class _PaperProductionState extends State<PaperProduction> {
 
     // ❌ đứng sai máy
     if (!isPlanningUser &&
+        !isManager &&
         !userHasPermissionForMachine(
           userController: userController,
           machine: selectedPlanning.chooseMachine,
@@ -420,7 +425,8 @@ class _PaperProductionState extends State<PaperProduction> {
                       ValueListenableBuilder(
                         valueListenable: _selectedPlanningIdsNotifier,
                         builder: (context, selectedPlanningIds, _) {
-                          final bool canReportPermission = permissionCheck || isPlanningUser;
+                          final bool canReportPermission =
+                              permissionCheck || isPlanningUser || isManager;
 
                           final bool isProduction =
                               canReportPermission &&
@@ -431,7 +437,7 @@ class _PaperProductionState extends State<PaperProduction> {
                               );
 
                           final bool isEdit =
-                              permissionCheck &&
+                              (permissionCheck || isManager) &&
                               canEditAction(
                                 selectedPlanningIds:
                                     _selectedPlanningIdsNotifier.value.map(int.parse).toList(),

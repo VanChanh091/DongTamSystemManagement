@@ -1,3 +1,4 @@
+import "package:dongtam/presentation/screens/main/admin/admin_action_plan.dart";
 import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper_code.dart";
 import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper_type.dart";
 import "package:dongtam/presentation/screens/main/debt/debt_deduction_request.dart";
@@ -8,7 +9,6 @@ import "package:dongtam/presentation/screens/main/synthetic/report/sales/top_tab
 import "package:dongtam/presentation/screens/main/synthetic/report/production/synthetic_production_report.dart";
 import "package:dongtam/presentation/screens/main/warehouse/top_tab_inventory.dart";
 import "package:dongtam/service/quality_control_service.dart";
-import "package:dongtam/utils/helper/home/page_rule.dart";
 import "package:get/get.dart";
 import "package:flutter/material.dart";
 import "package:google_fonts/google_fonts.dart";
@@ -100,7 +100,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    isQC = userController.hasPermission(permission: "QC");
+    isQC = userController.canAccess(departments: ["QC"], permissions: ["QC"], requireDept: true);
 
     if (_enableMenuCache) {
       _cachedPages = _initPages();
@@ -118,141 +118,60 @@ class _HomePageState extends State<HomePage> {
           ))
           : getSidebarConfigs(badgesController, () => showThemeColorDialog(context));
 
-  // build danh sách pages dựa vào quyền/role
-  List<Widget> _initPages() {
-    return [
-      //dashboard
-      const DashboardPage(),
-
-      //sale
-      ..._buildPage(
-        rule: PageRule.sale,
-        child: const [TopTabOrder(), CustomerPage(), ProductPage(), TopTabBusinessRevenue()],
-      ),
-
-      //Employee
-      ..._buildPage(rule: PageRule.hr, child: const [Employee()]),
-
-      //Operation
-      ..._buildPage(
-        rule: const PageRule(
-          roles: ["manager"],
-          departments: ["Operation", "Sale"],
-          requireDept: true,
-        ),
-        child: const [WaitingForPlanning(), ProductionQueuePaper(), ProductionQueueBox()],
-      ),
-      ..._buildPage(
-        rule: const PageRule(departments: ["Operation"], requireDept: true),
-        child: const [PlanningStop(), PaperRequirements()],
-      ),
-
-      //Production
-      const PaperProduction(),
-      const BoxProduction(),
-      ..._buildPage(
-        rule: const PageRule(departments: ["Production"], requireDept: true),
-        child: const [ScrapReportPaper()],
-      ),
-
-      //waiting check
+  List<Widget> getAppPages() {
+    return const [
+      DashboardPage(),
+      SyntheticPlanning(),
+      ProductionQueuePaper(),
+      ProductionQueueBox(),
+      ScrapReportPaper(),
+      TopTabHistoryReport(),
+      ReportInboundHistory(),
+      TopTabInspectionReport(),
+      SyntheticProductionReport(),
+      TopTabAdminErrProduction(),
+      AdminOrder(),
+      TopTabOrder(),
+      CustomerPage(),
+      ProductPage(),
+      DebtDeductionRequest(),
+      DeliveryEstimateTime(),
+      DebtCustomerSummary(),
+      TopTabSyntheticRevenue(),
+      TopTabBusinessRevenue(),
+      TopTabAdminRevenue(),
+      OutboundHistory(),
+      TopTabInventory(),
+      DeliveryPlanning(),
+      DeliverySchedule(),
+      DeliveryPrepareGoods(),
+      WaitingForPlanning(),
+      PlanningStop(),
+      PaperRequirements(),
+      SyntheticOrder(),
       WaitingCheckPaper(),
       WaitingCheckBox(),
-      ..._buildPage(
-        rule: PageRule.qc,
-        child: const [WaitingCheckScrapReport(), TopTabInspectionCheck()],
-      ),
-
-      //outbound
-      ..._buildPage(
-        rule: const PageRule(
-          departments: ["Accountant"],
-          permissions: ["delivery", "accountant", "sale", "plan"],
-          requireDept: false,
-        ),
-        child: const [OutboundHistory()],
-      ),
-      const TopTabInventory(),
-      const LiquidationInventory(),
-
-      //debt closing & payment
-      ..._buildPage(
-        rule: PageRule.mixedAccountantSale,
-        child: const [DebtCustomerSummary(), DebtDeductionRequest(), ReportDebtDeduction()],
-      ),
-
-      //delivery
-      ..._buildPage(
-        rule: const PageRule(
-          departments: ["Operation", "Sale"],
-          permissions: ["plan", "sale"],
-          requireDept: true,
-        ),
-        child: const [DeliveryEstimateTime()],
-      ),
-      ..._buildPage(
-        rule: const PageRule(
-          departments: ["Operation", "Sale", "Delivery"],
-          permissions: ["plan", "sale", "delivery"],
-          requireDept: true,
-        ),
-        child: const [DeliveryPlanning()],
-      ),
-      const DeliverySchedule(),
-      ..._buildPage(
-        rule: const PageRule(departments: ["Delivery", "Accountant"], requireDept: true),
-        child: const [DeliveryPrepareGoods()],
-      ),
-
-      //reporting hitstory
-      const TopTabHistoryReport(),
-      const ReportInboundHistory(),
-      ..._buildPage(
-        rule: const PageRule(departments: ["QC", "Production"], requireDept: true),
-        child: const [TopTabInspectionReport()],
-      ),
-
-      //synthetic
-      const SyntheticPlanning(),
-      const TopTabAdminPaperType(),
-      const SyntheticOrder(),
-      const TopTabSyntheticRevenue(),
-      const SyntheticProductionReport(),
-      const TopTabAdminErrProduction(),
-
-      // admin
-      ..._buildPage(
-        rule: const PageRule(departments: ["Sale"], roles: ["admin", "manager"], requireDept: true),
-        child: const [AdminOrder()],
-      ),
-      ..._buildPage(
-        rule: PageRule.admin,
-        child: const [
-          TopTabAdminPaper(),
-          TopTabAdminBox(),
-          AdminVehicle(),
-          AdminCriteria(),
-          TopTabCriteriaCheck(),
-          AdminMangeUser(),
-          TopTabAdminPaperType(),
-          TopTabAdminPaperCode(),
-          TopTabAdminRevenue(),
-        ],
-      ),
-    ].whereType<Widget>().toList(); // lọc bỏ null
+      WaitingCheckScrapReport(),
+      TopTabInspectionCheck(),
+      LiquidationInventory(),
+      Employee(),
+      TopTabAdminPaper(),
+      TopTabAdminBox(),
+      AdminVehicle(),
+      AdminMangeUser(),
+      TopTabAdminPaperType(),
+      TopTabAdminPaperCode(),
+      AdminCriteria(),
+      TopTabCriteriaCheck(),
+      AdminActionPlanPage(),
+      PaperProduction(),
+      BoxProduction(),
+      ReportDebtDeduction(),
+    ];
   }
 
-  List<Widget> _buildPage({required PageRule rule, required List<Widget> child}) {
-    final canAccess = userController.canAccess(
-      departments: rule.departments,
-      managerDept: rule.managerDept,
-      permissions: rule.permissions,
-      roles: rule.roles,
-      requireDept: rule.requireDept,
-    );
-
-    return canAccess ? child : const [];
-  }
+  // build danh sách pages dựa vào quyền/role
+  List<Widget> _initPages() => getAppPages();
 
   //sidebar
   Widget buildSidebar() {

@@ -414,4 +414,34 @@ class AdminService {
       queryParameters: {"vehicleId": vehicleId},
     );
   }
+
+  //===============================ACTION PLAN==============================
+  Future<Map<String, dynamic>?> getYearlyActionPlan({required int year}) async {
+    return HelperService().fetchSingleData<Map<String, dynamic>>(
+      endpoint: "admin/action-plan",
+      queryParameters: {"year": year},
+      parser: (json) => json as Map<String, dynamic>,
+    );
+  }
+
+  Future<bool> saveYearlyTargets({
+    required int year,
+    required List<Map<String, dynamic>> targets,
+  }) async {
+    return HelperService().addItem(
+      endpoint: "admin/action-plan/targets",
+      body: {"year": year, "targets": targets},
+    );
+  }
+
+  Future<bool> triggerDebtSnapshot({int? year, int? month, int? closingDay}) async {
+    return HelperService().addItem(
+      endpoint: "admin/action-plan/debt-snapshot",
+      body: {
+        if (year != null) "year": year,
+        if (month != null) "month": month,
+        if (closingDay != null) "closingDay": closingDay,
+      },
+    );
+  }
 }

@@ -489,6 +489,17 @@ class _DebtCustomerSummaryState extends State<DebtCustomerSummary> {
                                     color: Colors.red.shade600,
                                   ),
                                 ),
+                                _buildAnimatedPercentage(
+                                  targetValue:
+                                      _lastTotalDebt > 0
+                                          ? (_lastDueDebt / _lastTotalDebt) * 100
+                                          : 0,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                    color: Colors.red.shade600,
+                                  ),
+                                ),
 
                                 const Text(
                                   " – ",
@@ -743,6 +754,17 @@ class _DebtCustomerSummaryState extends State<DebtCustomerSummary> {
       curve: Curves.easeOutCubic,
       builder: (context, value, child) {
         return Text(OrderModel.formatCurrency(value), style: style);
+      },
+    );
+  }
+
+  Widget _buildAnimatedPercentage({required num targetValue, required TextStyle style}) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: targetValue.toDouble()),
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) {
+        return Text(" (${value.toStringAsFixed(1)}%)", style: style);
       },
     );
   }

@@ -104,11 +104,25 @@ class _SyntheticOrderState extends State<SyntheticOrder> {
     super.initState();
     loadOrders();
 
-    isPlan = userController.hasPermission(permission: "plan");
-    isAccountant = userController.hasPermission(permission: "accountant");
+    isPlan = userController.canAccess(
+      departments: ["Operation"],
+      permissions: ["plan"],
+      requireDept: true,
+    );
+    isAccountant = userController.canAccess(
+      departments: ["Accountant"],
+      permissions: ["accountant"],
+      requireDept: true,
+    );
 
-    columnsOrders = buildSyntheticOrderColumn(themeController: themeController, zoomNotifier: _zoomNotifier);
-    columnsBoxes = buildSyntheticBoxesColumn(themeController: themeController, zoomNotifier: _zoomNotifier);
+    columnsOrders = buildSyntheticOrderColumn(
+      themeController: themeController,
+      zoomNotifier: _zoomNotifier,
+    );
+    columnsBoxes = buildSyntheticBoxesColumn(
+      themeController: themeController,
+      zoomNotifier: _zoomNotifier,
+    );
 
     ColumnWidthTable.loadWidths(tableKey: "syntheticOrders", columns: columnsOrders).then((w) {
       setState(() {
@@ -244,23 +258,23 @@ class _SyntheticOrderState extends State<SyntheticOrder> {
         child: Stack(
           children: [
             Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // title & buttons
-                  Container(padding: const EdgeInsets.all(12), child: _buildHeaderBar()),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // title & buttons
+                Container(padding: const EdgeInsets.all(12), child: _buildHeaderBar()),
 
-                  //table & pagination
-                  Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: _buildTableSection(),
+                //table & pagination
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(8),
                     ),
+                    child: _buildTableSection(),
                   ),
-                ],
-              ),
+                ),
+              ],
+            ),
 
             //slider zoom
             ValueListenableBuilder<double>(
@@ -532,205 +546,208 @@ class _SyntheticOrderState extends State<SyntheticOrder> {
                 //table
                 Expanded(
                   child: StatefulBuilder(
-                builder: (context, localSetState) {
-                  return SfDataGridTheme(
-                    data: SfDataGridThemeData(
-                      selectionColor: Colors.blue.withValues(alpha: 0.3),
-                      currentCellStyle: const DataGridCurrentCellStyle(
-                        borderColor: Colors.transparent,
-                        borderWidth: 0,
-                      ),
-                    ),
-                    child: Column(
-                      children: [
-                        Expanded(
-                          flex: 2,
-                          child: SfDataGrid(
-                            controller: dataGridController,
-                            source: _cachedDatasource!,
-                            isScrollbarAlwaysShown: true,
-                            columnWidthMode: ColumnWidthMode.auto,
-                            selectionMode: SelectionMode.multiple,
-                            headerRowHeight: (35 * zoom).clamp(24.0, 60.0),
-                            rowHeight: (40 * zoom).clamp(24.0, 60.0),
-                            columns: ColumnWidthTable.applySavedWidths(
-                              columns: columnsOrders,
-                              widths: columnWidthOrders,
-                              zoom: zoom,
-                            ),
-                            stackedHeaderRows: buildSyntheticOrdersSHR(
-                              themeController: themeController,
-                              zoom: zoom,
-                            ),
-                            //auto resize
-                            allowColumnsResizing: true,
-                            columnResizeMode: ColumnResizeMode.onResize,
-
-                            onColumnResizeStart: GridResizeHelper.onResizeStart,
-                            onColumnResizeUpdate:
-                                (details) => GridResizeHelper.onResizeUpdate(
-                                  details: details,
-                                  columns: columnsOrders,
-                                  setState: localSetState,
-                                ),
-                            onColumnResizeEnd:
-                                (details) => GridResizeHelper.onResizeEnd(
-                                  details: details,
-                                  tableKey: "syntheticOrders",
-                                  columnWidths: columnWidthOrders,
-                                  setState: setState,
-                                ),
-
-                            onSelectionChanging: (addedRows, removedRows) {
-                              if (_isSelectionChange) return true;
-
-                              // Kiểm tra trạng thái bấm phím từ bàn phím
-                              final keys = HardwareKeyboard.instance.logicalKeysPressed;
-                              final isShiftPressed =
-                                  keys.contains(LogicalKeyboardKey.shiftLeft) ||
-                                  keys.contains(LogicalKeyboardKey.shiftRight);
-                              final isCtrlPressed =
-                                  keys.contains(LogicalKeyboardKey.controlLeft) ||
-                                  keys.contains(LogicalKeyboardKey.controlRight);
-
-                              // TH 1: Click bình thường (Không nhấn Shift & Ctrl)
-                              if (!isShiftPressed && !isCtrlPressed) {
-                                if (addedRows.isNotEmpty) {
-                                  final latestRow = addedRows.last;
-
-                                  _isSelectionChange = true;
-                                  dataGridController.selectedRows = [latestRow];
-                                  _isSelectionChange = false;
-
-                                  _updateSelectedIdsFromRows(dataGridController.selectedRows);
-                                  return false;
-                                } else if (removedRows.isNotEmpty &&
-                                    dataGridController.selectedRows.length > 1) {
-                                  // Nếu đang chọn nhiều dòng, click vào 1 dòng bất kỳ không giữ phím -> Reset về duy nhất dòng đó
-                                  final clickedRow = removedRows.first;
-
-                                  _isSelectionChange = true;
-                                  dataGridController.selectedRows = [clickedRow];
-                                  _isSelectionChange = false;
-
-                                  _updateSelectedIdsFromRows(dataGridController.selectedRows);
-                                  return false;
-                                }
-                              }
-
-                              // TH 2: Giữ phím Shift (Chọn một dải dòng liên tiếp)
-                              if (isShiftPressed &&
-                                  dataGridController.selectedRows.isNotEmpty &&
-                                  addedRows.isNotEmpty) {
-                                final lastSelected = dataGridController.selectedRows.last;
-                                final newlyClicked = addedRows.last;
-
-                                final allRows = _cachedDatasource!.rows;
-                                final startIdx = allRows.indexOf(lastSelected);
-                                final endIdx = allRows.indexOf(newlyClicked);
-
-                                if (startIdx != -1 && endIdx != -1) {
-                                  final min = startIdx < endIdx ? startIdx : endIdx;
-                                  final max = startIdx > endIdx ? startIdx : endIdx;
-
-                                  final List<DataGridRow> rangeSelection = [];
-                                  for (int i = min; i <= max; i++) {
-                                    rangeSelection.add(allRows[i]);
-                                  }
-
-                                  _isSelectionChange = true;
-                                  dataGridController.selectedRows = List.from(rangeSelection);
-                                  _isSelectionChange = false;
-
-                                  _updateSelectedIdsFromRows(rangeSelection);
-                                  return false;
-                                }
-                              }
-
-                              // TH 3: Giữ phím Ctrl
-                              return true;
-                            },
-
-                            onSelectionChanged: (addedRows, removedRows) async {
-                              if (_isSelectionChange) return;
-                              _updateSelectedIdsFromRows(dataGridController.selectedRows);
-                            },
+                    builder: (context, localSetState) {
+                      return SfDataGridTheme(
+                        data: SfDataGridThemeData(
+                          selectionColor: Colors.blue.withValues(alpha: 0.3),
+                          currentCellStyle: const DataGridCurrentCellStyle(
+                            borderColor: Colors.transparent,
+                            borderWidth: 0,
                           ),
                         ),
-
-                        selectedBoxesDetail.isNotEmpty
-                            ? Expanded(
-                              flex: 1,
-                              child: AnimatedSize(
-                                duration: const Duration(milliseconds: 300),
-                                curve: Curves.easeInOut,
-                                child: SfDataGrid(
-                                  source: SyntheticBoxDetail(boxes: selectedBoxesDetail, zoom: zoom),
-                                  isScrollbarAlwaysShown: true,
-                                  headerRowHeight: (30 * zoom).clamp(24.0, 60.0),
-                                  rowHeight: (35 * zoom).clamp(24.0, 60.0),
-                                  columnWidthMode: ColumnWidthMode.fill,
-                                  selectionMode: SelectionMode.single,
-                                  columns: ColumnWidthTable.applySavedWidths(
-                                    columns: columnsBoxes,
-                                    widths: columnWidthBoxes,
-                                    zoom: zoom,
-                                  ),
-
-                                  //auto resize
-                                  allowColumnsResizing: true,
-                                  columnResizeMode: ColumnResizeMode.onResize,
-
-                                  onColumnResizeStart: GridResizeHelper.onResizeStart,
-                                  onColumnResizeUpdate:
-                                      (details) => GridResizeHelper.onResizeUpdate(
-                                        details: details,
-                                        columns: columnsBoxes,
-                                        setState: setState,
-                                      ),
-                                  onColumnResizeEnd:
-                                      (details) => GridResizeHelper.onResizeEnd(
-                                        details: details,
-                                        tableKey: "boxesDetail",
-                                        columnWidths: columnWidthBoxes,
-                                        setState: setState,
-                                      ),
+                        child: Column(
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: SfDataGrid(
+                                controller: dataGridController,
+                                source: _cachedDatasource!,
+                                isScrollbarAlwaysShown: true,
+                                columnWidthMode: ColumnWidthMode.auto,
+                                selectionMode: SelectionMode.multiple,
+                                headerRowHeight: (35 * zoom).clamp(24.0, 60.0),
+                                rowHeight: (40 * zoom).clamp(24.0, 60.0),
+                                columns: ColumnWidthTable.applySavedWidths(
+                                  columns: columnsOrders,
+                                  widths: columnWidthOrders,
+                                  zoom: zoom,
                                 ),
-                              ),
-                            )
-                            : const SizedBox.shrink(),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
+                                stackedHeaderRows: buildSyntheticOrdersSHR(
+                                  themeController: themeController,
+                                  zoom: zoom,
+                                ),
+                                //auto resize
+                                allowColumnsResizing: true,
+                                columnResizeMode: ColumnResizeMode.onResize,
 
-            // Nút chuyển trang
-            PaginationControls(
-              currentPage: currentPg,
-              totalPages: totalPgs,
-              onPrevious: () {
-                setState(() {
-                  currentPage--;
-                  loadOrders();
-                });
-              },
-              onNext: () {
-                setState(() {
-                  currentPage++;
-                  loadOrders();
-                });
-              },
-              onJumpToPage: (page) {
-                setState(() {
-                  currentPage = page;
-                  loadOrders();
-                });
-              },
-            ),
-          ],
-        );
+                                onColumnResizeStart: GridResizeHelper.onResizeStart,
+                                onColumnResizeUpdate:
+                                    (details) => GridResizeHelper.onResizeUpdate(
+                                      details: details,
+                                      columns: columnsOrders,
+                                      setState: localSetState,
+                                    ),
+                                onColumnResizeEnd:
+                                    (details) => GridResizeHelper.onResizeEnd(
+                                      details: details,
+                                      tableKey: "syntheticOrders",
+                                      columnWidths: columnWidthOrders,
+                                      setState: setState,
+                                    ),
+
+                                onSelectionChanging: (addedRows, removedRows) {
+                                  if (_isSelectionChange) return true;
+
+                                  // Kiểm tra trạng thái bấm phím từ bàn phím
+                                  final keys = HardwareKeyboard.instance.logicalKeysPressed;
+                                  final isShiftPressed =
+                                      keys.contains(LogicalKeyboardKey.shiftLeft) ||
+                                      keys.contains(LogicalKeyboardKey.shiftRight);
+                                  final isCtrlPressed =
+                                      keys.contains(LogicalKeyboardKey.controlLeft) ||
+                                      keys.contains(LogicalKeyboardKey.controlRight);
+
+                                  // TH 1: Click bình thường (Không nhấn Shift & Ctrl)
+                                  if (!isShiftPressed && !isCtrlPressed) {
+                                    if (addedRows.isNotEmpty) {
+                                      final latestRow = addedRows.last;
+
+                                      _isSelectionChange = true;
+                                      dataGridController.selectedRows = [latestRow];
+                                      _isSelectionChange = false;
+
+                                      _updateSelectedIdsFromRows(dataGridController.selectedRows);
+                                      return false;
+                                    } else if (removedRows.isNotEmpty &&
+                                        dataGridController.selectedRows.length > 1) {
+                                      // Nếu đang chọn nhiều dòng, click vào 1 dòng bất kỳ không giữ phím -> Reset về duy nhất dòng đó
+                                      final clickedRow = removedRows.first;
+
+                                      _isSelectionChange = true;
+                                      dataGridController.selectedRows = [clickedRow];
+                                      _isSelectionChange = false;
+
+                                      _updateSelectedIdsFromRows(dataGridController.selectedRows);
+                                      return false;
+                                    }
+                                  }
+
+                                  // TH 2: Giữ phím Shift (Chọn một dải dòng liên tiếp)
+                                  if (isShiftPressed &&
+                                      dataGridController.selectedRows.isNotEmpty &&
+                                      addedRows.isNotEmpty) {
+                                    final lastSelected = dataGridController.selectedRows.last;
+                                    final newlyClicked = addedRows.last;
+
+                                    final allRows = _cachedDatasource!.rows;
+                                    final startIdx = allRows.indexOf(lastSelected);
+                                    final endIdx = allRows.indexOf(newlyClicked);
+
+                                    if (startIdx != -1 && endIdx != -1) {
+                                      final min = startIdx < endIdx ? startIdx : endIdx;
+                                      final max = startIdx > endIdx ? startIdx : endIdx;
+
+                                      final List<DataGridRow> rangeSelection = [];
+                                      for (int i = min; i <= max; i++) {
+                                        rangeSelection.add(allRows[i]);
+                                      }
+
+                                      _isSelectionChange = true;
+                                      dataGridController.selectedRows = List.from(rangeSelection);
+                                      _isSelectionChange = false;
+
+                                      _updateSelectedIdsFromRows(rangeSelection);
+                                      return false;
+                                    }
+                                  }
+
+                                  // TH 3: Giữ phím Ctrl
+                                  return true;
+                                },
+
+                                onSelectionChanged: (addedRows, removedRows) async {
+                                  if (_isSelectionChange) return;
+                                  _updateSelectedIdsFromRows(dataGridController.selectedRows);
+                                },
+                              ),
+                            ),
+
+                            selectedBoxesDetail.isNotEmpty
+                                ? Expanded(
+                                  flex: 1,
+                                  child: AnimatedSize(
+                                    duration: const Duration(milliseconds: 300),
+                                    curve: Curves.easeInOut,
+                                    child: SfDataGrid(
+                                      source: SyntheticBoxDetail(
+                                        boxes: selectedBoxesDetail,
+                                        zoom: zoom,
+                                      ),
+                                      isScrollbarAlwaysShown: true,
+                                      headerRowHeight: (30 * zoom).clamp(24.0, 60.0),
+                                      rowHeight: (35 * zoom).clamp(24.0, 60.0),
+                                      columnWidthMode: ColumnWidthMode.fill,
+                                      selectionMode: SelectionMode.single,
+                                      columns: ColumnWidthTable.applySavedWidths(
+                                        columns: columnsBoxes,
+                                        widths: columnWidthBoxes,
+                                        zoom: zoom,
+                                      ),
+
+                                      //auto resize
+                                      allowColumnsResizing: true,
+                                      columnResizeMode: ColumnResizeMode.onResize,
+
+                                      onColumnResizeStart: GridResizeHelper.onResizeStart,
+                                      onColumnResizeUpdate:
+                                          (details) => GridResizeHelper.onResizeUpdate(
+                                            details: details,
+                                            columns: columnsBoxes,
+                                            setState: setState,
+                                          ),
+                                      onColumnResizeEnd:
+                                          (details) => GridResizeHelper.onResizeEnd(
+                                            details: details,
+                                            tableKey: "boxesDetail",
+                                            columnWidths: columnWidthBoxes,
+                                            setState: setState,
+                                          ),
+                                    ),
+                                  ),
+                                )
+                                : const SizedBox.shrink(),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+
+                // Nút chuyển trang
+                PaginationControls(
+                  currentPage: currentPg,
+                  totalPages: totalPgs,
+                  onPrevious: () {
+                    setState(() {
+                      currentPage--;
+                      loadOrders();
+                    });
+                  },
+                  onNext: () {
+                    setState(() {
+                      currentPage++;
+                      loadOrders();
+                    });
+                  },
+                  onJumpToPage: (page) {
+                    setState(() {
+                      currentPage = page;
+                      loadOrders();
+                    });
+                  },
+                ),
+              ],
+            );
           },
         );
       },

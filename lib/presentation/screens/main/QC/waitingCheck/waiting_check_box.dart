@@ -32,6 +32,7 @@ class _WaitingCheckBoxState extends State<WaitingCheckBox> {
   late Future<List<PlanningBoxModel>> futureBoxWaiting;
   late List<GridColumn> columnsBox;
   late List<GridColumn> columnsStages;
+  late bool isQc;
 
   //controllers
   final userController = Get.find<UserController>();
@@ -55,6 +56,8 @@ class _WaitingCheckBoxState extends State<WaitingCheckBox> {
   @override
   void initState() {
     super.initState();
+
+    isQc = userController.canAccess(permissions: ["QC"]);
     loadBoxWaiting();
 
     columnsBox = buildBoxWaitingColumn(
@@ -221,12 +224,10 @@ class _WaitingCheckBoxState extends State<WaitingCheckBox> {
                 valueListenable: _selectedPlanningBoxIdsNotifier,
                 builder: (context, selectedPlanningBoxIds, _) {
                   //QC Check
-                  final bool qcCheck =
-                      userController.hasPermission(permission: "QC") &&
-                      canExecuteAction(
-                        selectedPlanningBoxIds: _selectedPlanningBoxIdsNotifier.value,
-                        planningList: planningList,
-                      );
+                  final bool qcCheck = canExecuteAction(
+                    selectedPlanningBoxIds: _selectedPlanningBoxIdsNotifier.value,
+                    planningList: planningList,
+                  );
 
                   final PlanningBoxModel? selectedPlanning =
                       _selectedPlanningBoxIdsNotifier.value != null
@@ -239,26 +240,30 @@ class _WaitingCheckBoxState extends State<WaitingCheckBox> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       //inbound warehouse
-                      qcCheck
+                      isQc
                           ? AnimatedButton(
-                            onPressed: () async {
-                              final int remainQty =
-                                  requestQtyProduced - selectedPlanning!.getTotalQtyInbound;
+                            onPressed:
+                                qcCheck
+                                    ? () async {
+                                      final int remainQty =
+                                          requestQtyProduced - selectedPlanning!.getTotalQtyInbound;
 
-                              showDialog(
-                                context: context,
-                                builder:
-                                    (_) => DialogCheckQC(
-                                      planningBoxId: selectedPlanningBoxIds!,
-                                      onQcSessionAddOrUpdate: () => loadBoxWaiting(),
-                                      valueInbound: remainQty,
-                                      type: "box",
-                                      quantityCustomer: selectedPlanning.order?.quantityCustomer,
-                                      totalProduced: requestQtyProduced,
-                                      totalInbounded: selectedPlanning.getTotalQtyInbound,
-                                    ),
-                              );
-                            },
+                                      showDialog(
+                                        context: context,
+                                        builder:
+                                            (_) => DialogCheckQC(
+                                              planningBoxId: selectedPlanningBoxIds!,
+                                              onQcSessionAddOrUpdate: () => loadBoxWaiting(),
+                                              valueInbound: remainQty,
+                                              type: "box",
+                                              quantityCustomer:
+                                                  selectedPlanning.order?.quantityCustomer,
+                                              totalProduced: requestQtyProduced,
+                                              totalInbounded: selectedPlanning.getTotalQtyInbound,
+                                            ),
+                                      );
+                                    }
+                                    : null,
                             label: "Nhập Kho",
                             icon: Symbols.input,
                             backgroundColor: themeController.buttonColor,

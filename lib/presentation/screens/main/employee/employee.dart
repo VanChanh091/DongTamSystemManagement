@@ -72,9 +72,9 @@ class _EmployeeState extends State<Employee> {
   @override
   void initState() {
     super.initState();
-    loadEmployee();
 
-    isHR = userController.hasPermission(permission: "HR");
+    isHR = userController.canAccess(departments: ["HR"], permissions: ["HR"], requireDept: true);
+    loadEmployee();
 
     columns = buildEmployeeColumn(themeController: themeController, zoomNotifier: _zoomNotifier);
     ColumnWidthTable.loadWidths(tableKey: "employee", columns: columns).then((w) {

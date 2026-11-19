@@ -6,40 +6,68 @@ import "package:google_fonts/google_fonts.dart";
 class DebtWarningBanner extends StatelessWidget {
   final CustomerPaymentModel? payment;
   final bool isForAdmin;
+  final bool alwaysShow;
   final EdgeInsetsGeometry margin;
 
   const DebtWarningBanner({
     super.key,
     required this.payment,
     this.isForAdmin = false,
+    this.alwaysShow = false,
     this.margin = const EdgeInsets.only(bottom: 14),
   });
 
   @override
   Widget build(BuildContext context) {
     if (payment == null) {
+      if (alwaysShow || isForAdmin) {
+        return _buildContainer(
+          bgColor: const Color(0xFFF8FAFC),
+          borderColor: const Color(0xFFCBD5E1),
+          textColor: const Color(0xFF475569),
+          icon: Icons.info_outline_rounded,
+          title: "THÔNG TIN CÔNG NỢ: Chưa thiết lập hạn mức",
+          desc: "Khách hàng chưa có cấu hình hạn mức công nợ.",
+        );
+      }
       return const SizedBox.shrink();
     }
 
     final debtCurrent = payment!.debtCurrent ?? 0;
     final debtLimit = payment!.debtLimit ?? 0;
+    final isExceeded = debtCurrent > debtLimit;
 
-    if (debtCurrent <= debtLimit) {
+    if (!isExceeded && !alwaysShow && !isForAdmin) {
       return const SizedBox.shrink();
     }
 
-    final isShowText = isForAdmin ? "⚠️ Cần duyệt với quyền Vượt Hạn Mức hoặc OTP Telegram!" : "";
-    final String descText =
-        "Nợ hiện tại: ${OrderModel.formatCurrency(debtCurrent)} đ  |  Hạn mức: ${OrderModel.formatCurrency(debtLimit)} đ. $isShowText";
+    if (isExceeded) {
+      final isShowText = isForAdmin ? "⚠️ Cần duyệt với quyền Vượt Hạn Mức hoặc OTP Telegram!" : "";
+      final String descText =
+          "Nợ hiện tại: ${OrderModel.formatCurrency(debtCurrent)} đ  |  Hạn mức: ${OrderModel.formatCurrency(debtLimit)} đ. $isShowText";
 
-    return _buildContainer(
-      bgColor: const Color(0xFFFEF2F2),
-      borderColor: const Color(0xFFF87171),
-      textColor: const Color(0xFF991B1B),
-      icon: Icons.warning_amber_rounded,
-      title: "CẢNH BÁO: Vượt hạn mức công nợ",
-      desc: descText,
-    );
+      return _buildContainer(
+        bgColor: const Color(0xFFFEF2F2),
+        borderColor: const Color(0xFFF87171),
+        textColor: const Color(0xFF991B1B),
+        icon: Icons.warning_amber_rounded,
+        title: "CẢNH BÁO: Vượt hạn mức công nợ",
+        desc: descText,
+      );
+    } else {
+      final remaining = debtLimit - debtCurrent;
+      final String descText =
+          "Nợ hiện tại: ${OrderModel.formatCurrency(debtCurrent)} đ  |  Hạn mức: ${OrderModel.formatCurrency(debtLimit)} đ  |  Còn khả dụng: ${OrderModel.formatCurrency(remaining)} đ (Đủ điều kiện duyệt)";
+
+      return _buildContainer(
+        bgColor: const Color(0xFFEFF6FF),
+        borderColor: const Color(0xFFBFDBFE),
+        textColor: const Color(0xFF1E40AF),
+        icon: Icons.info_outline_rounded,
+        title: "THÔNG TIN CÔNG NỢ: Trong hạn mức cho phép",
+        desc: descText,
+      );
+    }
   }
 
   Widget _buildContainer({

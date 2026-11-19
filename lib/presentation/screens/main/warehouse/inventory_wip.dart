@@ -230,7 +230,6 @@ class _InventoryWipState extends State<InventoryWip> {
             color: themeController.currentColor.value,
           ),
         ),
-        const SizedBox(height: 8),
 
         // Controls
         LayoutBuilder(

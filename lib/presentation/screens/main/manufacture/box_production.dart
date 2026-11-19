@@ -86,7 +86,11 @@ class _BoxPrintingProductionState extends State<BoxProduction> {
   void initState() {
     super.initState();
 
-    isManager = userController.canAccess(roles: ["manager"]);
+    isManager = userController.canAccess(
+      departments: ["Production"],
+      roles: ["manager"],
+      requireDept: true,
+    );
     permissionCheck = userController.canAccess(
       permissions: [
         "machine1350",
@@ -248,7 +252,7 @@ class _BoxPrintingProductionState extends State<BoxProduction> {
   @override
   Widget build(BuildContext context) {
     //production check
-    bool permissionCheck = userController.hasPermission(permission: "step2Production");
+    bool permissionCheck = userController.canAccess(permissions: ["step2Production"]);
 
     return Scaffold(
       backgroundColor: themeController.backgroundColor.value, // Nền xám nhạt giúp bảng nổi bật
@@ -376,8 +380,11 @@ class _BoxPrintingProductionState extends State<BoxProduction> {
                       ValueListenableBuilder(
                         valueListenable: _selectedPlanningBoxIdsNotifier,
                         builder: (context, selectedPlanningBoxIds, _) {
+                          final bool canReportPermission =
+                              permissionCheck || isPlanningUser || isManager;
+
                           final bool isProduction =
-                              (permissionCheck || isPlanningUser) &&
+                              canReportPermission &&
                               canExecuteAction(
                                 selectedPlanningIds:
                                     _selectedPlanningBoxIdsNotifier.value.map(int.parse).toList(),
@@ -385,7 +392,7 @@ class _BoxPrintingProductionState extends State<BoxProduction> {
                               );
 
                           final bool canRequestCheck =
-                              permissionCheck &&
+                              (permissionCheck || isManager) &&
                               canExecuteAction(
                                 selectedPlanningIds:
                                     _selectedPlanningBoxIdsNotifier.value.map(int.parse).toList(),

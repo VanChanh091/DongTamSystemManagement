@@ -44,10 +44,13 @@ class _WaitingCheckPaperState extends State<WaitingCheckPaper> {
 
   List<PlanningPaperModel> planningList = [];
   bool showGroup = true;
+  late bool isQc;
 
   @override
   void initState() {
     super.initState();
+
+    isQc = userController.canAccess(permissions: ["QC"]);
     loadPaperWaiting();
 
     columns = buildMachinePaperColumns(
@@ -189,43 +192,45 @@ class _WaitingCheckPaperState extends State<WaitingCheckPaper> {
                 valueListenable: _selectedPlanningIdNotifier,
                 builder: (context, selectedPlanningIds, _) {
                   //QC Check
-                  final bool qcCheck =
-                      userController.hasPermission(permission: "QC") &&
-                      canExecuteAction(
-                        selectedPlanningIds:
-                            _selectedPlanningIdNotifier.value.map(int.parse).toList(),
-                        planningList: planningList,
-                      );
+                  final bool qcCheck = canExecuteAction(
+                    selectedPlanningIds: _selectedPlanningIdNotifier.value.map(int.parse).toList(),
+                    planningList: planningList,
+                  );
 
                   return Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       //inbound warehouse
-                      qcCheck
+                      isQc
                           ? AnimatedButton(
-                            onPressed: () async {
-                              final int selectedPlanningId = int.parse(selectedPlanningIds.first);
+                            onPressed:
+                                qcCheck
+                                    ? () async {
+                                      final int selectedPlanningId = int.parse(
+                                        selectedPlanningIds.first,
+                                      );
 
-                              final selectedPlanning = planningList.firstWhere(
-                                (p) => p.planningId == selectedPlanningId,
-                                orElse: () => throw Exception("Không tìm thấy kế hoạch"),
-                              );
+                                      final selectedPlanning = planningList.firstWhere(
+                                        (p) => p.planningId == selectedPlanningId,
+                                        orElse: () => throw Exception("Không tìm thấy kế hoạch"),
+                                      );
 
-                              final int remainQty =
-                                  (selectedPlanning.qtyProduced ?? 0) -
-                                  selectedPlanning.getTotalQtyInbound;
+                                      final int remainQty =
+                                          (selectedPlanning.qtyProduced ?? 0) -
+                                          selectedPlanning.getTotalQtyInbound;
 
-                              showDialog(
-                                context: context,
-                                builder:
-                                    (_) => DialogCheckQC(
-                                      planningId: selectedPlanning.planningId,
-                                      onQcSessionAddOrUpdate: () => loadPaperWaiting(),
-                                      type: "paper",
-                                      valueInbound: remainQty,
-                                    ),
-                              );
-                            },
+                                      showDialog(
+                                        context: context,
+                                        builder:
+                                            (_) => DialogCheckQC(
+                                              planningId: selectedPlanning.planningId,
+                                              onQcSessionAddOrUpdate: () => loadPaperWaiting(),
+                                              type: "paper",
+                                              valueInbound: remainQty,
+                                            ),
+                                      );
+                                    }
+                                    : null,
                             label: "Nhập Kho",
                             icon: Symbols.input,
                             backgroundColor: themeController.buttonColor,

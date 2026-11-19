@@ -149,7 +149,6 @@ class _DialogTransferQtyState extends State<DialogTransferQty> {
 
   @override
   void dispose() {
-    super.dispose();
     _orderIdController.dispose();
     _customerNameController.dispose();
     _songController.dispose();
@@ -158,7 +157,6 @@ class _DialogTransferQtyState extends State<DialogTransferQty> {
     _dvtController.dispose();
     _qtyInventoryController.dispose();
     _valueInventoryController.dispose();
-    _reasonTransferController.dispose();
 
     _matEController.dispose();
     _matBController.dispose();
@@ -173,6 +171,7 @@ class _DialogTransferQtyState extends State<DialogTransferQty> {
     _cusNameReceiveControler.dispose();
     _qtyTransferController.dispose();
     _reasonTransferController.dispose();
+    super.dispose();
   }
 
   @override

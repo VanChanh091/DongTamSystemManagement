@@ -692,7 +692,11 @@ class _ManageOrderState extends State<AdminOrder> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            DebtWarningBanner(payment: selectedOrder!.customer?.payment, isForAdmin: true),
+            DebtWarningBanner(
+              payment: selectedOrder!.customer?.payment,
+              isForAdmin: true,
+              alwaysShow: true,
+            ),
 
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -32,11 +32,6 @@ class UserController extends GetxController {
     }
   }
 
-  bool hasPermission({required String permission}) {
-    if (role.value == "admin") return true;
-    return permissions.contains(permission);
-  }
-
   bool hasAnyPermission({required List<String> permissions}) {
     if (role.value == "admin") return true;
     return permissions.any((p) => permissions.contains(p));

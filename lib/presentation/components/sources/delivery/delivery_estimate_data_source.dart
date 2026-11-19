@@ -55,7 +55,7 @@ class DeliveryEstimateDataSource extends DataGridSource {
       DataGridCell<double>(columnName: "length", value: order.lengthPaperManufacture),
 
       //quantity
-      DataGridCell<int>(columnName: "quantityOrd", value: order.quantityManufacture),
+      DataGridCell<int>(columnName: "quantityOrd", value: order.quantityCustomer),
       DataGridCell<int>(columnName: "qtyProduced", value: paper.qtyProduced),
       DataGridCell<int>(columnName: "qtyOutbound", value: inventory?.totalQtyOutbound ?? 0),
       DataGridCell<int>(columnName: "qtyInventory", value: inventory?.qtyInventory ?? 0),
@@ -139,11 +139,7 @@ class DeliveryEstimateDataSource extends DataGridSource {
               }
             }
 
-            return formatDataTable(
-              label: displayValue,
-              alignment: alignment,
-              zoom: zoom,
-            );
+            return formatDataTable(label: displayValue, alignment: alignment, zoom: zoom);
           }).toList(),
     );
   }

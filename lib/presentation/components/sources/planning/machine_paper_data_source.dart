@@ -433,7 +433,8 @@ class MachinePaperDatasource extends DataGridSource {
             label: _formatCellValueBool(dataCell),
             alignment: alignment,
             cellColor: cellColor,
-            textStyle: customTextStyle, zoom: zoom,
+            textStyle: customTextStyle,
+            zoom: zoom,
             leading: buildCellLeading(dataCell, isKhoTransition, transitionColor, isDuplicateOrder),
           );
 

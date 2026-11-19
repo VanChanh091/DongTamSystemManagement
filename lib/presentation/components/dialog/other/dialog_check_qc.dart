@@ -94,6 +94,8 @@ class _DialogCheckQcPaperState extends State<DialogCheckQC> {
 
     // Chốt chặn 2: Nếu nhập hết hàng xưởng làm nhưng chưa đủ đơn đặt VÀ user chưa tick isFinal
     if (widget.type == "box" && !isFinal && _isShortOfCustomer && _isAllProducedInbounded) {
+      final qtyRemaining = widget.quantityCustomer! - _totalInboundAfter;
+
       final bool? confirmFinal = await showDialog<bool>(
         context: context,
         builder:
@@ -110,8 +112,8 @@ class _DialogCheckQcPaperState extends State<DialogCheckQC> {
                 ],
               ),
               content: Text(
-                "Bạn đang nhập kho toàn bộ sản lượng hiện có ($_totalInboundAfter/${widget.totalProduced} thùng), "
-                "nhưng số lượng vẫn ít hơn đơn đặt (${widget.quantityCustomer} thùng) và bạn CHƯA chọn Chốt hoàn tất.\n\n"
+                "Bạn đang nhập kho toàn bộ sản lượng hiện có ($_totalInboundAfter thùng), "
+                "nhưng số lượng vẫn ít hơn đơn đặt ($qtyRemaining thùng) và bạn CHƯA chọn Chốt hoàn tất.\n"
                 "Đơn hàng này có tiếp tục chạy bù đợt tiếp theo không?",
                 style: const TextStyle(fontSize: 15),
               ),
@@ -405,8 +407,7 @@ class _DialogCheckQcPaperState extends State<DialogCheckQC> {
             padding: const EdgeInsets.only(top: 8.0, left: 4.0),
             child: Text(
               "⚠️ Đơn hàng thiếu ${widget.quantityCustomer! - _totalInboundAfter} thùng so với đơn đặt "
-              "($_totalInboundAfter/${widget.quantityCustomer}), nhưng đã nhập hết toàn bộ sản phẩm xưởng làm ra "
-              "($_totalInboundAfter/${widget.totalProduced}). Nếu xưởng KHÔNG chạy bù thêm đợt sau, vui lòng tích chọn để chốt hoàn tất đơn.",
+              "($_totalInboundAfter/${widget.quantityCustomer}). Nếu xưởng KHÔNG chạy bù thêm đợt sau, vui lòng tích chọn để chốt hoàn tất đơn.",
               style: const TextStyle(
                 color: Colors.orange,
                 fontSize: 13,

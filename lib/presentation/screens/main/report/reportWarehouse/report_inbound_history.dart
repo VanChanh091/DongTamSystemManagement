@@ -59,21 +59,13 @@ class _ReportInboundHistoryState extends State<ReportInboundHistory> {
   final _zoomNotifier = ValueNotifier<double>(1.0);
   ReportInboundDataSource? _cachedDatasource;
 
-  void _updateZoom(double newZoom) {
-    final clamped = newZoom.clamp(0.5, 1.5);
-    _zoomNotifier.value = clamped;
-    if (_cachedDatasource != null) {
-      _cachedDatasource!.zoom = clamped;
-      _cachedDatasource!.notifyListeners();
-    }
-  }
-
   List<int> selectedInboundId = [];
   Map<String, double> columnWidths = {}; //map header table
 
   //flag
   bool isTextFieldEnabled = false;
   bool isSearching = false;
+  late bool isAccountant;
 
   //paging
   int currentPage = 1;
@@ -83,9 +75,18 @@ class _ReportInboundHistoryState extends State<ReportInboundHistory> {
   @override
   void initState() {
     super.initState();
+
+    isAccountant = userController.canAccess(
+      departments: ["Accountant"],
+      permissions: ["accountant"],
+      requireDept: true,
+    );
     loadReportInbound();
 
-    columns = buildReportInboundColumn(themeController: themeController, zoomNotifier: _zoomNotifier);
+    columns = buildReportInboundColumn(
+      themeController: themeController,
+      zoomNotifier: _zoomNotifier,
+    );
 
     ColumnWidthTable.loadWidths(tableKey: "reportInbound", columns: columns).then((w) {
       setState(() {
@@ -150,6 +151,15 @@ class _ReportInboundHistoryState extends State<ReportInboundHistory> {
     });
   }
 
+  void _updateZoom(double newZoom) {
+    final clamped = newZoom.clamp(0.5, 1.5);
+    _zoomNotifier.value = clamped;
+    if (_cachedDatasource != null) {
+      _cachedDatasource!.zoom = clamped;
+      _cachedDatasource!.notifyListeners();
+    }
+  }
+
   @override
   void dispose() {
     super.dispose();
@@ -161,8 +171,6 @@ class _ReportInboundHistoryState extends State<ReportInboundHistory> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isAccountant = userController.hasPermission(permission: "accountant");
-
     return Scaffold(
       backgroundColor: themeController.backgroundColor.value, // Nền xám nhạt giúp bảng nổi bật
       body: Listener(
@@ -391,80 +399,81 @@ class _ReportInboundHistoryState extends State<ReportInboundHistory> {
                       zoom: zoom,
                     ),
 
-                //auto resize
-                allowColumnsResizing: true,
-                columnResizeMode: ColumnResizeMode.onResize,
+                    //auto resize
+                    allowColumnsResizing: true,
+                    columnResizeMode: ColumnResizeMode.onResize,
 
-                onColumnResizeStart: GridResizeHelper.onResizeStart,
-                onColumnResizeUpdate:
-                    (details) => GridResizeHelper.onResizeUpdate(
-                      details: details,
-                      columns: columns,
-                      setState: setState,
-                    ),
-                onColumnResizeEnd:
-                    (details) => GridResizeHelper.onResizeEnd(
-                      details: details,
-                      tableKey: "reportInbound",
-                      columnWidths: columnWidths,
-                      setState: setState,
-                    ),
+                    onColumnResizeStart: GridResizeHelper.onResizeStart,
+                    onColumnResizeUpdate:
+                        (details) => GridResizeHelper.onResizeUpdate(
+                          details: details,
+                          columns: columns,
+                          setState: setState,
+                        ),
+                    onColumnResizeEnd:
+                        (details) => GridResizeHelper.onResizeEnd(
+                          details: details,
+                          tableKey: "reportInbound",
+                          columnWidths: columnWidths,
+                          setState: setState,
+                        ),
 
-                onSelectionChanged: (addedRows, removedRows) {
-                  if (addedRows.isEmpty && removedRows.isEmpty) return;
+                    onSelectionChanged: (addedRows, removedRows) {
+                      if (addedRows.isEmpty && removedRows.isEmpty) return;
 
-                  setState(() {
-                    final selectedRows = dataGridController.selectedRows;
+                      setState(() {
+                        final selectedRows = dataGridController.selectedRows;
 
-                    selectedInboundId =
-                        selectedRows
-                            .map((row) {
-                              final cell = row.getCells().firstWhere(
-                                (c) => c.columnName == "inboundId",
-                                orElse:
-                                    () => const DataGridCell(columnName: "inboundId", value: ""),
-                              );
+                        selectedInboundId =
+                            selectedRows
+                                .map((row) {
+                                  final cell = row.getCells().firstWhere(
+                                    (c) => c.columnName == "inboundId",
+                                    orElse:
+                                        () =>
+                                            const DataGridCell(columnName: "inboundId", value: ""),
+                                  );
 
-                              return int.tryParse(cell.value.toString());
-                            })
-                            .where((id) => id != null)
-                            .cast<int>()
-                            .toList();
+                                  return int.tryParse(cell.value.toString());
+                                })
+                                .where((id) => id != null)
+                                .cast<int>()
+                                .toList();
 
-                    reportInboundDataSource.selectedInboundId = selectedInboundId;
-                    reportInboundDataSource.notifyListeners();
-                  });
-                },
-              ),
-            ),
+                        reportInboundDataSource.selectedInboundId = selectedInboundId;
+                        reportInboundDataSource.notifyListeners();
+                      });
+                    },
+                  ),
+                ),
 
-            // Nút chuyển trang
-            PaginationControls(
-              currentPage: currentPg,
-              totalPages: totalPgs,
-              onPrevious: () {
-                setState(() {
-                  currentPage--;
-                  loadReportInbound();
-                });
-              },
-              onNext: () {
-                setState(() {
-                  currentPage++;
-                  loadReportInbound();
-                });
-              },
-              onJumpToPage: (page) {
-                setState(() {
-                  currentPage = page;
-                  loadReportInbound();
-                });
-              },
-            ),
-          ],
+                // Nút chuyển trang
+                PaginationControls(
+                  currentPage: currentPg,
+                  totalPages: totalPgs,
+                  onPrevious: () {
+                    setState(() {
+                      currentPage--;
+                      loadReportInbound();
+                    });
+                  },
+                  onNext: () {
+                    setState(() {
+                      currentPage++;
+                      loadReportInbound();
+                    });
+                  },
+                  onJumpToPage: (page) {
+                    setState(() {
+                      currentPage = page;
+                      loadReportInbound();
+                    });
+                  },
+                ),
+              ],
+            );
+          },
         );
-      },
-    );
       },
     );
   }

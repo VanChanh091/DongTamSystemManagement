@@ -92,28 +92,35 @@ class BadgesController extends GetxController {
     }
 
     // badge cho đơn dừng sản xuất và chờ lên kế hoạch
-    if (_userController.canAccess(
-      roles: ["manager"],
-      departments: ["Operation", "Sale"],
-      requireDept: true,
-    )) {
+    if (_userController.canAccess(departments: ["Operation", "Sale"], requireDept: true)) {
       tasks.add(fetchPlanningStop());
       tasks.add(fetchOrderPendingPlanning());
-      tasks.add(fetchDeliveryRequest());
     } else {
       numberPlanningStop.value = 0;
       numberOrderPendingPlanning.value = 0;
+    }
+
+    if (_userController.canAccess(departments: ["Operation"], requireDept: true)) {
+      tasks.add(fetchDeliveryRequest());
+    } else {
       numberDeliveryRequest.value = 0;
     }
 
     // badge cho giấy tấm và thùng chờ kiểm
-    if (_userController.canAccess(departments: ["QC"], requireDept: true)) {
+    if (_userController.canAccess(
+      departments: ["QC", "Sale", "Operation", "Delivery"],
+      requireDept: true,
+    )) {
       tasks.add(fetchPaperWaitingCheck());
       tasks.add(fetchBoxWaitingCheck());
-      tasks.add(fetchScrapReportWaitingCheck());
     } else {
       numberPaperWaiting.value = 0;
       numberBoxWaiting.value = 0;
+    }
+
+    if (_userController.canAccess(departments: ["QC"], requireDept: true)) {
+      tasks.add(fetchScrapReportWaitingCheck());
+    } else {
       numberScrapWaiting.value = 0;
     }
 

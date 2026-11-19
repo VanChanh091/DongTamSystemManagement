@@ -91,7 +91,7 @@ class _InventoryState extends State<Inventory> {
   void initState() {
     super.initState();
     canEdit = userController.canAccess(
-      departments: ["Plan", "Delivery", "Accountant"],
+      departments: ["Operation", "Delivery", "Accountant"],
       requireDept: true,
     );
 
@@ -175,13 +175,13 @@ class _InventoryState extends State<Inventory> {
 
   @override
   void dispose() {
-    super.dispose();
     searchController.dispose();
     qtyController.dispose();
     reasonController.dispose();
     _zoomNotifier.dispose();
     _selectedInventoryIdsNotifier.dispose();
     headerScrollController.dispose();
+    super.dispose();
   }
 
   @override
@@ -252,7 +252,6 @@ class _InventoryState extends State<Inventory> {
             color: themeController.currentColor.value,
           ),
         ),
-        const SizedBox(height: 8),
 
         //button
         LayoutBuilder(

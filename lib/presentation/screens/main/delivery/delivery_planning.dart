@@ -73,7 +73,11 @@ class _DeliveryPlanningState extends State<DeliveryPlanning> {
   @override
   void initState() {
     super.initState();
-    isPlan = userController.canAccess(permissions: ["plan"]);
+    isPlan = userController.canAccess(
+      departments: ["Operation"],
+      permissions: ["plan"],
+      requireDept: true,
+    );
 
     final now = DateTime.now();
     dayStartController.text =
