@@ -30,7 +30,11 @@ class SyntheticYearlyRevenue extends StatefulWidget {
   State<SyntheticYearlyRevenue> createState() => _SyntheticYearlyRevenueState();
 }
 
-class _SyntheticYearlyRevenueState extends State<SyntheticYearlyRevenue> {
+class _SyntheticYearlyRevenueState extends State<SyntheticYearlyRevenue>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   late Future<Map<String, dynamic>> futureSynthetic;
   late List<GridColumn> columns;
 
@@ -90,6 +94,7 @@ class _SyntheticYearlyRevenueState extends State<SyntheticYearlyRevenue> {
     columns = buildYearlyRevenueColumn(
       themeController: themeController,
       zoomNotifier: _zoomNotifier,
+      years: [for (int y = fromYear; y <= toYear; y++) y],
     );
     ColumnWidthTable.loadWidths(tableKey: "yearly_revenue", columns: columns).then((w) {
       if (mounted) setState(() => columnWidths = w);
@@ -193,6 +198,7 @@ class _SyntheticYearlyRevenueState extends State<SyntheticYearlyRevenue> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Scaffold(
       backgroundColor: themeController.backgroundColor.value, // Nền xám nhạt giúp bảng nổi bật
       body: Listener(
@@ -464,6 +470,7 @@ class _SyntheticYearlyRevenueState extends State<SyntheticYearlyRevenue> {
                             columns: columns,
                             widths: columnWidths,
                             zoom: zoom,
+                            tableKey: "yearly_revenue",
                           ),
 
                           // Stacked Header nhóm 12 tháng vào từng Năm

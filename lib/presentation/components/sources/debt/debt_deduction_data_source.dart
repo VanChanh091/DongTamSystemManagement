@@ -57,6 +57,7 @@ class DebtDeductionDataSource extends DataGridSource {
         columnName: "isUrgent",
         value: debt.isUrgent ? "Khẩn cấp" : "Bình thường",
       ),
+      DataGridCell<String>(columnName: "rejectReason", value: debt.rejectReason ?? ""),
       DataGridCell<String>(columnName: "status", value: debt.status),
 
       //hidden fields
@@ -175,7 +176,12 @@ class DebtDeductionDataSource extends DataGridSource {
               }
             }
 
-            return formatDataTable(label: displayValue, alignment: alignment, textStyle: textStyle, zoom: zoom);
+            return formatDataTable(
+              label: displayValue,
+              alignment: alignment,
+              textStyle: textStyle,
+              zoom: zoom,
+            );
           }).toList(),
     );
   }

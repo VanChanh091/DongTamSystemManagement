@@ -291,7 +291,9 @@ class _ReportDebtDeductionState extends State<ReportDebtDeduction> {
                   child: StatefulBuilder(
                     builder: (context, localSetState) {
                       return SfDataGridTheme(
-                        data: SfDataGridThemeData(selectionColor: Colors.blue.withValues(alpha: 0.3)),
+                        data: SfDataGridThemeData(
+                          selectionColor: Colors.blue.withValues(alpha: 0.3),
+                        ),
                         child: SfDataGrid(
                           source: _cachedDatasource!,
                           isScrollbarAlwaysShown: true,
@@ -304,76 +306,76 @@ class _ReportDebtDeductionState extends State<ReportDebtDeduction> {
                             widths: columnWidths,
                             zoom: zoom,
                           ),
-                      allowColumnsResizing: true,
-                      columnResizeMode: ColumnResizeMode.onResize,
-                      onColumnResizeStart: GridResizeHelper.onResizeStart,
-                      onColumnResizeUpdate:
-                          (details) => GridResizeHelper.onResizeUpdate(
-                            details: details,
-                            columns: columnsDebtDeduction,
-                            setState: localSetState,
-                          ),
-                      onColumnResizeEnd:
-                          (details) => GridResizeHelper.onResizeEnd(
-                            details: details,
-                            tableKey: "report_debt_deduction",
-                            columnWidths: columnWidths,
-                            setState: setState,
-                          ),
-                      onSelectionChanged: (addedRows, removedRows) async {
-                        if (addedRows.isNotEmpty) {
-                          final selectedRow = addedRows.first;
-                          final requestId =
-                              selectedRow
-                                      .getCells()
-                                      .firstWhere((cell) => cell.columnName == "requestId")
-                                      .value
-                                  as int?;
+                          allowColumnsResizing: true,
+                          columnResizeMode: ColumnResizeMode.onResize,
+                          onColumnResizeStart: GridResizeHelper.onResizeStart,
+                          onColumnResizeUpdate:
+                              (details) => GridResizeHelper.onResizeUpdate(
+                                details: details,
+                                columns: columnsDebtDeduction,
+                                setState: localSetState,
+                              ),
+                          onColumnResizeEnd:
+                              (details) => GridResizeHelper.onResizeEnd(
+                                details: details,
+                                tableKey: "report_debt_deduction",
+                                columnWidths: columnWidths,
+                                setState: setState,
+                              ),
+                          onSelectionChanged: (addedRows, removedRows) async {
+                            if (addedRows.isNotEmpty) {
+                              final selectedRow = addedRows.first;
+                              final requestId =
+                                  selectedRow
+                                          .getCells()
+                                          .firstWhere((cell) => cell.columnName == "requestId")
+                                          .value
+                                      as int?;
 
-                          _selectedRequestIdNotifier.value = requestId;
-                          try {
-                            selectedDebtDeduction = _cachedDebtDeduction?.firstWhere(
-                              (item) => item.requestId == requestId,
-                            );
-                          } catch (_) {
-                            selectedDebtDeduction = null;
-                          }
-                        } else {
-                          _selectedRequestIdNotifier.value = null;
-                          selectedDebtDeduction = null;
-                        }
-                      },
-                    ),
-                  );
-                },
-              ),
-            ),
-            PaginationControls(
-              currentPage: currentPg,
-              totalPages: totalPgs,
-              onPrevious: () {
-                setState(() {
-                  currentPage--;
-                  loadReportDebtDeduction();
-                });
-              },
-              onNext: () {
-                setState(() {
-                  currentPage++;
-                  loadReportDebtDeduction();
-                });
-              },
-              onJumpToPage: (page) {
-                setState(() {
-                  currentPage = page;
-                  loadReportDebtDeduction();
-                });
-              },
-            ),
-          ],
+                              _selectedRequestIdNotifier.value = requestId;
+                              try {
+                                selectedDebtDeduction = _cachedDebtDeduction?.firstWhere(
+                                  (item) => item.requestId == requestId,
+                                );
+                              } catch (_) {
+                                selectedDebtDeduction = null;
+                              }
+                            } else {
+                              _selectedRequestIdNotifier.value = null;
+                              selectedDebtDeduction = null;
+                            }
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                PaginationControls(
+                  currentPage: currentPg,
+                  totalPages: totalPgs,
+                  onPrevious: () {
+                    setState(() {
+                      currentPage--;
+                      loadReportDebtDeduction();
+                    });
+                  },
+                  onNext: () {
+                    setState(() {
+                      currentPage++;
+                      loadReportDebtDeduction();
+                    });
+                  },
+                  onJumpToPage: (page) {
+                    setState(() {
+                      currentPage = page;
+                      loadReportDebtDeduction();
+                    });
+                  },
+                ),
+              ],
+            );
+          },
         );
-      },
-    );
       },
     );
   }

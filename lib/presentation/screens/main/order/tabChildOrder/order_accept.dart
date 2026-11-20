@@ -180,7 +180,6 @@ class _OrderAcceptAndPlanningState extends State<OrderAccept> {
                 return SliderZoom(
                   zoomLevel: zoom,
                   onZoomChanged: _updateZoom,
-
                   initialMargin: const Offset(73, 200),
                   buttonColor: themeController.buttonColor.value,
                 );

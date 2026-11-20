@@ -12,6 +12,7 @@ import "package:dongtam/presentation/components/shared/other/pagination_controls
 import "package:dongtam/presentation/components/shared/other/slider_zoom.dart";
 import "package:dongtam/presentation/components/sources/debt/debt_deduction_data_source.dart";
 import "package:dongtam/service/debt_service.dart";
+import "package:dongtam/utils/handleError/api_exception.dart";
 import "package:dongtam/utils/handleError/show_snack_bar.dart";
 import "package:dongtam/utils/helper/skeleton/skeleton_loading.dart";
 import "package:dongtam/utils/storage/sharedPreferences/column_width_table.dart";
@@ -96,9 +97,7 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
   }
 
   void _fetchData() {
-    // Manager chỉ xem đơn pending; Sale/Admin xem pending và rejected
-    final bool isManager = userController.role.value == "manager";
-    final List<String> statusFilter = isManager ? ["pending"] : ["pending", "rejected"];
+    final List<String> statusFilter = isAccountant ? ["pending"] : ["pending", "rejected"];
 
     futureDebtDeduction = ensureMinLoading(
       DebtService().getDebtDeductionRequests(
@@ -486,17 +485,33 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
         requestId: selectedDebtDeduction!.requestId,
         status: "approved",
       );
-      if (!mounted) return;
-      if (success) {
-        showSnackBarSuccess(context, "Phê duyệt yêu cầu cấn trừ nợ thành công");
-        _selectedRequestIdNotifier.value = null;
-        selectedDebtDeduction = null;
-        loadDebtDeduction();
-        if (Get.isRegistered<BadgesController>() && userController.role.value == "manager") {
-          Get.find<BadgesController>().fetchDebtDeduction();
+
+      if (mounted) {
+        if (success) {
+          showSnackBarSuccess(context, "Phê duyệt yêu cầu cấn trừ nợ thành công");
+
+          _selectedRequestIdNotifier.value = null;
+          selectedDebtDeduction = null;
+          loadDebtDeduction();
+
+          if (Get.isRegistered<BadgesController>() && userController.role.value == "manager") {
+            Get.find<BadgesController>().fetchDebtDeduction();
+          }
+        } else {
+          showSnackBarError(context, "Phê duyệt không thành công");
         }
-      } else {
-        showSnackBarError(context, "Phê duyệt không thành công");
+      }
+    } on ApiException catch (e) {
+      final errorText = switch (e.errorCode) {
+        "REQUEST_ALREADY_PROCESSED" => e.message!,
+        "REQUEST_NOT_INVALID" => e.message!,
+        "NO_OUTBOUND_TO_PAY" => e.message!,
+        _ => "Có lỗi xảy ra, vui lòng thử lại",
+      };
+
+      if (mounted) {
+        Navigator.pop(context);
+        showSnackBarError(context, errorText);
       }
     } catch (e) {
       if (!mounted) return;
@@ -575,24 +590,29 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
                 if (formKey.currentState!.validate()) {
                   final reason = reasonController.text.trim();
                   Navigator.pop(dialogCtx);
+
                   try {
                     final success = await DebtService().updateDebtDeductionStatus(
                       requestId: selectedDebtDeduction!.requestId,
                       status: "rejected",
                       rejectReason: reason,
                     );
-                    if (!mounted) return;
-                    if (success) {
-                      showSnackBarSuccess(context, "Từ chối phê duyệt thành công");
-                      _selectedRequestIdNotifier.value = null;
-                      selectedDebtDeduction = null;
-                      loadDebtDeduction();
-                      if (Get.isRegistered<BadgesController>() &&
-                          userController.role.value == "manager") {
-                        Get.find<BadgesController>().fetchDebtDeduction();
+
+                    if (mounted) {
+                      if (success) {
+                        showSnackBarSuccess(context, "Từ chối phê duyệt thành công");
+
+                        _selectedRequestIdNotifier.value = null;
+                        selectedDebtDeduction = null;
+                        loadDebtDeduction();
+
+                        if (Get.isRegistered<BadgesController>() &&
+                            userController.role.value == "manager") {
+                          Get.find<BadgesController>().fetchDebtDeduction();
+                        }
+                      } else {
+                        showSnackBarError(context, "Từ chối phê duyệt thất bại");
                       }
-                    } else {
-                      showSnackBarError(context, "Từ chối phê duyệt thất bại");
                     }
                   } catch (e) {
                     if (!mounted) return;
@@ -677,6 +697,17 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
             } else {
               showSnackBarError(context, "Xác thực OTP không thành công hoặc sai mã");
             }
+          }
+        } on ApiException catch (e) {
+          final errorText = switch (e.errorCode) {
+            "REQUEST_NOT_PENDING" => e.message!,
+            "REQUEST_NOT_INVALID" => e.message!,
+            _ => "Có lỗi xảy ra, vui lòng thử lại",
+          };
+
+          if (mounted) {
+            Navigator.pop(context);
+            showSnackBarError(context, errorText);
           }
         } catch (e) {
           if (!mounted) return;

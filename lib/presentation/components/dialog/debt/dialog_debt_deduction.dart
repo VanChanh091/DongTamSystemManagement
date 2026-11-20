@@ -30,6 +30,7 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
   final _formKey = GlobalKey<FormState>();
   final themeController = Get.find<ThemeController>();
   final _customerIdController = TextEditingController();
+  final _customerNameController = TextEditingController();
   final _amountController = TextEditingController();
 
   String paymentMethod = "Chuyển khoản";
@@ -45,6 +46,10 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
     if (widget.debtDeduction != null) {
       final item = widget.debtDeduction!;
       _customerIdController.text = item.customerId;
+      _customerNameController.text = item.Customer?.customerName ?? "";
+      if (_customerNameController.text.isEmpty && item.customerId.isNotEmpty) {
+        _fetchCustomerName(item.customerId);
+      }
       _amountController.text = OrderModel.formatCurrency(item.amountRequested);
 
       // Convert payment method từ backend về frontend (nếu BE trả về bank_transfer/cash)
@@ -62,7 +67,26 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
   void dispose() {
     super.dispose();
     _customerIdController.dispose();
+    _customerNameController.dispose();
     _amountController.dispose();
+  }
+
+  Future<void> _fetchCustomerName(String customerId) async {
+    try {
+      final result = await CustomerService().getCustomers(
+        field: "customerId",
+        keyword: customerId,
+      );
+      if (result["customers"] != null && result["customers"] is List<CustomerModel>) {
+        final list = result["customers"] as List<CustomerModel>;
+        final matched = list.where((c) => c.customerId == customerId).firstOrNull;
+        if (matched != null && mounted) {
+          setState(() {
+            _customerNameController.text = matched.customerName;
+          });
+        }
+      }
+    } catch (_) {}
   }
 
   Future<void> _submit() async {
@@ -114,6 +138,8 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
     } on ApiException catch (e) {
       final errorText = switch (e.errorCode) {
         "CANNOT_UPDATE_OTHERS_REQUEST" => e.message!,
+        "CANNOT_UPDATE_PROCESSED_REQUEST" => e.message!,
+        "INVALID_AMOUNT" => e.message!,
         _ => "Có lỗi xảy ra, vui lòng thử lại",
       };
 
@@ -202,8 +228,35 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
                   },
                   onSelected: (customer) {
                     _customerIdController.text = customer.customerId;
+                    setState(() {
+                      _customerNameController.text = customer.customerName;
+                    });
+                  },
+                  onChanged: (value) {
+                    if (value.trim().isEmpty) {
+                      setState(() {
+                        _customerNameController.clear();
+                      });
+                    }
                   },
                 ),
+              const SizedBox(height: 16),
+
+              // Tên khách hàng
+              TextFormField(
+                controller: _customerNameController,
+                readOnly: true,
+                decoration: InputDecoration(
+                  labelText: "Tên Khách Hàng",
+                  labelStyle: const TextStyle(fontWeight: FontWeight.bold),
+                  prefixIcon: Icon(Symbols.person, color: themeController.currentColor.value),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  floatingLabelBehavior: FloatingLabelBehavior.always,
+                  filled: true,
+                  fillColor: const Color(0xFFF1F5F9),
+                ),
+              ),
               const SizedBox(height: 16),
 
               // Số tiền yêu cầu

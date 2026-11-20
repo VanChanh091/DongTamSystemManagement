@@ -17,11 +17,11 @@ const List<Map<String, dynamic>> _fixedHeaderYearlyRevenue = [
 List<GridColumn> buildYearlyRevenueColumn({
   required ThemeController themeController,
   required ValueNotifier<double> zoomNotifier,
-  List<int> years = const [],
+  List<int>? years,
 }) => buildGridColumns(
   headerConfig: [
     ..._fixedHeaderYearlyRevenue,
-    for (final y in years) ...[
+    for (final y in (years ?? [DateTime.now().year])) ...[
       for (int m = 1; m <= 12; m++)
         {"key": "y_${y}_m_$m", "title": "T$m"},
       {"key": "y_${y}_total", "title": "Tổng $y"},

@@ -606,13 +606,16 @@ class _CustomerDialogState extends State<CustomerDialog> {
       minWidth: 1100,
       maxWidth: 1500,
       minHeight: 600,
+
       title: Center(
         child: Text(
           isEdit ? "Cập nhật khách hàng" : "Thêm khách hàng",
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
         ),
       ),
+
       actions: isLoading ? [] : buildDialogActions(context: context, onConfirm: submit),
+
       child:
           isLoading
               ? const Center(child: CircularProgressIndicator())

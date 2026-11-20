@@ -1,18 +1,94 @@
 import "package:dongtam/data/controller/theme_controller.dart";
 import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/admin/action_plan_model.dart";
-import "package:dongtam/presentation/components/shared/animation/animated_button.dart";
+import "package:dongtam/presentation/components/dialog/admin/dialog_set_action_plan_targets.dart";
 import "package:dongtam/presentation/components/dialog/date/dialog_picker_year.dart";
+import "package:dongtam/presentation/components/headerTable/admin/header_table_action_plan.dart";
+import "package:dongtam/presentation/components/shared/animation/animated_button.dart";
 import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
+import "package:dongtam/presentation/components/shared/other/slider_zoom.dart";
+import "package:dongtam/presentation/components/sources/admin/action_plan_data_source.dart";
 import "package:dongtam/service/admin/admin_service.dart";
 import "package:dongtam/utils/handleError/show_snack_bar.dart";
-import "package:dongtam/utils/helper/style_table.dart";
+import "package:dongtam/utils/logger/app_logger.dart";
 import "package:flutter/material.dart";
 import "package:get/get.dart";
 import "package:google_fonts/google_fonts.dart";
-import "package:intl/intl.dart";
+import "package:dongtam/data/models/order/order_model.dart";
 import "package:syncfusion_flutter_core/theme.dart";
 import "package:syncfusion_flutter_datagrid/datagrid.dart";
+
+class RateBadge extends StatelessWidget {
+  final double? rate;
+  final double? target;
+  final String emptyText;
+  final double fontSize;
+  final EdgeInsetsGeometry padding;
+
+  const RateBadge({
+    super.key,
+    required this.rate,
+    this.target,
+    this.emptyText = "N/A",
+    this.fontSize = 13,
+    this.padding = const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (rate == null) {
+      return Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: Colors.grey.shade100,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          emptyText,
+          style: TextStyle(
+            fontSize: fontSize,
+            fontWeight: FontWeight.bold,
+            color: Colors.grey.shade600,
+          ),
+        ),
+      );
+    }
+
+    final effectiveScore = (target != null && target! > 0) ? (rate! / target!) * 100 : rate!;
+
+    final (bg, fg) = switch (effectiveScore) {
+      >= 100 => (const Color(0xFFE8F5E9), const Color(0xFF2E7D32)),
+      >= 80 => (const Color(0xFFE3F2FD), const Color(0xFF1565C0)),
+      >= 50 => (const Color(0xFFFFF3E0), const Color(0xFFE65100)),
+      _ => (const Color(0xFFFFEBEE), const Color(0xFFC62828)),
+    };
+
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+      child: Text(
+        "${rate!.toStringAsFixed(1)}%",
+        style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.bold, color: fg),
+      ),
+    );
+  }
+}
+
+class _SectionConfig {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final String? badgeText;
+  final ActionPlanDataGridSource source;
+
+  const _SectionConfig({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    this.badgeText,
+    required this.source,
+  });
+}
 
 class AdminActionPlanPage extends StatefulWidget {
   const AdminActionPlanPage({super.key});
@@ -27,37 +103,128 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
   final adminService = AdminService();
 
   int selectedYear = DateTime.now().year;
+  ActionPlanModel? actionPlanModel;
+  List<_SectionConfig> _sections = [];
+
+  final Map<String, double> columnWidths = {};
+  final _zoomNotifier = ValueNotifier<double>(1.0);
+
+  //flag
+  late final bool isAdmin;
   bool isLoading = false;
   bool isTriggeringSnapshot = false;
-  ActionPlanModel? planModel;
-  Map<String, double> columnWidths = {};
-
-  final currencyFormatter = NumberFormat("#,##0", "vi_VN");
 
   @override
   void initState() {
     super.initState();
-    if (userController.hasAnyRole(roles: ["admin"])) {
-      loadData();
-    }
+    isAdmin = userController.hasAnyRole(roles: ["admin"]);
+    loadActionPlan();
   }
 
-  Future<void> loadData() async {
+  Future<void> loadActionPlan() async {
     setState(() => isLoading = true);
     try {
       final rawData = await adminService.getYearlyActionPlan(year: selectedYear);
-      if (mounted) {
-        setState(() {
-          planModel = rawData != null ? ActionPlanModel.fromJson(rawData) : null;
-          isLoading = false;
-        });
-      }
+      if (!mounted) return;
+      final model = rawData != null ? ActionPlanModel.fromJson(rawData) : null;
+      setState(() {
+        actionPlanModel = model;
+        _sections = model != null ? _createSections(model) : [];
+        isLoading = false;
+      });
     } catch (e) {
-      if (mounted) {
-        setState(() => isLoading = false);
-        showSnackBarError(context, "Không thể tải dữ liệu kế hoạch năm $selectedYear");
-      }
+      AppLogger.e("Failed to load action plan for year $selectedYear: $e");
+      if (!mounted) return;
+      setState(() => isLoading = false);
+      showSnackBarError(context, "Không thể tải dữ liệu kế hoạch năm $selectedYear");
     }
+  }
+
+  List<_SectionConfig> _createSections(ActionPlanModel m) {
+    final zoom = _zoomNotifier.value;
+    String? badge(String prefix, num? val) =>
+        val != null ? "$prefix ${val.toStringAsFixed(1)}%" : null;
+
+    return [
+      _SectionConfig(
+        title: "1. KẾ HOẠCH BÁN HÀNG",
+        subtitle: "Theo dõi chỉ tiêu doanh thu và mức độ hoàn thành",
+        icon: Icons.monetization_on_outlined,
+        badgeText: badge("Đạt", m.sales["achievementRate"]?.sum),
+        source: ActionPlanDataGridSource(
+          zoom: zoom,
+          rowConfigs: [
+            ActionPlanRowConfig.currency("Doanh số mục tiêu", m.sales["targetRevenue"]),
+            ActionPlanRowConfig.currency("Kết quả thực tế", m.sales["actualRevenue"]),
+            ActionPlanRowConfig.percent(
+              "% Đạt kế hoạch",
+              m.sales["achievementRate"],
+              highlight: true,
+            ),
+          ],
+        ),
+      ),
+      _SectionConfig(
+        title: "2. HOẠT ĐỘNG THU NỢ",
+        subtitle: "Chốt định kỳ 2 lần/tháng vào ngày 1 và ngày 15",
+        icon: Icons.account_balance_wallet_outlined,
+        badgeText: badge("Đúng hạn", m.debt["actualRate"]?.sum),
+        source: ActionPlanDataGridSource(
+          zoom: zoom,
+          rowConfigs: [
+            ActionPlanRowConfig.currency("Tổng nợ", m.debt["totalDebt"]),
+            ActionPlanRowConfig.currency("Nợ quá hạn", m.debt["overdueDebt"]),
+            ActionPlanRowConfig.percent("Mục tiêu đúng hạn (%)", m.debt["targetRate"]),
+            ActionPlanRowConfig.percent(
+              "Tỷ lệ đúng hạn (%)",
+              m.debt["actualRate"],
+              highlight: true,
+            ),
+          ],
+        ),
+      ),
+      _SectionConfig(
+        title: "3. HOẠT ĐỘNG KẾ HOẠCH",
+        subtitle: "Đơn trễ: Ngày hoàn thành ≥ Ngày yêu cầu giao",
+        icon: Icons.assignment_turned_in_outlined,
+        badgeText: badge("Đúng hạn", m.planning["actualRate"]?.sum),
+        source: ActionPlanDataGridSource(
+          zoom: zoom,
+          rowConfigs: [
+            ActionPlanRowConfig.number("Số lượng đơn hàng", m.planning["totalOrders"]),
+            ActionPlanRowConfig.number("Số đơn trễ KH", m.planning["lateOrders"]),
+            ActionPlanRowConfig.percent("Tỷ lệ trễ KH (%)", m.planning["lateRate"]),
+            ActionPlanRowConfig.percent("Mục tiêu đúng hạn (%)", m.planning["targetRate"]),
+            ActionPlanRowConfig.percent(
+              "Kết quả đúng hạn (%)",
+              m.planning["actualRate"],
+              highlight: true,
+            ),
+          ],
+        ),
+      ),
+      _SectionConfig(
+        title: "4. HOẠT ĐỘNG SẢN XUẤT",
+        subtitle: "Theo dõi lệnh sản xuất, giờ sản xuất và giờ trễ máy",
+        icon: Icons.precision_manufacturing_outlined,
+        badgeText: badge("Hoàn thành", m.prod["actualRate"]?.sum),
+        source: ActionPlanDataGridSource(
+          zoom: zoom,
+          rowConfigs: [
+            ActionPlanRowConfig.number("Tổng số giờ SX", m.prod["totalProdHours"], suffix: "h"),
+            ActionPlanRowConfig.number("Tổng số giờ trễ máy", m.prod["lateProdHours"], suffix: "h"),
+            ActionPlanRowConfig.number("Tổng số lệnh SX", m.prod["totalPlans"]),
+            ActionPlanRowConfig.number("Số lệnh trễ SX", m.prod["latePlans"]),
+            ActionPlanRowConfig.percent("Mục tiêu hoàn thành (%)", m.prod["targetRate"]),
+            ActionPlanRowConfig.percent(
+              "Kết quả hoàn thành (%)",
+              m.prod["actualRate"],
+              highlight: true,
+            ),
+          ],
+        ),
+      ),
+    ];
   }
 
   Future<void> _onPickYear() async {
@@ -68,10 +235,9 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
       maxYears: 1,
       accentColor: themeController.currentColor.value,
     );
-
     if (result != null && result.fromYear != selectedYear) {
       setState(() => selectedYear = result.fromYear);
-      loadData();
+      loadActionPlan();
     }
   }
 
@@ -79,319 +245,307 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
     final confirm = await showConfirmDialog(
       context: context,
       title: "Chốt Công Nợ Kỳ Này",
-      content:
-          "Bạn có chắc chắn muốn chốt số liệu công nợ kỳ hiện tại cho kế hoạch năm $selectedYear không?",
-      confirmText: "Chốt Ngay",
+      content: "Xác nhận chốt công nợ kỳ hiện tại cho kế hoạch năm $selectedYear không?",
+      confirmText: "Xác nhận",
       confirmColor: const Color(0xFF1E88E5),
     );
-
     if (!confirm || !mounted) return;
 
     setState(() => isTriggeringSnapshot = true);
     try {
       final success = await adminService.triggerDebtSnapshot(year: selectedYear);
-      if (mounted) {
-        setState(() => isTriggeringSnapshot = false);
-        if (success) {
-          showSnackBarSuccess(context, "Đã lưu snapshot công nợ thành công");
-          loadData();
-        } else {
-          showSnackBarError(context, "Không thể chốt công nợ kỳ này");
-        }
+      if (!mounted) return;
+      setState(() => isTriggeringSnapshot = false);
+      if (success) {
+        showSnackBarSuccess(context, "Đã lưu snapshot công nợ thành công");
+        loadActionPlan();
+      } else {
+        showSnackBarError(context, "Không thể chốt công nợ kỳ này");
       }
-    } catch (e) {
-      if (mounted) {
-        setState(() => isTriggeringSnapshot = false);
-        showSnackBarError(context, "Lỗi khi chốt công nợ");
-      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => isTriggeringSnapshot = false);
+      showSnackBarError(context, "Lỗi khi chốt công nợ");
+    }
+  }
+
+  void _updateZoom(double newZoom) {
+    final clamped = newZoom.clamp(0.5, 1.5);
+    _zoomNotifier.value = clamped;
+    for (final s in _sections) {
+      s.source.updateZoom(clamped);
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    final bool isAdmin = userController.hasAnyRole(roles: ["admin"]);
-    if (!isAdmin) {
-      return Scaffold(
-        backgroundColor: themeController.backgroundColor.value,
-        body: const Center(
-          child: Text(
-            "Bạn không có quyền truy cập chức năng này",
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.red),
-          ),
-        ),
-      );
-    }
+  void dispose() {
+    _zoomNotifier.dispose();
+    super.dispose();
+  }
 
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: themeController.backgroundColor.value,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Header Bar chuẩn hệ thống
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: _buildHeaderBar(),
-          ),
+      body: Listener(
+        onPointerSignal:
+            (signal) => handleScrollZoom(
+              pointerSignal: signal,
+              currentZoom: _zoomNotifier.value,
+              onZoomChanged: _updateZoom,
+            ),
+        child: Stack(
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // title & buttons
+                Container(padding: const EdgeInsets.all(12), child: _buildHeaderBar()),
 
-          // Nội dung chính
-          Expanded(
-            child:
-                isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : planModel == null
-                    ? const Center(child: Text("Không có dữ liệu kế hoạch"))
-                    : SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // 4 Thẻ KPI Tổng quan
-                          _buildTopKpiCards(),
-                          const SizedBox(height: 16),
-
-                          // 1. Kế hoạch bán hàng
-                          _buildSectionCard(
-                            title: "1. KẾ HOẠCH BÁN HÀNG",
-                            subtitle: "Theo dõi chỉ tiêu doanh thu và mức độ hoàn thành",
-                            icon: Icons.monetization_on_outlined,
-                            badgeText:
-                                planModel!.salesTable["achievementRate"]?["sum"] != null
-                                    ? "Đạt ${(planModel!.salesTable["achievementRate"]?["sum"] as num).toStringAsFixed(1)}%"
-                                    : null,
-                            badgeColor: Colors.green,
-                            child: _buildSalesGrid(),
-                          ),
-                          const SizedBox(height: 16),
-
-                          // 2. Hoạt động thu nợ
-                          _buildSectionCard(
-                            title: "2. HOẠT ĐỘNG THU NỢ",
-                            subtitle: "Chốt định kỳ 2 lần/tháng vào ngày 1 và ngày 15",
-                            icon: Icons.account_balance_wallet_outlined,
-                            badgeText:
-                                planModel!.debtTable["onTimeRate"]?["sum"] != null
-                                    ? "Đúng hạn ${(planModel!.debtTable["onTimeRate"]?["sum"] as num).toStringAsFixed(1)}%"
-                                    : null,
-                            badgeColor: Colors.orange,
-                            child: _buildDebtGrid(),
-                          ),
-                          const SizedBox(height: 16),
-
-                          // 3. Hoạt động kế hoạch
-                          _buildSectionCard(
-                            title: "3. HOẠT ĐỘNG KẾ HOẠCH",
-                            subtitle: "Đơn trễ: Ngày hoàn thành ≥ Ngày yêu cầu giao",
-                            icon: Icons.assignment_turned_in_outlined,
-                            badgeText:
-                                planModel!.planningTable["actualRate"]?["sum"] != null
-                                    ? "Đúng hạn ${(planModel!.planningTable["actualRate"]?["sum"] as num).toStringAsFixed(1)}%"
-                                    : null,
-                            badgeColor: Colors.blue,
-                            child: _buildPlanningGrid(),
-                          ),
-                          const SizedBox(height: 16),
-
-                          // 4. Hoạt động sản xuất
-                          _buildSectionCard(
-                            title: "4. HOẠT ĐỘNG SẢN XUẤT",
-                            subtitle: "Theo dõi tổng số giờ sản xuất và giờ trễ máy",
-                            icon: Icons.precision_manufacturing_outlined,
-                            badgeText:
-                                planModel!.prodTable["actualRate"]?["sum"] != null
-                                    ? "Hoàn thành ${(planModel!.prodTable["actualRate"]?["sum"] as num).toStringAsFixed(1)}%"
-                                    : null,
-                            badgeColor: Colors.purple,
-                            child: _buildProductionGrid(),
-                          ),
-                          const SizedBox(height: 32),
-                        ],
-                      ),
+                //table
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(8),
                     ),
-          ),
-        ],
+                    child: _buildBody(),
+                  ),
+                ),
+              ],
+            ),
+
+            //slider zoom
+            ValueListenableBuilder<double>(
+              valueListenable: _zoomNotifier,
+              builder:
+                  (_, zoom, _) => SliderZoom(
+                    zoomLevel: zoom,
+                    onZoomChanged: _updateZoom,
+                    initialMargin: const Offset(73, 152),
+                    buttonColor: themeController.buttonColor.value,
+                  ),
+            ),
+          ],
+        ),
       ),
+
       floatingActionButton: Obx(
         () => FloatingActionButton(
-          onPressed: loadData,
+          onPressed: loadActionPlan,
           backgroundColor: themeController.buttonColor.value,
-          tooltip: "Làm mới dữ liệu",
           child: const Icon(Icons.refresh, color: Colors.white),
         ),
       ),
     );
   }
 
+  Widget _buildBody() {
+    if (isLoading) return const Center(child: CircularProgressIndicator());
+    if (actionPlanModel == null) return const Center(child: Text("Không có dữ liệu kế hoạch"));
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildTopKpiCards(actionPlanModel!),
+          const SizedBox(height: 16),
+          ValueListenableBuilder<double>(
+            valueListenable: _zoomNotifier,
+            builder: (_, zoom, _) {
+              return Obx(() {
+                final themeColor = themeController.currentColor.value;
+                return Column(
+                  children: [
+                    for (final sec in _sections) ...[
+                      _buildSectionCard(sec, zoom, themeColor),
+                      const SizedBox(height: 16),
+                    ],
+                  ],
+                );
+              });
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   // --- HEADER SECTION ---
   Widget _buildHeaderBar() {
+    final themeColor = themeController.currentColor.value;
     return Column(
       children: [
-        // Tiêu đề in hoa chuẩn hệ thống
         Text(
           "KẾ HOẠCH HÀNH ĐỘNG NĂM $selectedYear",
-          style: GoogleFonts.inter(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: themeController.currentColor.value,
-          ),
+          style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.bold, color: themeColor),
         ),
         const SizedBox(height: 12),
-
-        // Thanh công cụ điều khiển
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            // Bộ chọn năm dùng Dialog Picker chuẩn dự án
-            SizedBox(
-              width: 175,
-              height: 42,
-              child: InkWell(
-                onTap: _onPickYear,
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.grey.shade300),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
+            InkWell(
+              onTap: _onPickYear,
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                width: 175,
+                height: 42,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.grey.shade300),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.calendar_today, size: 16, color: themeColor),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        "Năm $selectedYear",
+                        style: GoogleFonts.inter(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                          color: Colors.black87,
+                        ),
                       ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.calendar_today,
-                            size: 16,
-                            color: themeController.currentColor.value,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            "Năm $selectedYear",
-                            style: GoogleFonts.inter(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
-                              color: Colors.black87,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Icon(Icons.arrow_drop_down, color: Colors.black54),
-                    ],
-                  ),
+                    ),
+                    const Icon(Icons.arrow_drop_down, color: Colors.black54),
+                  ],
                 ),
               ),
             ),
+            if (isAdmin)
+              Row(
+                children: [
+                  // Trigger Debt Snapshot
+                  AnimatedButton(
+                    label: isTriggeringSnapshot ? "Đang chốt..." : "Chốt Công Nợ Kỳ Này",
+                    icon: Icons.camera_alt_outlined,
+                    backgroundColor: themeController.buttonColor,
+                    onPressed: isTriggeringSnapshot ? () {} : _onTriggerDebtSnapshot,
+                  ),
+                  const SizedBox(width: 10),
 
-            // Các nút thao tác
-            Row(
-              children: [
-                // Nút chốt công nợ nhanh
-                AnimatedButton(
-                  label: isTriggeringSnapshot ? "Đang chốt..." : "Chốt Công Nợ Kỳ Này",
-                  icon: Icons.camera_alt_outlined,
-                  backgroundColor: themeController.buttonColor,
-                  onPressed: isTriggeringSnapshot ? () {} : _onTriggerDebtSnapshot,
-                ),
-                const SizedBox(width: 10),
-
-                // Nút thiết lập mục tiêu
-                AnimatedButton(
-                  label: "Thiết Lập Mục Tiêu",
-                  icon: Icons.tune,
-                  backgroundColor: themeController.buttonColor,
-                  onPressed: _showSetTargetDialog,
-                ),
-              ],
-            ),
+                  // Set Action Plan Targets
+                  AnimatedButton(
+                    label: "Thiết Lập Mục Tiêu",
+                    icon: Icons.tune,
+                    backgroundColor: themeController.buttonColor,
+                    onPressed:
+                        () => showDialog(
+                          context: context,
+                          barrierDismissible: false,
+                          builder:
+                              (ctx) => DialogSetActionPlanTargets(
+                                year: selectedYear,
+                                existingModel: actionPlanModel,
+                                onSaved: () {
+                                  Navigator.pop(ctx);
+                                  loadActionPlan();
+                                  showSnackBarSuccess(
+                                    context,
+                                    "Đã lưu mục tiêu kế hoạch năm $selectedYear",
+                                  );
+                                },
+                              ),
+                        ),
+                  ),
+                ],
+              ),
           ],
         ),
       ],
     );
   }
 
-  // --- 4 THẺ KPI TỔNG QUAN Ở ĐẦU TRANG ---
-  Widget _buildTopKpiCards() {
-    final s = planModel?.salesTable ?? {};
-    final d = planModel?.debtTable ?? {};
-    final p = planModel?.planningTable ?? {};
-    final pr = planModel?.prodTable ?? {};
+  // --- 4 Card đầu trang ---
+  Widget _buildTopKpiCards(ActionPlanModel m) {
+    // Bán hàng
+    final actualRev = m.sales["actualRevenue"]?.sum?.toDouble() ?? 0;
+    final targetRev = m.sales["targetRevenue"]?.sum?.toDouble() ?? 0;
+    final salesRate = m.sales["achievementRate"]?.sum?.toDouble() ?? 0;
 
-    final actualRev = (s["actualRevenue"]?["sum"] as num?)?.toDouble() ?? 0;
-    final targetRev = (s["targetRevenue"]?["sum"] as num?)?.toDouble() ?? 0;
-    final salesRate = (s["achievementRate"]?["sum"] as num?)?.toDouble() ?? 0;
+    // Thu nợ
+    final totalDebt = m.debt["totalDebt"]?.sum?.toDouble() ?? 0;
+    final overdueDebt = m.debt["overdueDebt"]?.sum?.toDouble() ?? 0;
+    final onTimeDebt = (totalDebt - overdueDebt).clamp(0, totalDebt);
+    final debtRate = totalDebt > 0 ? m.debt["actualRate"]?.sum?.toDouble() : null;
+    final debtTarget = m.debt["targetRate"]?.sum?.toDouble() ?? 0;
 
-    final debtOnTimeRate = (d["onTimeRate"]?["sum"] as num?)?.toDouble() ?? 0;
-    final debtTargetRate = (d["targetRate"]?["sum"] as num?)?.toDouble() ?? 0;
+    // Kế hoạch
+    final totalOrders = m.planning["totalOrders"]?.sum?.toInt() ?? 0;
+    final lateOrders = m.planning["lateOrders"]?.sum?.toInt() ?? 0;
+    final onTimeOrders = (totalOrders - lateOrders).clamp(0, totalOrders);
+    final planRate = m.planning["actualRate"]?.sum?.toDouble() ?? 0;
+    final planTarget = m.planning["targetRate"]?.sum?.toDouble() ?? 0;
 
-    final planOnTimeRate = (p["actualRate"]?["sum"] as num?)?.toDouble() ?? 0;
-    final totalOrders = (p["totalOrders"]?["sum"] as num?)?.toInt() ?? 0;
-    final lateOrders = (p["lateOrders"]?["sum"] as num?)?.toInt() ?? 0;
+    // Sản xuất
+    final totalPlans = m.prod["totalPlans"]?.sum?.toInt() ?? 0;
+    final latePlans = m.prod["latePlans"]?.sum?.toInt() ?? 0;
+    final onTimePlans = (totalPlans - latePlans).clamp(0, totalPlans);
+    final lateHours = m.prod["lateProdHours"]?.sum?.toDouble() ?? 0;
+    final prodRate = m.prod["actualRate"]?.sum?.toDouble() ?? 0;
+    final prodTarget = m.prod["targetRate"]?.sum?.toDouble() ?? 0;
 
-    final prodCompRate = (pr["actualRate"]?["sum"] as num?)?.toDouble() ?? 0;
-    final totalProdHours = (pr["totalProdHours"]?["sum"] as num?)?.toDouble() ?? 0;
-    final lateProdHours = (pr["lateProdHours"]?["sum"] as num?)?.toDouble() ?? 0;
+    final cards = [
+      _buildKpiCard(
+        title: "Doanh Thu Năm",
+        valueText: "${OrderModel.formatCurrency(actualRev)} đ",
+        subText: "Mục tiêu: ${OrderModel.formatCurrency(targetRev)} đ",
+        rate: salesRate,
+        icon: Icons.monetization_on,
+        iconColor: Colors.green.shade700,
+      ),
+      _buildKpiCard(
+        title: "Thu Nợ Đúng Hạn",
+        valueText: totalDebt > 0 ? "${OrderModel.formatCurrency(onTimeDebt)} đ" : "Chưa chốt kỳ nợ",
+        subText:
+            totalDebt > 0
+                ? "Quá hạn: ${OrderModel.formatCurrency(overdueDebt)} đ • Mục tiêu: ${debtTarget.toStringAsFixed(0)}%"
+                : "Mục tiêu đúng hạn: ${debtTarget.toStringAsFixed(0)}%",
+        rate: debtRate,
+        target: debtTarget,
+        emptyBadgeText: "Chưa chốt",
+        icon: Icons.account_balance_wallet,
+        iconColor: Colors.orange.shade700,
+      ),
+      _buildKpiCard(
+        title: "Đơn Hàng Đúng Hạn",
+        valueText: "${_formatNumber(onTimeOrders)} / ${_formatNumber(totalOrders)} đơn",
+        subText:
+            "Trễ ${_formatNumber(lateOrders)} đơn • Mục tiêu: ${planTarget.toStringAsFixed(0)}%",
+        rate: planRate,
+        target: planTarget,
+        icon: Icons.assignment_turned_in,
+        iconColor: Colors.blue.shade600,
+      ),
+      _buildKpiCard(
+        title: "Sản Xuất Hoàn Thành",
+        valueText: "${_formatNumber(onTimePlans)} / ${_formatNumber(totalPlans)} lệnh",
+        subText:
+            "Trễ ${_formatNumber(latePlans)} lệnh (${_formatNumber(lateHours, decimals: 1)}h) • Mục tiêu: ${prodTarget.toStringAsFixed(0)}%",
+        rate: prodRate,
+        target: prodTarget,
+        icon: Icons.precision_manufacturing,
+        iconColor: Colors.purple.shade600,
+      ),
+    ];
 
     return Row(
       children: [
-        Expanded(
-          child: _buildKpiCard(
-            title: "Doanh Thu Năm",
-            valueText: "${currencyFormatter.format(actualRev)} đ",
-            subText: "Mục tiêu: ${currencyFormatter.format(targetRev)} đ",
-            rateText: "${salesRate.toStringAsFixed(1)}%",
-            rateValue: salesRate,
-            icon: Icons.monetization_on,
-            iconColor: Colors.green.shade700,
-            bgColor: Colors.white,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _buildKpiCard(
-            title: "Thu Nợ Đúng Hạn",
-            valueText: "${debtOnTimeRate.toStringAsFixed(1)}%",
-            subText: "Mục tiêu: ${debtTargetRate.toStringAsFixed(1)}%",
-            rateText: "${debtOnTimeRate.toStringAsFixed(1)}%",
-            rateValue: debtOnTimeRate,
-            icon: Icons.account_balance_wallet,
-            iconColor: Colors.orange.shade700,
-            bgColor: Colors.white,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _buildKpiCard(
-            title: "Đơn Hàng Đúng Hạn",
-            valueText: "${planOnTimeRate.toStringAsFixed(1)}%",
-            subText: "Tổng $totalOrders đơn (Trễ $lateOrders)",
-            rateText: "${planOnTimeRate.toStringAsFixed(1)}%",
-            rateValue: planOnTimeRate,
-            icon: Icons.assignment_turned_in,
-            iconColor: Colors.blue.shade600,
-            bgColor: Colors.white,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _buildKpiCard(
-            title: "Sản Xuất Hoàn Thành",
-            valueText: "${prodCompRate.toStringAsFixed(1)}%",
-            subText:
-                "Tổng ${totalProdHours.toStringAsFixed(1)}h (Trễ ${lateProdHours.toStringAsFixed(1)}h)",
-            rateText: "${prodCompRate.toStringAsFixed(1)}%",
-            rateValue: prodCompRate,
-            icon: Icons.precision_manufacturing,
-            iconColor: Colors.purple.shade600,
-            bgColor: Colors.white,
-          ),
-        ),
+        for (int i = 0; i < cards.length; i++) ...[
+          if (i > 0) const SizedBox(width: 12),
+          Expanded(child: cards[i]),
+        ],
       ],
     );
   }
@@ -400,29 +554,16 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
     required String title,
     required String valueText,
     required String subText,
-    required String rateText,
-    required double rateValue,
+    required double? rate,
     required IconData icon,
     required Color iconColor,
-    required Color bgColor,
+    double? target,
+    String emptyBadgeText = "N/A",
   }) {
-    Color badgeBg;
-    Color badgeTextColor;
-    if (rateValue >= 100) {
-      badgeBg = const Color(0xFFE8F5E9);
-      badgeTextColor = const Color(0xFF2E7D32);
-    } else if (rateValue >= 80) {
-      badgeBg = const Color(0xFFFFF3E0);
-      badgeTextColor = const Color(0xFFE65100);
-    } else {
-      badgeBg = const Color(0xFFFFEBEE);
-      badgeTextColor = const Color(0xFFC62828);
-    }
-
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: bgColor,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.grey.shade200),
         boxShadow: [
@@ -438,6 +579,7 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
         children: [
           Row(
             children: [
+              // Icon
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
@@ -447,32 +589,25 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
                 child: Icon(icon, size: 18, color: iconColor),
               ),
               const SizedBox(width: 8),
+
+              // Title & Rate Badge
               Expanded(
                 child: Text(
                   title,
                   style: GoogleFonts.inter(
                     fontWeight: FontWeight.w600,
-                    fontSize: 13,
+                    fontSize: 13.5,
                     color: Colors.grey.shade700,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(color: badgeBg, borderRadius: BorderRadius.circular(10)),
-                child: Text(
-                  rateText,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.bold,
-                    color: badgeTextColor,
-                  ),
-                ),
-              ),
+              RateBadge(rate: rate, target: target, emptyText: emptyBadgeText),
             ],
           ),
           const SizedBox(height: 10),
+
+          // Value
           Text(
             valueText,
             style: GoogleFonts.inter(
@@ -484,9 +619,11 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 4),
+
+          // Subtext
           Text(
             subText,
-            style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+            style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -495,15 +632,12 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
     );
   }
 
-  // --- CARD CHỨA TỪNG BẢNG CHI TIẾT ---
-  Widget _buildSectionCard({
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    String? badgeText,
-    Color badgeColor = Colors.blue,
-    required Widget child,
-  }) {
+  Widget _buildSectionCard(_SectionConfig sec, double zoom, Color themeColor) {
+    final rowHeight = (37 * zoom).clamp(24.0, 60.0);
+    final headerHeight = (31 * zoom).clamp(24.0, 60.0);
+    final stackedHeight = (30.0 * zoom).clamp(22.0, 50.0);
+    final rowCount = sec.source.rowConfigs.length;
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -520,51 +654,58 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header Card
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: themeController.currentColor.value.withValues(alpha: 0.06),
+              color: themeColor.withValues(alpha: 0.06),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
               border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
             ),
             child: Row(
               children: [
+                // Icon
                 Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color: themeController.currentColor.value.withValues(alpha: 0.15),
+                    color: themeColor.withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Icon(icon, size: 18, color: themeController.currentColor.value),
+                  child: Icon(sec.icon, size: 18, color: themeColor),
                 ),
                 const SizedBox(width: 10),
+
+                // Title & Subtitle
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        title,
+                        sec.title,
                         style: GoogleFonts.inter(
                           fontWeight: FontWeight.bold,
                           fontSize: 15,
-                          color: themeController.currentColor.value,
+                          color: themeColor,
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(subtitle, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                      Text(
+                        sec.subtitle,
+                        style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+                      ),
                     ],
                   ),
                 ),
-                if (badgeText != null)
+
+                // Badge
+                if (sec.badgeText != null)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: themeController.currentColor.value,
+                      color: themeColor,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      badgeText,
+                      sec.badgeText!,
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -575,730 +716,50 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
               ],
             ),
           ),
-          // Bảng SfDataGrid
-          child,
-        ],
-      ),
-    );
-  }
-
-  // --- BUILD COLUMNS CHO SFDATAGRID ---
-  List<GridColumn> _buildGridColumns() {
-    return [
-      GridColumn(
-        columnName: "label",
-        width: columnWidths["label"] ?? 220,
-        minimumWidth: 190,
-        label: formatColumn(label: "Chỉ tiêu", themeController: themeController),
-      ),
-      GridColumn(
-        columnName: "sum",
-        width: columnWidths["sum"] ?? 135,
-        minimumWidth: 110,
-        label: formatColumn(label: "Σ (Cả năm)", themeController: themeController),
-      ),
-      for (int i = 1; i <= 12; i++)
-        GridColumn(
-          columnName: "m$i",
-          width: columnWidths["m$i"] ?? double.nan,
-          minimumWidth: 80,
-          label: formatColumn(label: "T$i", themeController: themeController),
-        ),
-    ];
-  }
-
-  // --- BẢNG 1: BÁN HÀNG ---
-  Widget _buildSalesGrid() {
-    final s = planModel!.salesTable;
-    final rows = [
-      _ActionPlanRowData(
-        label: "Doanh số mục tiêu",
-        sum: s["targetRevenue"]?["sum"],
-        months: s["targetRevenue"]?["months"] ?? [],
-        isCurrency: true,
-      ),
-      _ActionPlanRowData(
-        label: "Kết quả thực tế",
-        sum: s["actualRevenue"]?["sum"],
-        months: s["actualRevenue"]?["months"] ?? [],
-        isCurrency: true,
-      ),
-      _ActionPlanRowData(
-        label: "% Đạt kế hoạch",
-        sum: s["achievementRate"]?["sum"],
-        months: s["achievementRate"]?["months"] ?? [],
-        isPercent: true,
-        isHighlight: true,
-      ),
-    ];
-
-    return _buildSfDataGrid(rowConfigs: rows, rowCount: 3);
-  }
-
-  // --- BẢNG 2: THU NỢ ---
-  Widget _buildDebtGrid() {
-    final d = planModel!.debtTable;
-    final rows = [
-      _ActionPlanRowData(
-        label: "Tổng nợ",
-        sum: d["totalDebt"]?["sum"],
-        months: d["totalDebt"]?["months"] ?? [],
-        isCurrency: true,
-      ),
-      _ActionPlanRowData(
-        label: "Nợ quá hạn",
-        sum: d["overdueDebt"]?["sum"],
-        months: d["overdueDebt"]?["months"] ?? [],
-        isCurrency: true,
-      ),
-      _ActionPlanRowData(
-        label: "Tỷ lệ đúng hạn (%)",
-        sum: d["onTimeRate"]?["sum"],
-        months: d["onTimeRate"]?["months"] ?? [],
-        isPercent: true,
-      ),
-      _ActionPlanRowData(
-        label: "Mục tiêu đúng hạn (%)",
-        sum: d["targetRate"]?["sum"],
-        months: d["targetRate"]?["months"] ?? [],
-        isPercent: true,
-      ),
-      _ActionPlanRowData(
-        label: "Kết quả (%)",
-        sum: d["actualRate"]?["sum"],
-        months: d["actualRate"]?["months"] ?? [],
-        isPercent: true,
-        isHighlight: true,
-      ),
-    ];
-
-    return _buildSfDataGrid(rowConfigs: rows, rowCount: 5);
-  }
-
-  // --- BẢNG 3: KẾ HOẠCH ---
-  Widget _buildPlanningGrid() {
-    final p = planModel!.planningTable;
-    final rows = [
-      _ActionPlanRowData(
-        label: "Số lượng đơn hàng",
-        sum: p["totalOrders"]?["sum"],
-        months: p["totalOrders"]?["months"] ?? [],
-      ),
-      _ActionPlanRowData(
-        label: "Số đơn trễ KH",
-        sum: p["lateOrders"]?["sum"],
-        months: p["lateOrders"]?["months"] ?? [],
-      ),
-      _ActionPlanRowData(
-        label: "Tỷ lệ trễ KH (%)",
-        sum: p["lateRate"]?["sum"],
-        months: p["lateRate"]?["months"] ?? [],
-        isPercent: true,
-      ),
-      _ActionPlanRowData(
-        label: "Mục tiêu đúng hạn (%)",
-        sum: p["targetRate"]?["sum"],
-        months: p["targetRate"]?["months"] ?? [],
-        isPercent: true,
-      ),
-      _ActionPlanRowData(
-        label: "Kết quả đúng hạn (%)",
-        sum: p["actualRate"]?["sum"],
-        months: p["actualRate"]?["months"] ?? [],
-        isPercent: true,
-        isHighlight: true,
-      ),
-    ];
-
-    return _buildSfDataGrid(rowConfigs: rows, rowCount: 5);
-  }
-
-  // --- BẢNG 4: SẢN XUẤT ---
-  Widget _buildProductionGrid() {
-    final pr = planModel!.prodTable;
-    final rows = [
-      _ActionPlanRowData(
-        label: "Tổng số giờ SX",
-        sum: pr["totalProdHours"]?["sum"],
-        months: pr["totalProdHours"]?["months"] ?? [],
-        suffix: "h",
-      ),
-      _ActionPlanRowData(
-        label: "Tổng số giờ trễ máy",
-        sum: pr["lateProdHours"]?["sum"],
-        months: pr["lateProdHours"]?["months"] ?? [],
-        suffix: "h",
-      ),
-      _ActionPlanRowData(
-        label: "Mục tiêu hoàn thành (%)",
-        sum: pr["targetRate"]?["sum"],
-        months: pr["targetRate"]?["months"] ?? [],
-        isPercent: true,
-      ),
-      _ActionPlanRowData(
-        label: "Kết quả hoàn thành (%)",
-        sum: pr["actualRate"]?["sum"],
-        months: pr["actualRate"]?["months"] ?? [],
-        isPercent: true,
-        isHighlight: true,
-      ),
-    ];
-
-    return _buildSfDataGrid(rowConfigs: rows, rowCount: 4);
-  }
-
-  Widget _buildSfDataGrid({required List<_ActionPlanRowData> rowConfigs, required int rowCount}) {
-    final dataSource = _ActionPlanDataGridSource(
-      rowConfigs: rowConfigs,
-      currencyFormatter: currencyFormatter,
-    );
-
-    return SizedBox(
-      height: (rowCount * 38.0) + 42.0,
-      child: SfDataGridTheme(
-        data: SfDataGridThemeData(headerColor: themeController.currentColor.value),
-        child: SfDataGrid(
-          source: dataSource,
-          columns: _buildGridColumns(),
-          frozenColumnsCount: 1, // Cố định cột Chỉ tiêu
-          columnWidthMode: ColumnWidthMode.fill,
-          allowColumnsResizing: true,
-          columnResizeMode: ColumnResizeMode.onResize,
-          onColumnResizeStart: (details) => true,
-          onColumnResizeUpdate: (details) {
-            setState(() {
-              columnWidths[details.column.columnName] = details.width;
-            });
-            return true;
-          },
-          gridLinesVisibility: GridLinesVisibility.both,
-          headerGridLinesVisibility: GridLinesVisibility.both,
-          rowHeight: 38,
-          headerRowHeight: 40,
-        ),
-      ),
-    );
-  }
-
-  void _showSetTargetDialog() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder:
-          (ctx) => _DialogSetTargets(
-            year: selectedYear,
-            existingModel: planModel,
-            onSaved: () {
-              Navigator.pop(ctx);
-              loadData();
-              showSnackBarSuccess(context, "Đã lưu mục tiêu kế hoạch năm $selectedYear");
-            },
-          ),
-    );
-  }
-}
-
-// --- DỮ LIỆU TỪNG DÒNG VÀ DATAGRID SOURCE ---
-class _ActionPlanRowData {
-  final String label;
-  final dynamic sum;
-  final List<dynamic> months;
-  final bool isCurrency;
-  final bool isPercent;
-  final bool isHighlight;
-  final String? suffix;
-
-  _ActionPlanRowData({
-    required this.label,
-    required this.sum,
-    required this.months,
-    this.isCurrency = false,
-    this.isPercent = false,
-    this.isHighlight = false,
-    this.suffix,
-  });
-}
-
-class _ActionPlanDataGridSource extends DataGridSource {
-  final List<_ActionPlanRowData> rowConfigs;
-  final NumberFormat currencyFormatter;
-  List<DataGridRow> _dataGridRows = [];
-
-  _ActionPlanDataGridSource({required this.rowConfigs, required this.currencyFormatter}) {
-    _dataGridRows =
-        rowConfigs.map<DataGridRow>((r) {
-          return DataGridRow(
-            cells: [
-              DataGridCell<String>(columnName: "label", value: r.label),
-              DataGridCell<dynamic>(columnName: "sum", value: r.sum),
-              for (int i = 0; i < 12; i++)
-                DataGridCell<dynamic>(
-                  columnName: "m${i + 1}",
-                  value: i < r.months.length ? r.months[i] : null,
+          SizedBox(
+            height: (rowCount * rowHeight) + headerHeight + stackedHeight + 6.0,
+            child: SfDataGridTheme(
+              data: SfDataGridThemeData(headerColor: themeColor),
+              child: SfDataGrid(
+                source: sec.source,
+                columns: buildActionPlanColumns(
+                  themeController: themeController,
+                  zoom: zoom,
+                  columnWidths: columnWidths,
                 ),
-            ],
-          );
-        }).toList();
-  }
-
-  @override
-  List<DataGridRow> get rows => _dataGridRows;
-
-  @override
-  DataGridRowAdapter buildRow(DataGridRow row) {
-    final index = _dataGridRows.indexOf(row);
-    final rowConfig = rowConfigs[index];
-
-    return DataGridRowAdapter(
-      color: rowConfig.isHighlight ? Colors.blue.withValues(alpha: 0.04) : Colors.white,
-      cells:
-          row.getCells().map<Widget>((cell) {
-            final isLabel = cell.columnName == "label";
-            final isSum = cell.columnName == "sum";
-
-            if (isLabel) {
-              return formatDataTable(
-                label: cell.value?.toString() ?? "",
-                alignment: Alignment.centerLeft,
-                textStyle: TextStyle(
-                  fontWeight: rowConfig.isHighlight ? FontWeight.bold : FontWeight.w500,
-                  fontSize: 13,
-                  color: rowConfig.isHighlight ? Colors.blue.shade900 : Colors.black87,
+                stackedHeaderRows: buildActionPlanSHR(
+                  themeController: themeController,
+                  selectedYear: selectedYear,
+                  zoom: zoom,
                 ),
-              );
-            }
-
-            final val = cell.value;
-            if (val == null) {
-              return Container(
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isSum ? const Color(0xFFF8FAFC) : Colors.transparent,
-                  border: Border(right: BorderSide(color: Colors.grey.shade300, width: 1)),
-                ),
-                child: Text("-", style: TextStyle(color: Colors.grey.shade400, fontSize: 13)),
-              );
-            }
-
-            // Dòng % có highlight: bọc Badge/Pill màu sắc nhã nhặn
-            if (rowConfig.isHighlight && rowConfig.isPercent) {
-              final numVal = (val as num).toDouble();
-              Color badgeBg;
-              Color badgeTextColor;
-              if (numVal >= 100) {
-                badgeBg = const Color(0xFFE8F5E9);
-                badgeTextColor = const Color(0xFF2E7D32);
-              } else if (numVal >= 80) {
-                badgeBg = const Color(0xFFFFF3E0);
-                badgeTextColor = const Color(0xFFE65100);
-              } else {
-                badgeBg = const Color(0xFFFFEBEE);
-                badgeTextColor = const Color(0xFFC62828);
-              }
-
-              return Container(
-                alignment: Alignment.centerRight,
-                decoration: BoxDecoration(
-                  color: isSum ? const Color(0xFFF8FAFC) : Colors.transparent,
-                  border: Border(right: BorderSide(color: Colors.grey.shade300, width: 1)),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: badgeBg,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    "${numVal.toStringAsFixed(1)}%",
-                    style: TextStyle(
-                      color: badgeTextColor,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              );
-            }
-
-            // Định dạng chuỗi
-            String formatted = "";
-            if (rowConfig.isCurrency) {
-              formatted = currencyFormatter.format(val);
-            } else if (rowConfig.isPercent) {
-              formatted = "${(val as num).toStringAsFixed(1)}%";
-            } else {
-              formatted = "$val${rowConfig.suffix ?? ''}";
-            }
-
-            return Container(
-              alignment: Alignment.centerRight,
-              decoration: BoxDecoration(
-                color: isSum ? const Color(0xFFF8FAFC) : Colors.transparent,
-                border: Border(right: BorderSide(color: Colors.grey.shade300, width: 1)),
+                frozenColumnsCount: 1,
+                columnWidthMode: ColumnWidthMode.fill,
+                allowColumnsResizing: true,
+                columnResizeMode: ColumnResizeMode.onResize,
+                onColumnResizeStart: (_) => true,
+                onColumnResizeUpdate: (details) {
+                  setState(() => columnWidths[details.column.columnName] = details.width);
+                  return true;
+                },
+                gridLinesVisibility: GridLinesVisibility.both,
+                headerGridLinesVisibility: GridLinesVisibility.both,
+                headerRowHeight: headerHeight,
+                rowHeight: rowHeight,
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Text(
-                  formatted,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontWeight: isSum ? FontWeight.bold : FontWeight.normal,
-                    fontSize: 13,
-                    color: Colors.black87,
-                  ),
-                ),
-              ),
-            );
-          }).toList(),
-    );
-  }
-}
-
-// --- DIALOG THIẾT LẬP MỤC TIÊU HIỆN ĐẠI ---
-class _DialogSetTargets extends StatefulWidget {
-  final int year;
-  final ActionPlanModel? existingModel;
-  final VoidCallback onSaved;
-
-  const _DialogSetTargets({required this.year, required this.existingModel, required this.onSaved});
-
-  @override
-  State<_DialogSetTargets> createState() => _DialogSetTargetsState();
-}
-
-class _DialogSetTargetsState extends State<_DialogSetTargets> {
-  final themeController = Get.find<ThemeController>();
-  final List<TextEditingController> revControllers = [];
-  final List<TextEditingController> debtControllers = [];
-  final List<TextEditingController> planControllers = [];
-  final List<TextEditingController> prodControllers = [];
-
-  bool isSaving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    final salesTgt =
-        widget.existingModel?.salesTable["targetRevenue"]?["months"] as List<dynamic>? ?? [];
-    final debtTgt =
-        widget.existingModel?.debtTable["targetRate"]?["months"] as List<dynamic>? ?? [];
-    final planTgt =
-        widget.existingModel?.planningTable["targetRate"]?["months"] as List<dynamic>? ?? [];
-    final prodTgt =
-        widget.existingModel?.prodTable["targetRate"]?["months"] as List<dynamic>? ?? [];
-
-    for (int i = 0; i < 12; i++) {
-      revControllers.add(
-        TextEditingController(
-          text: (i < salesTgt.length && salesTgt[i] > 0) ? salesTgt[i].toString() : "",
-        ),
-      );
-      debtControllers.add(
-        TextEditingController(
-          text: (i < debtTgt.length && debtTgt[i] > 0) ? debtTgt[i].toString() : "95",
-        ),
-      );
-      planControllers.add(
-        TextEditingController(
-          text: (i < planTgt.length && planTgt[i] > 0) ? planTgt[i].toString() : "98",
-        ),
-      );
-      prodControllers.add(
-        TextEditingController(
-          text: (i < prodTgt.length && prodTgt[i] > 0) ? prodTgt[i].toString() : "90",
-        ),
-      );
-    }
-  }
-
-  @override
-  void dispose() {
-    for (var c in revControllers) {
-      c.dispose();
-    }
-    for (var c in debtControllers) {
-      c.dispose();
-    }
-    for (var c in planControllers) {
-      c.dispose();
-    }
-    for (var c in prodControllers) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  void _applyMonth1ToAll() {
-    final rev = revControllers[0].text;
-    final debt = debtControllers[0].text;
-    final plan = planControllers[0].text;
-    final prod = prodControllers[0].text;
-
-    for (int i = 1; i < 12; i++) {
-      revControllers[i].text = rev;
-      debtControllers[i].text = debt;
-      planControllers[i].text = plan;
-      prodControllers[i].text = prod;
-    }
-    setState(() {});
-    showSnackBarSuccess(context, "Đã sao chép mục tiêu Tháng 1 sang cả năm");
-  }
-
-  Future<void> _save() async {
-    setState(() => isSaving = true);
-    final targets = <Map<String, dynamic>>[];
-    for (int i = 0; i < 12; i++) {
-      targets.add({
-        "month": i + 1,
-        "targetRevenue": double.tryParse(revControllers[i].text) ?? 0,
-        "targetDebtOnTimeRate": double.tryParse(debtControllers[i].text) ?? 0,
-        "targetOrderOnTimeRate": double.tryParse(planControllers[i].text) ?? 0,
-        "targetProductionCompletionRate": double.tryParse(prodControllers[i].text) ?? 0,
-      });
-    }
-
-    try {
-      final success = await AdminService().saveYearlyTargets(year: widget.year, targets: targets);
-      if (success) {
-        widget.onSaved();
-      } else {
-        setState(() => isSaving = false);
-        if (mounted) {
-          showSnackBarError(context, "Lỗi khi lưu mục tiêu");
-        }
-      }
-    } catch (e) {
-      setState(() => isSaving = false);
-      if (mounted) {
-        showSnackBarError(context, "Lỗi kết nối khi lưu mục tiêu");
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      elevation: 12,
-      child: Container(
-        width: 1100,
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Header Dialog
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: themeController.currentColor.value.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(Icons.tune, color: themeController.currentColor.value, size: 22),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "Thiết Lập Mục Tiêu Kế Hoạch Năm ${widget.year}",
-                        style: GoogleFonts.inter(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        "Nhập chỉ tiêu cho từng tháng (Tháng 1 đến Tháng 12)",
-                        style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
-                      ),
-                    ],
-                  ),
-                ),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.copy_all, size: 16),
-                  label: const Text("Áp dụng T1 cho cả năm"),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: themeController.currentColor.value,
-                    side: BorderSide(
-                      color: themeController.currentColor.value.withValues(alpha: 0.5),
-                    ),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  ),
-                  onPressed: _applyMonth1ToAll,
-                ),
-              ],
-            ),
-            const Divider(height: 28),
-
-            // Danh sách các bảng nhập mục tiêu
-            Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    _buildTargetSection(
-                      title: "1. Bán Hàng: Mục tiêu Doanh thu (VNĐ)",
-                      icon: Icons.monetization_on_outlined,
-                      iconColor: Colors.green.shade700,
-                      controllers: revControllers,
-                      isCurrency: true,
-                    ),
-                    const SizedBox(height: 12),
-                    _buildTargetSection(
-                      title: "2. Thu Nợ: Mục tiêu Tỷ lệ đúng hạn (%)",
-                      icon: Icons.account_balance_wallet_outlined,
-                      iconColor: Colors.orange.shade800,
-                      controllers: debtControllers,
-                    ),
-                    const SizedBox(height: 12),
-                    _buildTargetSection(
-                      title: "3. Kế Hoạch: Mục tiêu Tỷ lệ đúng hạn (%)",
-                      icon: Icons.assignment_turned_in_outlined,
-                      iconColor: Colors.blue.shade700,
-                      controllers: planControllers,
-                    ),
-                    const SizedBox(height: 12),
-                    _buildTargetSection(
-                      title: "4. Sản Xuất: Mục tiêu Tỷ lệ hoàn thành (%)",
-                      icon: Icons.precision_manufacturing_outlined,
-                      iconColor: Colors.purple.shade700,
-                      controllers: prodControllers,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // Nút bấm hành động
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: isSaving ? null : () => Navigator.pop(context),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                  ),
-                  child: const Text(
-                    "Hủy",
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black54,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: themeController.buttonColor.value,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-                  ),
-                  onPressed: isSaving ? null : _save,
-                  child:
-                      isSaving
-                          ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          )
-                          : const Text(
-                            "Lưu Mục Tiêu",
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                          ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTargetSection({
-    required String title,
-    required IconData icon,
-    required Color iconColor,
-    required List<TextEditingController> controllers,
-    bool isCurrency = false,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.grey.shade300),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: iconColor.withValues(alpha: 0.08),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
-            ),
-            child: Row(
-              children: [
-                Icon(icon, size: 16, color: iconColor),
-                const SizedBox(width: 6),
-                Text(
-                  title,
-                  style: GoogleFonts.inter(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13.5,
-                    color: Colors.black87,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.all(10),
-            child: Row(
-              children: List.generate(12, (i) {
-                return Container(
-                  width: isCurrency ? 90 : 70,
-                  margin: const EdgeInsets.only(right: 6),
-                  child: Column(
-                    children: [
-                      Text(
-                        "T${i + 1}",
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                      ),
-                      const SizedBox(height: 4),
-                      TextField(
-                        controller: controllers[i],
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 12.5),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          fillColor: Colors.grey.shade50,
-                          filled: true,
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }),
             ),
           ),
         ],
       ),
     );
+  }
+
+  String _formatNumber(num value, {int decimals = 0}) {
+    final fixed = value.toStringAsFixed(decimals);
+    final parts = fixed.split('.');
+    final intPart = parts[0].replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]},',
+    );
+    return parts.length > 1 ? '$intPart.${parts[1]}' : intPart;
   }
 }

@@ -291,6 +291,7 @@ List<Widget> buildDialogActions({
   String confirmText = "Xác nhận",
   bool showCancel = true,
   bool showConfirm = true,
+  double fontSize = 17,
 }) {
   return [
     // Các nút nằm trước nút Hủy
@@ -331,9 +332,9 @@ List<Widget> buildDialogActions({
                   )
                   : Text(
                     confirmText,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 17,
+                      fontSize: fontSize,
                       color: Colors.white,
                     ),
                   ),

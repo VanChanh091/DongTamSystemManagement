@@ -42,7 +42,13 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
         GroupMenuConfig(
           icon: Icons.stacked_bar_chart,
           label: "Tổng Hợp",
-          items: [c.syntheticOrder(), c.syntheticPlanning(), c.statRevenue(), c.statProduction()],
+          items: [
+            c.syntheticOrder(),
+            c.syntheticPlanning(),
+            c.statRevenue(),
+            c.statProduction(),
+            c.actionPlan(),
+          ],
         ),
         GroupMenuConfig(
           icon: Icons.folder_shared,
@@ -93,9 +99,12 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
         c.statBusinessRevenue(),
         c.debtCustomer(),
         c.syntheticOrder(),
+        c.outboundHistory(),
         ...inventoryItems(),
         c.planningStop(),
         waitingCheckGroup(),
+
+        //planning
         GroupMenuConfig(
           icon: Icons.schedule,
           label: "Kế Hoạch",
@@ -152,9 +161,11 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
         c.paperProduction(),
         c.boxProduction(),
         c.scrapReport(),
+        c.historyProduction(),
+        c.historyInbound(),
         c.historyInspection(),
+        c.statProduction(),
         c.statErrProduction(),
-        ...prodStatAndHistory(),
       ],
     ),
 
