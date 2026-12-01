@@ -91,7 +91,7 @@ class _PaperProductionState extends State<PaperProduction> {
   final headerScrollController = ScrollController();
 
   //flag
-  late bool isManager;
+  late bool isManagerProd;
   late bool permissionCheck;
   late bool isPlanningUser;
 
@@ -99,12 +99,14 @@ class _PaperProductionState extends State<PaperProduction> {
   void initState() {
     super.initState();
 
-    isManager = userController.canAccess(
+    isManagerProd = userController.canAccess(
       departments: ["Production"],
       roles: ["manager"],
       requireDept: true,
     );
-    permissionCheck = userController.canAccess(permissions: MachineHelper.machinePermissionKeys);
+    permissionCheck = MachineHelper.machinePermissionKeys.any(
+      (key) => userController.permissions.contains(key),
+    );
     isPlanningUser = userController.canAccess(
       departments: ["Operation"],
       permissions: ["plan"],
@@ -201,8 +203,9 @@ class _PaperProductionState extends State<PaperProduction> {
     required UserController userController,
     required String machine,
   }) {
+    if (userController.role.value == "admin") return true;
     final requiredPermission = MachineHelper.permissionKeyForMachine(machine);
-    return userController.canAccess(permissions: [requiredPermission]);
+    return userController.permissions.contains(requiredPermission);
   }
 
   bool canExecuteAction({
@@ -225,7 +228,7 @@ class _PaperProductionState extends State<PaperProduction> {
 
     // ❌ đứng sai máy
     if (!isPlanningUser &&
-        !isManager &&
+        !isManagerProd &&
         !userHasPermissionForMachine(
           userController: userController,
           machine: selectedPlanning.chooseMachine,
@@ -256,7 +259,7 @@ class _PaperProductionState extends State<PaperProduction> {
     // check số lượng sản xuất
     if ((selectedPlanning.qtyProduced ?? 0) <= 0) return false;
 
-    if (role != "manager" &&
+    if (!isManagerProd &&
         !userHasPermissionForMachine(
           userController: userController,
           machine: selectedPlanning.chooseMachine,
@@ -363,6 +366,7 @@ class _PaperProductionState extends State<PaperProduction> {
   Widget _buildHeaderBar() {
     return Column(
       children: [
+        //title
         SizedBox(
           width: double.infinity,
           child: Stack(
@@ -399,7 +403,9 @@ class _PaperProductionState extends State<PaperProduction> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       //left button
-                      if (isManager || !permissionCheck)
+                      if (userController.role.value == "admin" ||
+                          isManagerProd ||
+                          !permissionCheck)
                         LeftButtonSearch(
                           selectedType: searchType,
                           types: const ["Tất cả", "Mã Đơn Hàng", "Tên Khách Hàng", "Khổ Cấp Giấy"],
@@ -426,7 +432,7 @@ class _PaperProductionState extends State<PaperProduction> {
                         valueListenable: _selectedPlanningIdsNotifier,
                         builder: (context, selectedPlanningIds, _) {
                           final bool canReportPermission =
-                              permissionCheck || isPlanningUser || isManager;
+                              permissionCheck || isPlanningUser || isManagerProd;
 
                           final bool isProduction =
                               canReportPermission &&
@@ -437,7 +443,7 @@ class _PaperProductionState extends State<PaperProduction> {
                               );
 
                           final bool isEdit =
-                              (permissionCheck || isManager) &&
+                              (permissionCheck || isManagerProd) &&
                               canEditAction(
                                 selectedPlanningIds:
                                     _selectedPlanningIdsNotifier.value.map(int.parse).toList(),

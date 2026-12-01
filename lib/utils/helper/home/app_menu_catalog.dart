@@ -17,6 +17,7 @@ import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_pap
 import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper_type.dart';
 import 'package:dongtam/presentation/screens/main/customer/customer.dart';
 import 'package:dongtam/presentation/screens/main/dashboard/dashboard.dart';
+import 'package:dongtam/presentation/screens/main/debt/customer_credit_request.dart';
 import 'package:dongtam/presentation/screens/main/debt/debt_customer_summary.dart';
 import 'package:dongtam/presentation/screens/main/debt/debt_deduction_request.dart';
 import 'package:dongtam/presentation/screens/main/delivery/delivery_estimate_time.dart';
@@ -175,6 +176,22 @@ class AppMenuCatalog {
     "Thanh Toán Công Nợ",
     page: DebtDeductionRequest,
     badge: badges.numberDebtDeduction,
+    rule: rule,
+  );
+
+  LeafMenuConfig customerCreditRequest([PageRule? rule, bool showManagerBadge = false]) => _leaf(
+    Symbols.request_quote,
+    "Hạn Mức Chờ Duyệt",
+    page: CustomerCreditRequestScreen,
+    badge: showManagerBadge ? badges.numberSaleManagerCreditRequest : null,
+    rule: rule,
+  );
+
+  LeafMenuConfig adminCustomerCreditRequest([PageRule? rule]) => _leaf(
+    Symbols.request_quote,
+    "Công Nợ Chờ Duyệt",
+    page: AdminCustomerCreditRequestScreen,
+    badge: badges.numberCreditRequest,
     rule: rule,
   );
 

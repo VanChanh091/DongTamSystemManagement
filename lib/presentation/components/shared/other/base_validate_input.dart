@@ -136,14 +136,24 @@ class ThousandsSeparatorInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     if (newValue.text.isEmpty) {
-      return newValue.copyWith(text: '');
+      return newValue.copyWith(text: '', selection: const TextSelection.collapsed(offset: 0));
     }
 
     // Chỉ giữ lại chữ số
     final cleanDigits = newValue.text.replaceAll(RegExp(r'[^\d]'), '');
     if (cleanDigits.isEmpty) {
-      return newValue.copyWith(text: '');
+      return newValue.copyWith(text: '', selection: const TextSelection.collapsed(offset: 0));
     }
+
+    // Đếm số chữ số đứng trước con trỏ hiện tại để giữ đúng vị trí sau khi format dấu phẩy
+    final rawOffset = newValue.selection.baseOffset;
+    final int? digitsBeforeCursor =
+        rawOffset >= 0
+            ? newValue.text
+                .substring(0, rawOffset.clamp(0, newValue.text.length))
+                .replaceAll(RegExp(r'[^\d]'), '')
+                .length
+            : null;
 
     // Thêm dấu phẩy ngăn cách mỗi 3 chữ số từ phải sang trái
     final chars = cleanDigits.split('').reversed.toList();
@@ -156,9 +166,28 @@ class ThousandsSeparatorInputFormatter extends TextInputFormatter {
     }
     final formatted = buffer.toString().split('').reversed.join('');
 
+    final newOffset =
+        digitsBeforeCursor == null
+            ? formatted.length
+            : _cursorOffsetForDigitCount(formatted, digitsBeforeCursor);
+
     return TextEditingValue(
       text: formatted,
-      selection: TextSelection.collapsed(offset: formatted.length),
+      selection: TextSelection.collapsed(offset: newOffset),
     );
+  }
+
+  int _cursorOffsetForDigitCount(String formatted, int targetDigitCount) {
+    if (targetDigitCount <= 0) return 0;
+
+    int digitsSeen = 0;
+    for (int i = 0; i < formatted.length; i++) {
+      final code = formatted.codeUnitAt(i);
+      if (code >= 48 && code <= 57) {
+        digitsSeen++;
+        if (digitsSeen == targetDigitCount) return i + 1;
+      }
+    }
+    return formatted.length;
   }
 }

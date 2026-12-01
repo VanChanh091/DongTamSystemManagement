@@ -10,11 +10,14 @@ List<GridColumn> buildDebtDeductionColumn({
 }) {
   final List<Map<String, dynamic>> headers = [
     {"key": "index", "title": "STT"},
+    {"key": "requestType", "title": "Loại Yêu Cầu"},
+    {"key": "orderId", "title": "Mã Đơn Hàng"},
     {"key": "customerName", "title": "Tên Khách Hàng"},
     {"key": "createdAt", "title": "Ngày Yêu Cầu"},
     {"key": "amountRequested", "title": "Số Tiền Yêu Cầu"},
     if (isReport != true) {"key": "currentDebt", "title": "Công Nợ Hiện Tại"},
     {"key": "paymentMethod", "title": "Kiểu Thanh Toán"},
+    {"key": "note", "title": "Ghi Chú"},
     {"key": "requestedBy", "title": "Người Yêu Cầu"},
     if (isReport) {"key": "approvedBy", "title": "Người Duyệt"},
     {"key": "isUrgent", "title": "Khẩn Cấp?"},

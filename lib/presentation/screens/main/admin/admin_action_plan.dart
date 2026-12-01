@@ -21,6 +21,7 @@ import "package:syncfusion_flutter_datagrid/datagrid.dart";
 class RateBadge extends StatelessWidget {
   final double? rate;
   final double? target;
+  final bool lowerIsBetter;
   final String emptyText;
   final double fontSize;
   final EdgeInsetsGeometry padding;
@@ -29,10 +30,34 @@ class RateBadge extends StatelessWidget {
     super.key,
     required this.rate,
     this.target,
+    this.lowerIsBetter = false,
     this.emptyText = "N/A",
     this.fontSize = 13,
     this.padding = const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
   });
+
+  static (Color, Color) _resolveHigherIsBetterColors(double rate, double? target) {
+    final effectiveScore = (target != null && target > 0) ? (rate / target) * 100 : rate;
+    return switch (effectiveScore) {
+      >= 100 => (const Color(0xFFE8F5E9), const Color(0xFF2E7D32)),
+      >= 80 => (const Color(0xFFE3F2FD), const Color(0xFF1565C0)),
+      >= 50 => (const Color(0xFFFFF3E0), const Color(0xFFE65100)),
+      _ => (const Color(0xFFFFEBEE), const Color(0xFFC62828)),
+    };
+  }
+
+  static (Color, Color) _resolveLowerIsBetterColors(double rate, double? target) {
+    if (target != null && target > 0) {
+      if (rate <= target) return (const Color(0xFFE8F5E9), const Color(0xFF2E7D32));
+      if (rate <= target * 1.25) return (const Color(0xFFE3F2FD), const Color(0xFF1565C0));
+      if (rate <= target * 1.5) return (const Color(0xFFFFF3E0), const Color(0xFFE65100));
+      return (const Color(0xFFFFEBEE), const Color(0xFFC62828));
+    }
+    if (rate <= 0) return (const Color(0xFFE8F5E9), const Color(0xFF2E7D32));
+    if (rate <= 5) return (const Color(0xFFE3F2FD), const Color(0xFF1565C0));
+    if (rate <= 15) return (const Color(0xFFFFF3E0), const Color(0xFFE65100));
+    return (const Color(0xFFFFEBEE), const Color(0xFFC62828));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,14 +79,10 @@ class RateBadge extends StatelessWidget {
       );
     }
 
-    final effectiveScore = (target != null && target! > 0) ? (rate! / target!) * 100 : rate!;
-
-    final (bg, fg) = switch (effectiveScore) {
-      >= 100 => (const Color(0xFFE8F5E9), const Color(0xFF2E7D32)),
-      >= 80 => (const Color(0xFFE3F2FD), const Color(0xFF1565C0)),
-      >= 50 => (const Color(0xFFFFF3E0), const Color(0xFFE65100)),
-      _ => (const Color(0xFFFFEBEE), const Color(0xFFC62828)),
-    };
+    final (bg, fg) =
+        lowerIsBetter
+            ? _resolveLowerIsBetterColors(rate!, target)
+            : _resolveHigherIsBetterColors(rate!, target);
 
     return Container(
       padding: padding,
@@ -146,6 +167,7 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
         val != null ? "$prefix ${val.toStringAsFixed(1)}%" : null;
 
     return [
+      //sales
       _SectionConfig(
         title: "1. KẾ HOẠCH BÁN HÀNG",
         subtitle: "Theo dõi chỉ tiêu doanh thu và mức độ hoàn thành",
@@ -164,25 +186,31 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
           ],
         ),
       ),
+
+      //debt
       _SectionConfig(
         title: "2. HOẠT ĐỘNG THU NỢ",
         subtitle: "Chốt định kỳ 2 lần/tháng vào ngày 1 và ngày 15",
         icon: Icons.account_balance_wallet_outlined,
-        badgeText: badge("Đúng hạn", m.debt["actualRate"]?.sum),
+        badgeText: badge("Quá hạn", m.debt["actualRate"]?.sum),
         source: ActionPlanDataGridSource(
           zoom: zoom,
           rowConfigs: [
             ActionPlanRowConfig.currency("Tổng nợ", m.debt["totalDebt"]),
             ActionPlanRowConfig.currency("Nợ quá hạn", m.debt["overdueDebt"]),
-            ActionPlanRowConfig.percent("Mục tiêu đúng hạn (%)", m.debt["targetRate"]),
+            ActionPlanRowConfig.percent("Mục tiêu quá hạn (≤ %)", m.debt["targetRate"]),
             ActionPlanRowConfig.percent(
-              "Tỷ lệ đúng hạn (%)",
+              "Tỷ lệ quá hạn (%)",
               m.debt["actualRate"],
               highlight: true,
+              targetSeries: m.debt["targetRate"],
+              lowerIsBetter: true,
             ),
           ],
         ),
       ),
+
+      //planning
       _SectionConfig(
         title: "3. HOẠT ĐỘNG KẾ HOẠCH",
         subtitle: "Đơn trễ: Ngày hoàn thành ≥ Ngày yêu cầu giao",
@@ -203,6 +231,8 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
           ],
         ),
       ),
+
+      //production
       _SectionConfig(
         title: "4. HOẠT ĐỘNG SẢN XUẤT",
         subtitle: "Theo dõi lệnh sản xuất, giờ sản xuất và giờ trễ máy",
@@ -477,7 +507,6 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
     // Thu nợ
     final totalDebt = m.debt["totalDebt"]?.sum?.toDouble() ?? 0;
     final overdueDebt = m.debt["overdueDebt"]?.sum?.toDouble() ?? 0;
-    final onTimeDebt = (totalDebt - overdueDebt).clamp(0, totalDebt);
     final debtRate = totalDebt > 0 ? m.debt["actualRate"]?.sum?.toDouble() : null;
     final debtTarget = m.debt["targetRate"]?.sum?.toDouble() ?? 0;
 
@@ -506,14 +535,15 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
         iconColor: Colors.green.shade700,
       ),
       _buildKpiCard(
-        title: "Thu Nợ Đúng Hạn",
-        valueText: totalDebt > 0 ? "${OrderModel.formatCurrency(onTimeDebt)} đ" : "Chưa chốt kỳ nợ",
+        title: "Nợ Quá Hạn",
+        valueText: totalDebt > 0 ? "${OrderModel.formatCurrency(overdueDebt)} đ" : "Chưa chốt kỳ nợ",
         subText:
             totalDebt > 0
-                ? "Quá hạn: ${OrderModel.formatCurrency(overdueDebt)} đ • Mục tiêu: ${debtTarget.toStringAsFixed(0)}%"
-                : "Mục tiêu đúng hạn: ${debtTarget.toStringAsFixed(0)}%",
+                ? "Tổng nợ: ${OrderModel.formatCurrency(totalDebt)} đ • Mục tiêu: ≤ ${debtTarget.toStringAsFixed(0)}%"
+                : "Mục tiêu quá hạn: ≤ ${debtTarget.toStringAsFixed(0)}%",
         rate: debtRate,
         target: debtTarget,
+        lowerIsBetter: true,
         emptyBadgeText: "Chưa chốt",
         icon: Icons.account_balance_wallet,
         iconColor: Colors.orange.shade700,
@@ -540,13 +570,39 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
       ),
     ];
 
-    return Row(
-      children: [
-        for (int i = 0; i < cards.length; i++) ...[
-          if (i > 0) const SizedBox(width: 12),
-          Expanded(child: cards[i]),
-        ],
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 1150) {
+          return Row(
+            children: [
+              for (int i = 0; i < cards.length; i++) ...[
+                if (i > 0) const SizedBox(width: 12),
+                Expanded(child: cards[i]),
+              ],
+            ],
+          );
+        }
+
+        return Column(
+          children: [
+            Row(
+              children: [
+                Expanded(child: cards[0]),
+                const SizedBox(width: 12),
+                Expanded(child: cards[1]),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(child: cards[2]),
+                const SizedBox(width: 12),
+                Expanded(child: cards[3]),
+              ],
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -558,6 +614,7 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
     required IconData icon,
     required Color iconColor,
     double? target,
+    bool lowerIsBetter = false,
     String emptyBadgeText = "N/A",
   }) {
     return Container(
@@ -602,7 +659,12 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              RateBadge(rate: rate, target: target, emptyText: emptyBadgeText),
+              RateBadge(
+                rate: rate,
+                target: target,
+                lowerIsBetter: lowerIsBetter,
+                emptyText: emptyBadgeText,
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -716,12 +778,15 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
               ],
             ),
           ),
+
+          // DataGrid
           SizedBox(
-            height: (rowCount * rowHeight) + headerHeight + stackedHeight + 6.0,
+            height: (rowCount * rowHeight) + headerHeight + stackedHeight + 18.0,
             child: SfDataGridTheme(
               data: SfDataGridThemeData(headerColor: themeColor),
               child: SfDataGrid(
                 source: sec.source,
+                isScrollbarAlwaysShown: true,
                 columns: buildActionPlanColumns(
                   themeController: themeController,
                   zoom: zoom,

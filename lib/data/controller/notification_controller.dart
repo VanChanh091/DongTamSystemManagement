@@ -1,3 +1,5 @@
+import "package:dongtam/constant/notification_type.dart";
+import "package:dongtam/data/controller/badges_controller.dart";
 import "package:dongtam/data/models/notification/notification_model.dart";
 import "package:dongtam/service/notification/notification_service.dart";
 import "package:dongtam/socket/socket_service.dart";
@@ -55,6 +57,11 @@ class NotificationController extends GetxController {
         notifications.insert(0, newNotif);
         _updateUnreadCount();
 
+        if (NotificationType.fromString(newNotif.type).isCreditLimit &&
+            Get.isRegistered<BadgesController>()) {
+          Get.find<BadgesController>().fetchCreditRequests();
+        }
+
         showNotificationBanner(title: "Bạn có thông báo mới", message: newNotif.title);
       } catch (e) {
         AppLogger.e("❌ Lỗi parse JSON tại Flutter: $e");
@@ -72,7 +79,7 @@ class NotificationController extends GetxController {
     try {
       bool isSuccess = false;
 
-      if (type == "order" || type == "inspection" || type == "debt_deduction") {
+      if (type == "order" || type == "inspection" || type == "debt_deduction" || type == "credit_limit") {
         //confirm
         isSuccess = await NotificationService().confirmRequestChanging(
           notificationId: notif.notificationId,

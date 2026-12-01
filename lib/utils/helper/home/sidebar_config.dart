@@ -93,6 +93,7 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
         c.order(),
         c.adminOrder(const PageRule(roles: ["manager"])),
         c.debtDeductionRequest(),
+        c.customerCreditRequest(null, true),
         c.registerDelivery(),
         c.customer(),
         c.product(),
@@ -218,7 +219,14 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
         GroupMenuConfig(
           icon: Icons.settings_applications,
           label: "Danh Mục",
-          items: [c.adminPaper(), c.adminBox(), c.adminVehicle(), c.adminUser(), c.debtCustomer()],
+          items: [
+            c.adminPaper(),
+            c.adminBox(),
+            c.adminVehicle(),
+            c.adminUser(),
+            c.debtCustomer(),
+            c.adminCustomerCreditRequest(),
+          ],
         ),
         GroupMenuConfig(
           icon: Icons.analytics_outlined,

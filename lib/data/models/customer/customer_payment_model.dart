@@ -8,6 +8,7 @@ class CustomerPaymentModel {
   final String? paymentType;
   final List<int>? closingDays;
   final int paymentTermDays;
+  final bool hasCredit;
 
   //FK
   final String customerId;
@@ -20,6 +21,7 @@ class CustomerPaymentModel {
     this.paymentType,
     this.closingDays,
     required this.paymentTermDays,
+    this.hasCredit = false,
 
     //FK
     required this.customerId,
@@ -34,6 +36,7 @@ class CustomerPaymentModel {
       paymentType: json["paymentType"] ?? "",
       closingDays: json["closingDays"] != null ? List<int>.from(json["closingDays"]) : null,
       paymentTermDays: json["paymentTermDays"] ?? 0,
+      hasCredit: json["hasCredit"] ?? false,
       customerId: json["customerId"] ?? "",
       customer: json["Customer"] != null ? CustomerModel.fromJson(json["Customer"]) : null,
     );
@@ -45,6 +48,7 @@ class CustomerPaymentModel {
       "debtLimit": debtLimit,
       "closingDays": closingDays,
       "paymentTermDays": paymentTermDays,
+      "hasCredit": hasCredit,
     };
   }
 }

@@ -9,6 +9,8 @@ void showNotificationDialog(NotificationController controller) {
   Get.dialog(
     AlertDialog(
       backgroundColor: Colors.white,
+
+      //title
       title: Row(
         children: [
           const Icon(Icons.hub_outlined, color: Color.fromARGB(255, 252, 220, 41)),
@@ -42,6 +44,7 @@ void showNotificationDialog(NotificationController controller) {
         ],
       ),
 
+      //content
       content: SizedBox(
         width: 600,
         height: 750,
@@ -70,7 +73,7 @@ void showNotificationDialog(NotificationController controller) {
               final formatter = DateFormat("dd/MM/yyyy");
               final parsedDate = DateTime.tryParse(payload["newDeliveryDate"]?.toString() ?? "");
 
-              // FIX BUG: "HH:mm" (phút dùng mm thường, MM hoa là Tháng)
+              // Format the created time
               final timeRaw = notif.createdAt;
               final createdDateTime =
                   timeRaw != null ? DateTime.tryParse(timeRaw.toString()) : null;
@@ -108,6 +111,7 @@ void showNotificationDialog(NotificationController controller) {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
+                          // sender
                           Row(
                             children: [
                               const Text(
@@ -140,6 +144,7 @@ void showNotificationDialog(NotificationController controller) {
                             ],
                           ),
 
+                          // created time
                           if (createdTimeStr.isNotEmpty)
                             Row(
                               children: [
@@ -272,10 +277,12 @@ void showNotificationDialog(NotificationController controller) {
                         ),
                       ],
 
-                      //content hiển thị chi tiết cho cấn trừ nợ
+                      //content hiển thị chi tiết cho cấn trừ nợ / công nợ KH
                       if (payload["customerName"] != null ||
                           payload["customerId"] != null ||
                           payload["amountRequested"] != null ||
+                          payload["proposedDebtLimit"] != null ||
+                          payload["proposedPaymentTermDays"] != null ||
                           payload["rejectReason"] != null) ...[
                         const SizedBox(height: 12),
                         Container(
@@ -307,6 +314,19 @@ void showNotificationDialog(NotificationController controller) {
                                       text:
                                           "Số tiền: ${NumberFormat("#,###", "vi_VN").format(payload["amountRequested"])} đ",
                                       textColor: Colors.amberAccent.shade100,
+                                    ),
+                                  if (payload["proposedDebtLimit"] != null)
+                                    _buildMiniBadge(
+                                      icon: Icons.account_balance_wallet_outlined,
+                                      text:
+                                          "Hạn mức mới: ${NumberFormat("#,###", "vi_VN").format(num.tryParse(payload["proposedDebtLimit"].toString()) ?? 0)} đ",
+                                      textColor: Colors.amberAccent.shade100,
+                                    ),
+                                  if (payload["proposedPaymentTermDays"] != null)
+                                    _buildMiniBadge(
+                                      icon: Icons.timelapse,
+                                      text: "Hạn TT: ${payload["proposedPaymentTermDays"]} ngày",
+                                      textColor: Colors.lightGreenAccent.shade100,
                                     ),
                                 ],
                               ),
@@ -382,11 +402,15 @@ Widget buildNotificationActionButtons({
   final status = RequestStatus.fromString(payload['status']?.toString());
   final bool isAction = payload['action']?.toString().toUpperCase() == 'RESPONSE';
 
-  // 1. Xử lý thông báo Cấn trừ công nợ
+  // 1. Xử lý thông báo Cấn trừ công nợ / Đặt cọc đơn hàng
   if (notifType.isDebtDeduction) {
-    if (notifType == NotificationType.debtDeductionApproved) {
+    if (notifType == NotificationType.debtDeductionApproved ||
+        notifType == NotificationType.orderDepositApproved) {
       return _buildStatusRow(
-        label: "Đã duyệt cấn trừ",
+        label:
+            notifType == NotificationType.orderDepositApproved
+                ? "Đã duyệt tiền cọc"
+                : "Đã duyệt cấn trừ",
         icon: Icons.check_circle_outline,
         color: Colors.green,
         btnColor: Colors.green.shade600,
@@ -400,9 +424,11 @@ Widget buildNotificationActionButtons({
       );
     }
 
-    if (notifType == NotificationType.debtDeductionRejected) {
+    if (notifType == NotificationType.debtDeductionRejected ||
+        notifType == NotificationType.orderDepositRejected ||
+        notifType == NotificationType.orderDepositCancelled) {
       return _buildStatusRow(
-        label: "Bị từ chối",
+        label: notifType == NotificationType.orderDepositCancelled ? "Đã hủy phiếu" : "Bị từ chối",
         icon: Icons.cancel_outlined,
         color: Colors.red,
         btnColor: Colors.green.shade600,
@@ -416,33 +442,93 @@ Widget buildNotificationActionButtons({
       );
     }
 
-    // Thông báo yêu cầu mới hoặc gửi lại cho Manager
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xff78D761),
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
-            minimumSize: const Size(0, 36),
-            visualDensity: VisualDensity.compact,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-            elevation: 0,
+    // Thông báo yêu cầu mới hoặc gửi lại cho Manager/Kế toán
+    return _buildConfirmButtonRow(
+      onPressed:
+          () => controller.executeAction(
+            context: context,
+            notif: notif,
+            action: "CONFIRM",
+            type: "debt_deduction",
           ),
-          onPressed:
-              () => controller.executeAction(
-                context: context,
-                notif: notif,
-                action: "CONFIRM",
-                type: "debt_deduction",
-              ),
-          child: const Text(
-            "Xác nhận",
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+    );
+  }
+
+  // 2. Xử lý thông báo Duyệt công nợ khách hàng
+  if (notifType.isCreditLimit) {
+    if (notifType == NotificationType.creditLimitApproved) {
+      return _buildStatusRow(
+        label: "Đã duyệt công nợ",
+        icon: Icons.check_circle_outline,
+        color: Colors.green,
+        btnColor: Colors.green.shade600,
+        onPressed:
+            () => controller.executeAction(
+              context: context,
+              notif: notif,
+              action: "CONFIRM",
+              type: "credit_limit",
+            ),
+      );
+    }
+
+    if (notifType == NotificationType.creditLimitRejected) {
+      return _buildStatusRow(
+        label: "Bị từ chối",
+        icon: Icons.cancel_outlined,
+        color: Colors.red,
+        btnColor: Colors.green.shade600,
+        onPressed:
+            () => controller.executeAction(
+              context: context,
+              notif: notif,
+              action: "CONFIRM",
+              type: "credit_limit",
+            ),
+      );
+    }
+
+    if (notifType == NotificationType.creditLimitEscalated && isAction) {
+      return _buildStatusRow(
+        label: "Chờ Admin duyệt",
+        icon: Icons.admin_panel_settings_outlined,
+        color: Colors.amber,
+        btnColor: Colors.green.shade600,
+        onPressed:
+            () => controller.executeAction(
+              context: context,
+              notif: notif,
+              action: "CONFIRM",
+              type: "credit_limit",
+            ),
+      );
+    }
+
+    return _buildConfirmButtonRow(
+      onPressed:
+          () => controller.executeAction(
+            context: context,
+            notif: notif,
+            action: "CONFIRM",
+            type: "credit_limit",
           ),
-        ),
-      ],
+    );
+  }
+
+  // 3. Thông báo trình Admin duyệt đơn vượt hạn mức
+  if (notifType == NotificationType.orderEscalateAdmin) {
+    return _buildStatusRow(
+      label: "Chờ Admin duyệt vượt HM",
+      icon: Icons.admin_panel_settings_outlined,
+      color: Colors.amber,
+      btnColor: Colors.green.shade600,
+      onPressed:
+          () => controller.executeAction(
+            context: context,
+            notif: notif,
+            action: "CONFIRM",
+            type: "order",
+          ),
     );
   }
 
@@ -570,6 +656,30 @@ Widget buildNotificationActionButtons({
   }
 
   return const SizedBox.shrink();
+}
+
+Widget _buildConfirmButtonRow({required VoidCallback onPressed}) {
+  return Row(
+    mainAxisAlignment: MainAxisAlignment.end,
+    children: [
+      ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xff78D761),
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+          minimumSize: const Size(0, 36),
+          visualDensity: VisualDensity.compact,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          elevation: 0,
+        ),
+        onPressed: onPressed,
+        child: const Text(
+          "Xác nhận",
+          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+        ),
+      ),
+    ],
+  );
 }
 
 Widget _buildStatusRow({

@@ -31,6 +31,9 @@ class OrderModel {
   //temp field
   final int? remainingQty;
   final int? totalOutbound;
+  final bool isEscalated;
+  final double approvedDeposit;
+  final bool hasOverdueDebt;
 
   //association
   final String customerId, productId;
@@ -93,6 +96,9 @@ class OrderModel {
 
     this.remainingQty,
     this.totalOutbound,
+    this.isEscalated = false,
+    this.approvedDeposit = 0,
+    this.hasOverdueDebt = false,
 
     //association
     this.customer,
@@ -222,6 +228,9 @@ class OrderModel {
       note: json["note"] ?? "",
       remainingQty: json["remainingQty"] ?? 0,
       totalOutbound: json["totalOutbound"] ?? 0,
+      isEscalated: json["isEscalated"] ?? false,
+      approvedDeposit: toDouble(json["approvedDeposit"]),
+      hasOverdueDebt: json["hasOverdueDebt"] ?? false,
 
       //association
       customer: json["Customer"] != null ? CustomerModel.fromJson(json["Customer"]) : null,

@@ -7,6 +7,7 @@ List<Widget> formatKeyValueRows({
   required double labelWidth,
   bool centerAlign = false,
   double spacing = 20,
+  double fontSize = 16,
 }) {
   return rows.map((row) {
     // Lấy tất cả các cặp key-value có trong row
@@ -45,7 +46,13 @@ List<Widget> formatKeyValueRows({
                       (pair) => [
                         Expanded(
                           flex: 1,
-                          child: _buildKeyValue(pair.key, pair.value, labelWidth, centerAlign),
+                          child: _buildKeyValue(
+                            pair.key,
+                            pair.value,
+                            labelWidth,
+                            centerAlign,
+                            fontSize,
+                          ),
                         ),
                         if (cols.last != pair) SizedBox(width: spacing),
                       ],
@@ -60,7 +67,13 @@ List<Widget> formatKeyValueRows({
   }).toList();
 }
 
-Widget _buildKeyValue(String keyText, dynamic value, double labelWidth, bool centerAlign) {
+Widget _buildKeyValue(
+  String keyText,
+  dynamic value,
+  double labelWidth,
+  bool centerAlign,
+  double fontSize,
+) {
   return Row(
     crossAxisAlignment: centerAlign ? CrossAxisAlignment.center : CrossAxisAlignment.start,
     children: [
@@ -68,7 +81,11 @@ Widget _buildKeyValue(String keyText, dynamic value, double labelWidth, bool cen
         width: labelWidth,
         child: Text(
           keyText.isNotEmpty ? "$keyText:" : "",
-          style: GoogleFonts.inter(fontWeight: FontWeight.bold, color: Colors.black, fontSize: 16),
+          style: GoogleFonts.inter(
+            fontWeight: FontWeight.bold,
+            color: Colors.black,
+            fontSize: fontSize,
+          ),
         ),
       ),
       const SizedBox(width: 5),
@@ -82,7 +99,7 @@ Widget _buildKeyValue(String keyText, dynamic value, double labelWidth, bool cen
                     value?.toString() ?? "",
                     style: GoogleFonts.inter(
                       fontWeight: FontWeight.w500,
-                      fontSize: 16,
+                      fontSize: fontSize,
                       color: Colors.black87,
                     ),
                   ),

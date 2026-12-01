@@ -31,6 +31,10 @@ class BadgesController extends GetxController {
   //debt deduction
   RxInt numberDebtDeduction = 0.obs;
 
+  //customer credit request (Admin: pending_admin, Sale Manager: pending)
+  RxInt numberCreditRequest = 0.obs;
+  RxInt numberSaleManagerCreditRequest = 0.obs;
+
   @override
   void onInit() {
     super.onInit();
@@ -146,6 +150,24 @@ class BadgesController extends GetxController {
       numberDebtDeduction.value = 0;
     }
 
+    // badge cho yêu cầu duyệt công nợ KH (Admin thấy cả pending_admin và pending để tiện theo dõi/test; Sale Manager thấy pending)
+    final isAdmin = _userController.role.value == "admin";
+    final isSaleManager = _userController.canAccess(
+      departments: ["Sale"],
+      roles: ["manager"],
+      requireDept: true,
+    );
+
+    if (isAdmin) {
+      tasks.add(fetchCreditRequests());
+    } else if (isSaleManager) {
+      tasks.add(fetchSaleManagerCreditRequests());
+      numberCreditRequest.value = 0;
+    } else {
+      numberCreditRequest.value = 0;
+      numberSaleManagerCreditRequest.value = 0;
+    }
+
     if (tasks.isNotEmpty) {
       try {
         await Future.wait(tasks);
@@ -239,6 +261,33 @@ class BadgesController extends GetxController {
     );
   }
 
+  //hàm api để lấy số yêu cầu xin công nợ khách hàng chờ Admin duyệt (và QLKD nếu là Admin)
+  Future<void> fetchCreditRequests() async {
+    final isAdmin = _userController.role.value == "admin";
+    if (isAdmin) {
+      await Future.wait([
+        fetchBadgeCount(
+          badgeCount: numberCreditRequest,
+          fetcher: () => BadgeService().countCreditRequest(type: "admin"),
+        ),
+        fetchSaleManagerCreditRequests(),
+      ]);
+      return;
+    }
+
+    if (_userController.canAccess(departments: ["Sale"], roles: ["manager"], requireDept: true)) {
+      await fetchSaleManagerCreditRequests();
+    }
+  }
+
+  //hàm api để lấy số yêu cầu xin công nợ khách hàng chờ Quản lý Kinh doanh duyệt (pending)
+  Future<void> fetchSaleManagerCreditRequests() async {
+    await fetchBadgeCount(
+      badgeCount: numberSaleManagerCreditRequest,
+      fetcher: () => BadgeService().countCreditRequest(type: "manager"),
+    );
+  }
+
   void clearAllBadge() {
     numberPendingApproval.value = 0;
     numberOrderPendingPlanning.value = 0;
@@ -249,5 +298,7 @@ class BadgesController extends GetxController {
     numberPrepareGoods.value = 0;
     numberScrapWaiting.value = 0;
     numberDebtDeduction.value = 0;
+    numberCreditRequest.value = 0;
+    numberSaleManagerCreditRequest.value = 0;
   }
 }

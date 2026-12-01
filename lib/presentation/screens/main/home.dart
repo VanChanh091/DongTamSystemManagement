@@ -1,6 +1,7 @@
 import "package:dongtam/presentation/screens/main/admin/admin_action_plan.dart";
 import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper_code.dart";
 import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper_type.dart";
+import "package:dongtam/presentation/screens/main/debt/customer_credit_request.dart";
 import "package:dongtam/presentation/screens/main/debt/debt_deduction_request.dart";
 import "package:dongtam/presentation/screens/main/planning/requirement/paper_requirements.dart";
 import "package:dongtam/presentation/screens/main/report/report_debt_deduction.dart";
@@ -135,6 +136,8 @@ class _HomePageState extends State<HomePage> {
       CustomerPage(),
       ProductPage(),
       DebtDeductionRequest(),
+      CustomerCreditRequestScreen(),
+      AdminCustomerCreditRequestScreen(),
       DeliveryEstimateTime(),
       DebtCustomerSummary(),
       TopTabSyntheticRevenue(),

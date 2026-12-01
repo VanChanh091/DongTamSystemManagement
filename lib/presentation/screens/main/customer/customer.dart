@@ -1,6 +1,7 @@
 import "package:dongtam/data/controller/theme_controller.dart";
 import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/presentation/components/dialog/add/dialog_add_customer.dart";
+import "package:dongtam/presentation/components/dialog/debt/dialog_customer_credit_request.dart";
 import "package:dongtam/presentation/components/dialog/export/dialog_export_cus_or_prod.dart";
 import "package:dongtam/presentation/components/headerTable/other/header_table_customer.dart";
 import "package:dongtam/presentation/components/shared/other/left_button_search.dart";
@@ -267,9 +268,7 @@ class _CustomerPageState extends State<CustomerPage> {
                               hintText: "Chọn khoảng thời gian...",
                               filled: true,
                               fillColor: Colors.white,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                               suffixIcon: const Icon(Icons.calendar_today, size: 18),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 10),
                             ),
@@ -307,6 +306,7 @@ class _CustomerPageState extends State<CustomerPage> {
                                 ),
                                 const SizedBox(width: 8),
 
+                                //add
                                 AnimatedButton(
                                   onPressed:
                                       () => showDialog(
@@ -323,6 +323,7 @@ class _CustomerPageState extends State<CustomerPage> {
                                 ),
                                 const SizedBox(width: 8),
 
+                                //edit
                                 AnimatedButton(
                                   onPressed:
                                       hasSelection
@@ -334,6 +335,19 @@ class _CustomerPageState extends State<CustomerPage> {
                                 ),
                                 const SizedBox(width: 8),
 
+                                //request credit
+                                AnimatedButton(
+                                  onPressed:
+                                      hasSelection
+                                          ? () => _handleRequestCredit(selectedCustomerId)
+                                          : null,
+                                  label: "Xin Công Nợ",
+                                  icon: Symbols.request_quote,
+                                  backgroundColor: themeController.buttonColor,
+                                ),
+                                const SizedBox(width: 8),
+
+                                //delete
                                 AnimatedButton(
                                   onPressed:
                                       hasSelection
@@ -509,6 +523,33 @@ class _CustomerPageState extends State<CustomerPage> {
       );
     } catch (e, s) {
       AppLogger.e("Error in _handleEditCustomer: $e", stackTrace: s);
+      if (mounted) {
+        showSnackBarError(context, "Có lỗi xảy ra, vui lòng thử lại sau");
+      }
+    }
+  }
+
+  Future<void> _handleRequestCredit(String customerId) async {
+    try {
+      final customersData = await futureCustomer;
+      final customerList = (customersData["customers"] as List? ?? []).cast<CustomerModel>();
+      final selectedCustomer = customerList.firstWhere(
+        (c) => c.customerId == customerId,
+        orElse: () => throw Exception("Không tìm thấy khách hàng"),
+      );
+
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder:
+            (_) => DialogCustomerCreditRequest(
+              initialCustomer: selectedCustomer,
+              onSuccess: loadCustomer,
+            ),
+      );
+    } catch (e, s) {
+      AppLogger.e("Error in _handleRequestCredit: $e", stackTrace: s);
       if (mounted) {
         showSnackBarError(context, "Có lỗi xảy ra, vui lòng thử lại sau");
       }

@@ -16,6 +16,22 @@ enum NotificationType {
   debtDeductionApproved("DEBT_DEDUCTION_APPROVED"),
   debtDeductionRejected("DEBT_DEDUCTION_REJECTED"),
 
+  // 4. Đặt cọc đơn hàng (Order Deposit)
+  orderDepositRequest("ORDER_DEPOSIT_REQUEST"),
+  orderDepositApproved("ORDER_DEPOSIT_APPROVED"),
+  orderDepositRejected("ORDER_DEPOSIT_REJECTED"),
+  orderDepositCancelled("ORDER_DEPOSIT_CANCELLED"),
+
+  // 5. Duyệt hạn mức / công nợ khách hàng (Customer Credit Request)
+  creditLimitRequest("CREDIT_LIMIT_REQUEST"),
+  creditLimitResubmitted("CREDIT_LIMIT_RESUBMITTED"),
+  creditLimitEscalated("CREDIT_LIMIT_ESCALATED"),
+  creditLimitApproved("CREDIT_LIMIT_APPROVED"),
+  creditLimitRejected("CREDIT_LIMIT_REJECTED"),
+
+  // 6. Trình Admin duyệt đơn vượt hạn mức
+  orderEscalateAdmin("ORDER_ESCALATE_ADMIN"),
+
   // Mặc định
   unknown("UNKNOWN");
 
@@ -30,16 +46,36 @@ enum NotificationType {
     );
   }
 
-  /// Kiểm tra có phải loại thông báo cấn trừ công nợ hay không
+  /// Kiểm tra có phải loại thông báo cấn trừ công nợ / đặt cọc hay không
   bool get isDebtDeduction =>
       this == debtDeductionRequest ||
       this == debtDeductionResubmitted ||
       this == debtDeductionApproved ||
-      this == debtDeductionRejected;
+      this == debtDeductionRejected ||
+      this == orderDepositRequest ||
+      this == orderDepositApproved ||
+      this == orderDepositRejected ||
+      this == orderDepositCancelled;
+
+  /// Kiểm tra thông báo duyệt công nợ khách hàng
+  bool get isCreditLimit =>
+      this == creditLimitRequest ||
+      this == creditLimitResubmitted ||
+      this == creditLimitEscalated ||
+      this == creditLimitApproved ||
+      this == creditLimitRejected;
 
   /// Kiểm tra thông báo duyệt
-  bool get isApproved => this == debtDeductionApproved || this == orderConfirm;
+  bool get isApproved =>
+      this == debtDeductionApproved ||
+      this == orderDepositApproved ||
+      this == creditLimitApproved ||
+      this == orderConfirm;
 
   /// Kiểm tra thông báo từ chối
-  bool get isRejected => this == debtDeductionRejected || this == orderReject;
+  bool get isRejected =>
+      this == debtDeductionRejected ||
+      this == orderDepositRejected ||
+      this == creditLimitRejected ||
+      this == orderReject;
 }

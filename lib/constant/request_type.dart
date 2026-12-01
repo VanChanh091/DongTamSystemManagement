@@ -11,15 +11,15 @@ enum RequestType {
 
   static RequestType fromString(String? value) {
     switch (value) {
-      case 'ORDER_CHANGE_DATE':
+      case "ORDER_CHANGE_DATE":
         return RequestType.orderChangeDate;
-      case 'ORDER_CANCEL':
+      case "ORDER_CANCEL":
         return RequestType.orderCancel;
-      case 'ORDER_REJECT':
+      case "ORDER_REJECT":
         return RequestType.orderReject;
-      case 'ORDER_CONFIRM':
+      case "ORDER_CONFIRM":
         return RequestType.orderConfirm;
-      case 'ORDER_UPDATE':
+      case "ORDER_UPDATE":
         return RequestType.orderUpdate;
       default:
         return RequestType.unknown;
@@ -36,13 +36,13 @@ enum RequestStatus {
 
   static RequestStatus fromString(String? value) {
     switch (value?.toLowerCase()) {
-      case 'pending':
+      case "pending":
         return RequestStatus.pending;
-      case 'approved':
+      case "approved":
         return RequestStatus.approved;
-      case 'rejected':
+      case "rejected":
         return RequestStatus.rejected;
-      case 'confirmed':
+      case "confirmed":
         return RequestStatus.confirmed;
       default:
         return RequestStatus.unknown;

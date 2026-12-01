@@ -78,7 +78,7 @@ class _BoxPrintingProductionState extends State<BoxProduction> {
   TextEditingController searchController = TextEditingController();
 
   //flag
-  late bool isManager;
+  late bool isManagerProd;
   late bool permissionCheck;
   late bool isPlanningUser;
 
@@ -86,20 +86,12 @@ class _BoxPrintingProductionState extends State<BoxProduction> {
   void initState() {
     super.initState();
 
-    isManager = userController.canAccess(
+    isManagerProd = userController.canAccess(
       departments: ["Production"],
       roles: ["manager"],
       requireDept: true,
     );
-    permissionCheck = userController.canAccess(
-      permissions: [
-        "machine1350",
-        "machine1800",
-        "machine1900",
-        "machine2Layer",
-        "MachineRollPaper",
-      ],
-    );
+    permissionCheck = userController.permissions.contains("step2Production");
     isPlanningUser = userController.canAccess(
       departments: ["Operation"],
       permissions: ["plan"],
@@ -251,9 +243,6 @@ class _BoxPrintingProductionState extends State<BoxProduction> {
 
   @override
   Widget build(BuildContext context) {
-    //production check
-    bool permissionCheck = userController.canAccess(permissions: ["step2Production"]);
-
     return Scaffold(
       backgroundColor: themeController.backgroundColor.value, // Nền xám nhạt giúp bảng nổi bật
       body: Listener(
@@ -271,7 +260,7 @@ class _BoxPrintingProductionState extends State<BoxProduction> {
                 // title & buttons
                 Container(
                   padding: const EdgeInsets.all(12),
-                  child: _buildHeaderBar(permissionCheck),
+                  child: _buildHeaderBar(),
                 ),
 
                 //table & pagination
@@ -311,7 +300,7 @@ class _BoxPrintingProductionState extends State<BoxProduction> {
     );
   }
 
-  Widget _buildHeaderBar(bool permissionCheck) {
+  Widget _buildHeaderBar() {
     return Column(
       children: [
         //title
@@ -352,7 +341,7 @@ class _BoxPrintingProductionState extends State<BoxProduction> {
                     children: [
                       //left button
                       if (userController.role.value == "admin" ||
-                          userController.role.value == "manager" ||
+                          isManagerProd ||
                           !permissionCheck)
                         LeftButtonSearch(
                           selectedType: searchType,
@@ -381,7 +370,7 @@ class _BoxPrintingProductionState extends State<BoxProduction> {
                         valueListenable: _selectedPlanningBoxIdsNotifier,
                         builder: (context, selectedPlanningBoxIds, _) {
                           final bool canReportPermission =
-                              permissionCheck || isPlanningUser || isManager;
+                              permissionCheck || isPlanningUser || isManagerProd;
 
                           final bool isProduction =
                               canReportPermission &&
@@ -392,7 +381,7 @@ class _BoxPrintingProductionState extends State<BoxProduction> {
                               );
 
                           final bool canRequestCheck =
-                              (permissionCheck || isManager) &&
+                              (permissionCheck || isManagerProd) &&
                               canExecuteAction(
                                 selectedPlanningIds:
                                     _selectedPlanningBoxIdsNotifier.value.map(int.parse).toList(),

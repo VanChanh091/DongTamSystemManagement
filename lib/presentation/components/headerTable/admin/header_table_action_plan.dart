@@ -11,9 +11,10 @@ List<GridColumn> buildActionPlanColumns({
 }) {
   final fontSize = (15.0 * zoom).clamp(12.0, 22.0);
   final specs = [
-    ("label", "Chỉ tiêu", 170.0, 130.0),
-    ("sum", "Σ (Cả năm)", 135.0, 110.0),
-    for (int m = 1; m <= 12; m++) ("m$m", "T$m", double.nan, 80.0),
+    ("label", "Chỉ tiêu", (185.0 * zoom).clamp(150.0, 260.0), (165.0 * zoom).clamp(140.0, 220.0)),
+    ("sum", "Σ (Cả năm)", (140.0 * zoom).clamp(115.0, 200.0), (130.0 * zoom).clamp(110.0, 180.0)),
+    for (int m = 1; m <= 12; m++)
+      ("m$m", "T$m", double.nan, (108.0 * zoom).clamp(90.0, 160.0)),
   ];
 
   return specs.map((col) {

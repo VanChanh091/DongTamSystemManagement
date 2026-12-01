@@ -2,6 +2,7 @@ import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/customer/customer_model.dart";
 import "package:dongtam/data/models/customer/customer_payment_model.dart";
 import "package:dongtam/data/models/user/user_user_model.dart";
+import "package:dongtam/presentation/components/dialog/debt/dialog_customer_credit_request.dart";
 import "package:dongtam/service/customer_service.dart";
 import "package:dongtam/utils/extension/extension_helper.dart";
 import "package:dongtam/utils/handleError/api_exception.dart";
@@ -318,8 +319,14 @@ class _CustomerDialogState extends State<CustomerDialog> {
           case "MST_ALREADY_EXISTS":
             mstServerError = "Mã số thuế này đã tồn tại";
             break;
+          case "INVALID_DEBT_LIMIT":
+          case "INVALID_PAYMENT_TERM":
+          case "INVALID_PAYMENT_TYPE":
+          case "INVALID_CLOSING_DAYS":
+            showSnackBarError(context, e.message ?? "Cấu hình thanh toán không hợp lệ");
+            break;
           default:
-            showSnackBarError(context, "Có lỗi xảy ra, vui lòng thử lại");
+            showSnackBarError(context, e.message ?? "Có lỗi xảy ra, vui lòng thử lại");
         }
       });
 
@@ -362,8 +369,9 @@ class _CustomerDialogState extends State<CustomerDialog> {
   @override
   Widget build(BuildContext context) {
     final isEdit = widget.customer != null;
-    final bool canEditDebtLimit =
-        widget.customer == null ? true : userController.hasAnyRole(roles: ["admin", "manager"]);
+    // Chỉ Admin mới được chỉnh sửa trực tiếp cấu hình công nợ; Sale/Manager phải gửi biểu mẫu xin duyệt
+    final bool isAdmin = userController.role.value == "admin";
+    final bool canEditDebtLimit = isAdmin;
 
     final List<Map<String, dynamic>> basicInfoRows = [
       {
@@ -522,65 +530,7 @@ class _CustomerDialogState extends State<CustomerDialog> {
           icon: Icons.source,
         ),
       },
-    ];
 
-    final List<Map<String, dynamic>> otherInfoRows = [
-      {
-        "leftKey": "Hạn Mức Công Nợ",
-        "leftValue": ValidationHelper.customerInput(
-          label: "Hạn Mức Công Nợ",
-          controller: _debtLimitController,
-          icon: Icons.money,
-          readOnly: !canEditDebtLimit,
-        ),
-
-        "rightKey": "Ngày Chốt Công Nợ",
-        "rightValue": () {
-          if (paymentType == "Theo tuần" || paymentType == "weekly") {
-            return ValidationHelper.dropdownForTypes(
-              items: itemClosingDay,
-              type: closingDay,
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() {
-                    closingDay = value;
-                  });
-                }
-              },
-            );
-          }
-
-          final isDaily = paymentType == "Theo ngày" || paymentType == "daily";
-          return ValidationHelper.customerInput(
-            label: "Ngày Chốt Công Nợ",
-            controller: _closingDaysController,
-            icon: Icons.calendar_today,
-            isRequired: !isDaily,
-            readOnly: isDaily,
-          );
-        }(),
-      },
-      {
-        "leftKey": "Kiểu Thanh Toán",
-        "leftValue": ValidationHelper.dropdownForTypes(
-          items: itemsPaymentType,
-          type: paymentType,
-          onChanged: (value) {
-            setState(() {
-              paymentType = value!;
-              if (paymentType == "Theo ngày" || paymentType == "daily") {
-                _closingDaysController.clear();
-              }
-            });
-          },
-        ),
-        "rightKey": "Số Ngày Công Nợ",
-        "rightValue": ValidationHelper.customerInput(
-          label: "Số Ngày Công Nợ",
-          controller: _paymentTermDaysController,
-          icon: Icons.calendar_today,
-        ),
-      },
       {
         "leftKey": "Khoảng Cách Giao Hàng",
         "leftValue": ValidationHelper.customerInput(
@@ -597,6 +547,79 @@ class _CustomerDialogState extends State<CustomerDialog> {
               typeRating = value!;
             });
           },
+        ),
+      },
+    ];
+
+    final List<Map<String, dynamic>> otherInfoRows = [
+      {
+        "leftKey": "Hạn Mức Công Nợ",
+        "leftValue": ValidationHelper.customerInput(
+          label: "Hạn Mức Công Nợ",
+          controller: _debtLimitController,
+          icon: Icons.money,
+          readOnly: !canEditDebtLimit,
+        ),
+
+        "rightKey": "Ngày Chốt Công Nợ",
+        "rightValue": () {
+          if (paymentType == "Theo tuần" || paymentType == "weekly") {
+            return IgnorePointer(
+              ignoring: !canEditDebtLimit,
+              child: Opacity(
+                opacity: canEditDebtLimit ? 1.0 : 0.6,
+                child: ValidationHelper.dropdownForTypes(
+                  items: itemClosingDay,
+                  type: closingDay,
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() {
+                        closingDay = value;
+                      });
+                    }
+                  },
+                ),
+              ),
+            );
+          }
+
+          final isDaily = paymentType == "Theo ngày" || paymentType == "daily";
+          return ValidationHelper.customerInput(
+            label: "Ngày Chốt Công Nợ",
+            controller: _closingDaysController,
+            icon: Icons.calendar_today,
+            isRequired: !isDaily,
+            readOnly: !canEditDebtLimit || isDaily,
+          );
+        }(),
+      },
+
+      {
+        "leftKey": "Kiểu Thanh Toán",
+        "leftValue": IgnorePointer(
+          ignoring: !canEditDebtLimit,
+          child: Opacity(
+            opacity: canEditDebtLimit ? 1.0 : 0.6,
+            child: ValidationHelper.dropdownForTypes(
+              items: itemsPaymentType,
+              type: paymentType,
+              onChanged: (value) {
+                setState(() {
+                  paymentType = value!;
+                  if (paymentType == "Theo ngày" || paymentType == "daily") {
+                    _closingDaysController.clear();
+                  }
+                });
+              },
+            ),
+          ),
+        ),
+        "rightKey": "Số Ngày Công Nợ",
+        "rightValue": ValidationHelper.customerInput(
+          label: "Số Ngày Công Nợ",
+          controller: _paymentTermDaysController,
+          icon: Icons.calendar_today,
+          readOnly: !canEditDebtLimit,
         ),
       },
     ];
@@ -639,13 +662,81 @@ class _CustomerDialogState extends State<CustomerDialog> {
 
                       //other info
                       buildingCard(
-                        title: "Thông Tin Thanh Toán",
-                        children: formatKeyValueRows(
-                          rows: otherInfoRows,
-                          columnCount: 2,
-                          labelWidth: 150,
-                          centerAlign: true,
-                        ),
+                        title: "Cấu Hình Công Nợ",
+                        children: [
+                          if (!canEditDebtLimit || isEdit)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: Row(
+                                children: [
+                                  if (!canEditDebtLimit) ...[
+                                    Icon(
+                                      Icons.lock_outline,
+                                      size: 18,
+                                      color: Colors.orange.shade800,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        isEdit
+                                            ? "Thông tin công nợ do Admin phê duyệt. Bấm nút bên phải để gửi biểu mẫu xin cấp/đổi công nợ."
+                                            : "Khách hàng mới mặc định chưa có công nợ. Sau khi tạo xong, vui lòng gửi biểu mẫu xin công nợ.",
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: Colors.orange.shade900,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ] else
+                                    const Spacer(),
+                                  if (isEdit) ...[
+                                    const SizedBox(width: 12),
+                                    OutlinedButton.icon(
+                                      style: OutlinedButton.styleFrom(
+                                        backgroundColor: Colors.orange.shade50,
+                                        foregroundColor: Colors.orange.shade800,
+                                        side: BorderSide(color: Colors.orange.shade300, width: 1),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 12,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                      ),
+                                      icon: Icon(
+                                        Icons.request_quote_outlined,
+                                        size: 18,
+                                        color: Colors.orange.shade800,
+                                      ),
+                                      label: const Text(
+                                        "Xin duyệt công nợ",
+                                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                                      ),
+                                      onPressed: () {
+                                        showDialog(
+                                          context: context,
+                                          barrierDismissible: false,
+                                          builder:
+                                              (_) => DialogCustomerCreditRequest(
+                                                initialCustomer: widget.customer,
+                                                onSuccess: widget.onCustomerAddOrUpdate,
+                                              ),
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ...formatKeyValueRows(
+                            rows: otherInfoRows,
+                            columnCount: 2,
+                            labelWidth: 150,
+                            centerAlign: true,
+                          ),
+                        ],
                       ),
                     ],
                   ),

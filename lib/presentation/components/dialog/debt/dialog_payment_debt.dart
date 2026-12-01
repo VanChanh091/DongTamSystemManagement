@@ -1,16 +1,16 @@
-import 'package:dongtam/data/models/customer/customer_model.dart';
-import 'package:dongtam/data/models/order/order_model.dart';
-import 'package:dongtam/presentation/components/shared/other/dialog_shared.dart';
-import 'package:dongtam/service/customer_service.dart';
-import 'package:dongtam/service/debt_service.dart';
-import 'package:dongtam/utils/extension/extension_helper.dart';
-import 'package:dongtam/utils/handleError/api_exception.dart';
-import 'package:dongtam/utils/handleError/show_snack_bar.dart';
-import 'package:dongtam/presentation/components/shared/other/auto_complete_field.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:material_symbols_icons/symbols.dart';
+import "package:dongtam/data/models/customer/customer_model.dart";
+import "package:dongtam/data/models/order/order_model.dart";
+import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
+import "package:dongtam/service/customer_service.dart";
+import "package:dongtam/service/debt_service.dart";
+import "package:dongtam/utils/extension/extension_helper.dart";
+import "package:dongtam/utils/handleError/api_exception.dart";
+import "package:dongtam/utils/handleError/show_snack_bar.dart";
+import "package:dongtam/presentation/components/shared/other/auto_complete_field.dart";
+import "package:file_picker/file_picker.dart";
+import "package:flutter/material.dart";
+import "package:flutter/services.dart";
+import "package:material_symbols_icons/symbols.dart";
 
 enum PaymentMode { importFile, manualPayment, writeOffDebt }
 
@@ -45,14 +45,14 @@ class _DialogPaymentDebtState extends State<DialogPaymentDebt> {
   void initState() {
     super.initState();
     _mode = widget.initialMode;
-    _customerIdController = TextEditingController(text: widget.customerId ?? '');
+    _customerIdController = TextEditingController(text: widget.customerId ?? "");
   }
 
   Future<void> _pickFile() async {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['xlsx', 'xls', 'csv'],
+        allowedExtensions: ["xlsx", "xls", "csv"],
       );
 
       if (result != null && result.files.isNotEmpty) {
@@ -68,9 +68,9 @@ class _DialogPaymentDebtState extends State<DialogPaymentDebt> {
   }
 
   String _formatFileSize(int bytes) {
-    if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    if (bytes < 1024) return "$bytes B";
+    if (bytes < 1024 * 1024) return "${(bytes / 1024).toStringAsFixed(1)} KB";
+    return "${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB";
   }
 
   Future<void> _submit() async {
@@ -150,7 +150,7 @@ class _DialogPaymentDebtState extends State<DialogPaymentDebt> {
   Future<void> _submitManualPayment() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final amountText = _amountController.text.trim().replaceAll(',', '');
+    final amountText = _amountController.text.trim().replaceAll(",", "");
     final amount = double.tryParse(amountText);
     final custId = _customerIdController.text.trim();
 
@@ -161,7 +161,7 @@ class _DialogPaymentDebtState extends State<DialogPaymentDebt> {
 
     final outboundSlipCodes =
         _outboundCodesController.text
-            .split(',')
+            .split(",")
             .map((e) => e.trim())
             .where((e) => e.isNotEmpty)
             .toList();
@@ -190,7 +190,7 @@ class _DialogPaymentDebtState extends State<DialogPaymentDebt> {
   Future<void> _submitWriteOffDebt() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final slipCode = 'XKBH${_slipCodeController.trimmed}';
+    final slipCode = "XKBH${_slipCodeController.trimmed}";
 
     final confirm = await showConfirmDialog(
       context: context,
@@ -490,8 +490,8 @@ class _DialogPaymentDebtState extends State<DialogPaymentDebt> {
                   if (newValue.text.isEmpty) return newValue;
 
                   // Lấy chuỗi chỉ gồm chữ số
-                  final digitsOnly = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
-                  if (digitsOnly.isEmpty) return newValue.copyWith(text: '');
+                  final digitsOnly = newValue.text.replaceAll(RegExp(r"[^0-9]"), "");
+                  if (digitsOnly.isEmpty) return newValue.copyWith(text: "");
 
                   // Parse sang kiểu num
                   final parsed = num.tryParse(digitsOnly);
@@ -515,7 +515,7 @@ class _DialogPaymentDebtState extends State<DialogPaymentDebt> {
                 if (value == null || value.trim().isEmpty) {
                   return "Vui lòng nhập số tiền thanh toán";
                 }
-                final parsed = double.tryParse(value.trim().replaceAll(',', ''));
+                final parsed = double.tryParse(value.trim().replaceAll(",", ""));
                 if (parsed == null || parsed <= 0) {
                   return "Số tiền phải lớn hơn 0";
                 }

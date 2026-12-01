@@ -14,7 +14,8 @@ class DebtCustomerDataSource extends DataGridSource {
 
   late List<DataGridRow> customerDataGridRows;
 
-  DebtCustomerDataSource({required this.customers,
+  DebtCustomerDataSource({
+    required this.customers,
     required this.currentPage,
     required this.pageSize,
     this.selectedCustomerId,
@@ -26,16 +27,6 @@ class DebtCustomerDataSource extends DataGridSource {
 
   @override
   List<DataGridRow> get rows => customerDataGridRows;
-
-  void buildDataGridRows() {
-    final int offset = (currentPage - 1) * pageSize;
-
-    customerDataGridRows =
-        customers.asMap().entries.map<DataGridRow>((entry) {
-          int globalIndex = offset + entry.key;
-          return DataGridRow(cells: buildCustomerCells(entry.value, globalIndex));
-        }).toList();
-  }
 
   List<DataGridCell> buildCustomerCells(CustomerDebtItemModel item, int index) {
     return [
@@ -59,6 +50,16 @@ class DebtCustomerDataSource extends DataGridSource {
       DataGridCell<double>(columnName: "overdueOver120", value: item.aging.overdueOver120),
       DataGridCell<double>(columnName: "dueDebt", value: item.overdueDebt),
     ];
+  }
+
+  void buildDataGridRows() {
+    final int offset = (currentPage - 1) * pageSize;
+
+    customerDataGridRows =
+        customers.asMap().entries.map<DataGridRow>((entry) {
+          int globalIndex = offset + entry.key;
+          return DataGridRow(cells: buildCustomerCells(entry.value, globalIndex));
+        }).toList();
   }
 
   @override
@@ -92,7 +93,12 @@ class DebtCustomerDataSource extends DataGridSource {
               displayValue = value?.toString() ?? "";
             }
 
-            return formatDataTable(label: displayValue, alignment: alignment, textColor: textColor, zoom: zoom);
+            return formatDataTable(
+              label: displayValue,
+              alignment: alignment,
+              textColor: textColor,
+              zoom: zoom,
+            );
           }).toList(),
     );
   }

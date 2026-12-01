@@ -13,6 +13,8 @@ class ActionPlanRowConfig {
   final ActionPlanCellFormat format;
   final bool isHighlight;
   final bool isSigned;
+  final bool lowerIsBetter;
+  final MetricSeries? targetSeries;
   final String suffix;
 
   const ActionPlanRowConfig({
@@ -21,6 +23,8 @@ class ActionPlanRowConfig {
     this.format = ActionPlanCellFormat.number,
     this.isHighlight = false,
     this.isSigned = false,
+    this.lowerIsBetter = false,
+    this.targetSeries,
     this.suffix = "",
   });
 
@@ -37,12 +41,16 @@ class ActionPlanRowConfig {
     MetricSeries? s, {
     bool highlight = false,
     bool signed = false,
+    bool lowerIsBetter = false,
+    MetricSeries? targetSeries,
   }) => ActionPlanRowConfig(
     label: label,
     series: s ?? const MetricSeries(),
     format: ActionPlanCellFormat.percent,
     isHighlight: highlight,
     isSigned: signed,
+    lowerIsBetter: lowerIsBetter,
+    targetSeries: targetSeries,
   );
 
   factory ActionPlanRowConfig.number(
@@ -99,7 +107,7 @@ class ActionPlanDataGridSource extends DataGridSource {
                 label: cell.value?.toString() ?? "",
                 alignment: Alignment.centerLeft,
                 textStyle: TextStyle(
-                  fontWeight: config.isHighlight ? FontWeight.bold : FontWeight.w500,
+                  fontWeight: config.isHighlight ? FontWeight.bold : FontWeight.w600,
                   fontSize: 13,
                   color: config.isHighlight ? Colors.blue.shade900 : Colors.black87,
                 ),
@@ -109,6 +117,12 @@ class ActionPlanDataGridSource extends DataGridSource {
 
             final isSum = cell.columnName == "sum";
             final val = cell.value as num?;
+            final num? targetVal =
+                isSum
+                    ? config.targetSeries?.sum
+                    : config.targetSeries?.monthAt(
+                      (int.tryParse(cell.columnName.replaceFirst("m", "")) ?? 0) - 1,
+                    );
 
             return Container(
               alignment: val == null ? Alignment.center : Alignment.centerRight,
@@ -117,23 +131,29 @@ class ActionPlanDataGridSource extends DataGridSource {
                 color: isSum ? const Color(0xFFF8FAFC) : Colors.transparent,
                 border: Border(right: BorderSide(color: Colors.grey.shade300, width: 1)),
               ),
-              child: _buildCellContent(val, config, isSum),
+              child: _buildCellContent(val, config, isSum, targetVal: targetVal),
             );
           }).toList(),
     );
   }
 
-  Widget _buildCellContent(num? val, ActionPlanRowConfig config, bool isSum) {
+  Widget _buildCellContent(num? val, ActionPlanRowConfig config, bool isSum, {num? targetVal}) {
     if (val == null) {
       return Text(
         "-",
-        style: TextStyle(color: Colors.grey.shade400, fontSize: (13.0 * zoom).clamp(10.0, 18.0)),
+        style: TextStyle(
+          color: Colors.grey.shade600,
+          fontWeight: FontWeight.w600,
+          fontSize: (13.0 * zoom).clamp(10.0, 18.0),
+        ),
       );
     }
 
     if (config.isHighlight && config.format == ActionPlanCellFormat.percent) {
       return RateBadge(
         rate: val.toDouble(),
+        target: targetVal?.toDouble(),
+        lowerIsBetter: config.lowerIsBetter,
         fontSize: (12.0 * zoom).clamp(9.0, 16.0),
         padding: EdgeInsets.symmetric(
           horizontal: (8.0 * zoom).clamp(4.0, 12.0),
@@ -155,9 +175,9 @@ class ActionPlanDataGridSource extends DataGridSource {
       child: Text(
         text,
         style: TextStyle(
-          fontWeight: isSum ? FontWeight.bold : FontWeight.w500,
+          fontWeight: isSum ? FontWeight.bold : FontWeight.w600,
           fontSize: (13.0 * zoom).clamp(10.0, 18.0),
-          color: isSum ? Colors.black87 : Colors.black54,
+          color: isSum ? Colors.black : Colors.black87,
         ),
       ),
     );

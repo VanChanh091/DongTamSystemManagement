@@ -9,6 +9,7 @@ import "package:dongtam/data/models/admin/wasteNorm/admin_wave_crest_model.dart"
 import "package:dongtam/data/models/admin/qc_criteria_model.dart";
 import "package:dongtam/data/models/order/order_model.dart";
 import "package:dongtam/data/models/user/user_admin_model.dart";
+import "package:dongtam/utils/handleError/api_exception.dart";
 import "package:dongtam/utils/handleError/dio_client.dart";
 import "package:dongtam/utils/helper/helper_service.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
@@ -36,7 +37,7 @@ class AdminService {
     int? confirmationOTP,
   }) async {
     try {
-      return HelperService().updateItem(
+      return await HelperService().updateItem(
         endpoint: "admin/orders",
         queryParameters: {"orderId": orderId},
         body: {
@@ -46,24 +47,48 @@ class AdminService {
           if (confirmationOTP != null) "confirmationOTP": confirmationOTP,
         },
       );
+    } on ApiException {
+      rethrow;
     } on DioException catch (e) {
-      HelperService().handleDioException(e, "Lỗi khi thêm dữ liệu");
+      HelperService().handleDioException(e, "Lỗi khi cập nhật trạng thái đơn hàng");
       return false;
     } catch (e, s) {
-      AppLogger.e("Failed to load orders", error: e, stackTrace: s);
+      AppLogger.e("Failed to update order status", error: e, stackTrace: s);
       throw Exception("Failed to update orders: $e");
     }
   }
 
   Future<bool> requestOtpCode({required String orderId}) async {
     try {
-      return HelperService().addItem(
+      return await HelperService().addItem(
         endpoint: "admin/orders/send-otp",
         queryParameters: {"orderId": orderId},
       );
+    } on ApiException {
+      rethrow;
+    } on DioException catch (e) {
+      HelperService().handleDioException(e, "Không thể gửi OTP về Telegram");
+      return false;
     } catch (e, s) {
       AppLogger.e("Failed to request OTP code", error: e, stackTrace: s);
       throw Exception("Failed to request OTP code: $e");
+    }
+  }
+
+  Future<bool> escalateOrderToAdmin({required String orderId}) async {
+    try {
+      return await HelperService().addItem(
+        endpoint: "admin/orders/escalate",
+        queryParameters: {"orderId": orderId},
+      );
+    } on ApiException {
+      rethrow;
+    } on DioException catch (e) {
+      HelperService().handleDioException(e, "Không thể gửi yêu cầu lên Admin");
+      return false;
+    } catch (e, s) {
+      AppLogger.e("Failed to escalate order", error: e, stackTrace: s);
+      throw Exception("Failed to escalate order: $e");
     }
   }
 

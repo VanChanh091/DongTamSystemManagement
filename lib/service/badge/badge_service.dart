@@ -28,7 +28,7 @@ class BadgeService {
 
   //pending order
   Future<int> countOrderPending() async {
-    return countForBadge("count-pending");
+    return countForBadge("count-order-pending");
   }
 
   //order pending planning
@@ -59,5 +59,13 @@ class BadgeService {
   //debt deduction
   Future<int> countDebtDeduction() async {
     return countForBadge("count-debt-deduction");
+  }
+
+  //customer credit request (admin: pending_admin, manager: pending)
+  Future<int> countCreditRequest({String? type}) async {
+    return countForBadge(
+      "count-credit-request",
+      queryParameters: type != null ? {"type": type} : null,
+    );
   }
 }

@@ -134,11 +134,11 @@ class _DialogSetActionPlanTargetsState extends State<DialogSetActionPlanTargets>
       ),
       _TargetGroup(
         apiKey: "targetDebtOnTimeRate",
-        title: "2. Thu Nợ: Mục tiêu Tỷ lệ đúng hạn (%)",
+        title: "2. Thu Nợ: Mục tiêu Tỷ lệ quá hạn (≤ %)",
         icon: Icons.account_balance_wallet_outlined,
         iconColor: Colors.orange.shade800,
         series: m?.debt["targetRate"],
-        fallback: "95",
+        fallback: "5",
       ),
       _TargetGroup(
         apiKey: "targetOrderOnTimeRate",

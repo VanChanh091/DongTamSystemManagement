@@ -35,6 +35,8 @@ class DebtDeductionDataSource extends DataGridSource {
   List<DataGridCell> buildDebtDeductionCells(DebtDeductionRequestModel debt, int index) {
     return [
       DataGridCell<int>(columnName: "index", value: index + 1),
+      DataGridCell<String>(columnName: "requestType", value: debt.requestType),
+      DataGridCell<String>(columnName: "orderId", value: debt.orderId ?? "-"),
       DataGridCell<String>(
         columnName: "customerName",
         value: debt.Customer?.customerName ?? debt.customerId,
@@ -49,6 +51,7 @@ class DebtDeductionDataSource extends DataGridSource {
         DataGridCell<double>(columnName: "currentDebt", value: debt.currentDebt),
 
       DataGridCell<String>(columnName: "paymentMethod", value: debt.paymentMethod),
+      DataGridCell<String>(columnName: "note", value: debt.note ?? ""),
       DataGridCell<String>(columnName: "requestedBy", value: debt.requestedBy),
 
       if (isReport) DataGridCell<String>(columnName: "approvedBy", value: debt.approvedBy),
@@ -87,8 +90,21 @@ class DebtDeductionDataSource extends DataGridSource {
         return "Đã duyệt";
       case "rejected":
         return "Bị từ chối";
+      case "cancelled":
+        return "Đã hủy";
       default:
         return status;
+    }
+  }
+
+  String _formatRequestType(String requestType) {
+    switch (requestType) {
+      case "ORDER_DEPOSIT":
+        return "Cọc đơn hàng";
+      case "DEBT_DEDUCTION":
+        return "Cấn trừ nợ";
+      default:
+        return requestType;
     }
   }
 
@@ -173,6 +189,8 @@ class DebtDeductionDataSource extends DataGridSource {
                 displayValue = _formatStatus(displayValue);
               } else if (dataCell.columnName == "paymentMethod") {
                 displayValue = _formatPaymentMethod(displayValue);
+              } else if (dataCell.columnName == "requestType") {
+                displayValue = _formatRequestType(displayValue);
               }
             }
 

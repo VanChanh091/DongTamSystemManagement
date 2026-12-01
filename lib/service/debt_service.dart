@@ -1,6 +1,7 @@
 import "dart:io";
 
 import "package:dio/dio.dart";
+import "package:dongtam/data/models/customer/customer_credit_request_model.dart";
 import "package:dongtam/data/models/warehouse/debt_deduction_request_model.dart";
 import "package:dongtam/data/models/warehouse/payment/customer_debt_summary_model.dart";
 import "package:dongtam/data/models/warehouse/payment/payment_allocation_model.dart";
@@ -106,13 +107,15 @@ class DebtService {
     );
   }
 
-  // =================================DEBT DEDUCTION=======================================
+  // =================================DEBT DEDUCTION & DEPOSIT=======================================
   Future<Map<String, dynamic>> getDebtDeductionRequests({
     required int page,
     required int pageSize,
     required List<String> status,
     String? customerId,
     String? userId,
+    String? requestType,
+    String? orderId,
   }) async {
     return HelperService().fetchPaginatedData<DebtDeductionRequestModel>(
       endpoint: "debts/deduction-requests",
@@ -122,6 +125,8 @@ class DebtService {
         "status": status,
         if (customerId != null) "customerId": customerId,
         if (userId != null) "userId": userId,
+        if (requestType != null && requestType.isNotEmpty) "requestType": requestType,
+        if (orderId != null && orderId.isNotEmpty) "orderId": orderId,
       },
       fromJson: (json) => DebtDeductionRequestModel.fromJson(json),
       dataKey: "debtDeductions",
@@ -132,6 +137,9 @@ class DebtService {
     required String customerId,
     required double amountRequested,
     required String paymentMethod,
+    String requestType = "DEBT_DEDUCTION",
+    String? orderId,
+    String? note,
   }) async {
     return await HelperService().addItem(
       endpoint: "debts/deduction-requests",
@@ -139,6 +147,9 @@ class DebtService {
         "customerId": customerId,
         "amountRequested": amountRequested,
         "paymentMethod": paymentMethod,
+        "requestType": requestType,
+        if (orderId != null && orderId.isNotEmpty) "orderId": orderId,
+        if (note != null && note.isNotEmpty) "note": note,
       },
     );
   }
@@ -147,11 +158,16 @@ class DebtService {
     required int requestId,
     required double amountRequested,
     required String paymentMethod,
+    String? note,
   }) async {
     return await HelperService().updateItem(
       endpoint: "debts/deduction-requests",
       queryParameters: {"requestId": requestId},
-      body: {"amountRequested": amountRequested, "paymentMethod": paymentMethod},
+      body: {
+        "amountRequested": amountRequested,
+        "paymentMethod": paymentMethod,
+        if (note != null) "note": note,
+      },
     );
   }
 
@@ -159,6 +175,14 @@ class DebtService {
     return await HelperService().deleteItem(
       endpoint: "debts/deduction-requests",
       queryParameters: {"requestId": requestId},
+    );
+  }
+
+  Future<bool> cancelOrderDepositRequest({required int requestId, String? reason}) async {
+    return await HelperService().updateItem(
+      endpoint: "debts/deduction-requests/cancel",
+      queryParameters: {"requestId": requestId},
+      body: {if (reason != null && reason.isNotEmpty) "reason": reason},
     );
   }
 
@@ -176,6 +200,89 @@ class DebtService {
   }) async {
     return await HelperService().updateItem(
       endpoint: "debts/deduction-requests/status",
+      queryParameters: {"requestId": requestId},
+      body: {"status": status, if (rejectReason != null) "rejectReason": rejectReason},
+    );
+  }
+
+  // =================================CUSTOMER CREDIT REQUESTS=======================================
+  Future<Map<String, dynamic>> getCustomerCreditRequests({
+    required int page,
+    required int pageSize,
+    List<String>? status,
+    String? customerId,
+    String? userId,
+  }) async {
+    return HelperService().fetchPaginatedData<CustomerCreditRequestModel>(
+      endpoint: "debts/credit-requests",
+      queryParameters: {
+        "page": page,
+        "pageSize": pageSize,
+        if (status != null && status.isNotEmpty) "status": status,
+        if (customerId != null && customerId.isNotEmpty) "customerId": customerId,
+        if (userId != null && userId.isNotEmpty) "userId": userId,
+      },
+      fromJson: (json) => CustomerCreditRequestModel.fromJson(json),
+      dataKey: "creditRequests",
+    );
+  }
+
+  Future<bool> createCreditRequest({
+    required String customerId,
+    required double debtLimit,
+    required String paymentType,
+    List<int>? closingDays,
+    required int paymentTermDays,
+    required String reason,
+  }) async {
+    return await HelperService().addItem(
+      endpoint: "debts/credit-requests",
+      body: {
+        "customerId": customerId,
+        "debtLimit": debtLimit,
+        "paymentType": paymentType,
+        "closingDays": closingDays ?? [],
+        "paymentTermDays": paymentTermDays,
+        "reason": reason,
+      },
+    );
+  }
+
+  Future<bool> updateCreditRequest({
+    required int requestId,
+    double? debtLimit,
+    String? paymentType,
+    List<int>? closingDays,
+    int? paymentTermDays,
+    String? reason,
+  }) async {
+    return await HelperService().updateItem(
+      endpoint: "debts/credit-requests",
+      queryParameters: {"requestId": requestId},
+      body: {
+        if (debtLimit != null) "debtLimit": debtLimit,
+        if (paymentType != null) "paymentType": paymentType,
+        if (closingDays != null) "closingDays": closingDays,
+        if (paymentTermDays != null) "paymentTermDays": paymentTermDays,
+        if (reason != null) "reason": reason,
+      },
+    );
+  }
+
+  Future<bool> deleteCreditRequest({required int requestId}) async {
+    return await HelperService().deleteItem(
+      endpoint: "debts/credit-requests",
+      queryParameters: {"requestId": requestId},
+    );
+  }
+
+  Future<bool> updateCreditRequestStatus({
+    required int requestId,
+    required String status,
+    String? rejectReason,
+  }) async {
+    return await HelperService().updateItem(
+      endpoint: "debts/credit-requests/status",
       queryParameters: {"requestId": requestId},
       body: {"status": status, if (rejectReason != null) "rejectReason": rejectReason},
     );

@@ -1,5 +1,6 @@
 import "package:dongtam/data/controller/badges_controller.dart";
 import "package:dongtam/data/controller/theme_controller.dart";
+import "package:dongtam/presentation/components/dialog/debt/dialog_debt_deduction.dart";
 import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
 import "package:dongtam/service/admin/admin_service.dart";
 import "package:dongtam/presentation/components/shared/animation/animated_button.dart";
@@ -25,6 +26,7 @@ class _ManageOrderState extends State<AdminOrder> {
   List<OrderModel> orders = [];
   OrderModel? selectedOrder;
   bool isLoading = false;
+  int _selectedFilterTab = 0; // 0: Chờ duyệt, 1: Xin duyệt vượt HM
 
   final badgesController = Get.find<BadgesController>();
   final themeController = Get.find<ThemeController>();
@@ -60,14 +62,13 @@ class _ManageOrderState extends State<AdminOrder> {
     return grouped;
   }
 
-  Future<void> _processApproveOrder({bool? confirmOverLimit, int? confirmationOTP}) async {
+  Future<void> _processApproveOrder({int? confirmationOTP}) async {
     if (selectedOrder == null) return;
 
     try {
       await AdminService().updateStatusOrder(
         orderId: selectedOrder!.orderId,
         newStatus: "accept",
-        confirmOverLimit: confirmOverLimit,
         confirmationOTP: confirmationOTP,
       );
       if (!mounted) return;
@@ -83,19 +84,62 @@ class _ManageOrderState extends State<AdminOrder> {
       });
     } on ApiException catch (e) {
       if (!mounted) return;
+      final errorMsg = e.message ?? "Có lỗi xảy ra, vui lòng thử lại";
 
       switch (e.errorCode) {
+        case "EXCEED_MANAGER_APPROVAL_LIMIT":
+          _showBlockedActionDialog(
+            title: "Vượt thẩm quyền Quản lý kinh doanh",
+            message: errorMsg,
+            icon: Icons.admin_panel_settings,
+            color: Colors.orange.shade800,
+            showEscalateAction: !selectedOrder!.isEscalated,
+            showOtpAction: true,
+          );
+          break;
+        case "ORDER_DEPOSIT_REQUIRED":
+          _showBlockedActionDialog(
+            title: "Thiếu tiền cọc đơn hàng",
+            message: errorMsg,
+            icon: Icons.payments_outlined,
+            color: Colors.amber.shade800,
+            showCreateDepositAction: true,
+            showOtpAction: true,
+          );
+          break;
         case "REQUIRE_OTP_CONFIRMATION":
-          showSnackBarError(context, e.message!);
+          _showBlockedActionDialog(
+            title: "Yêu cầu xác nhận OTP",
+            message: errorMsg,
+            icon: Icons.security,
+            color: Colors.indigo.shade600,
+            showOtpAction: true,
+          );
+          break;
+        case "CUSTOMER_PAYMENT_OVERDUE":
+        case "DEBT_LIMIT_EXCEEDED":
+        case "MISSING_PAYMENT_TERM":
+          _showBlockedActionDialog(
+            title: "Chốt chặn công nợ",
+            message: errorMsg,
+            icon: Icons.warning_amber_rounded,
+            color: Colors.red.shade700,
+            showOtpAction: true,
+          );
+          break;
+        case "ORDER_NOT_PENDING":
+        case "ORDER_NOT_FOUND":
+          showSnackBarWarning(context, errorMsg);
+          await _loadOrders();
+          if (mounted) setState(() => selectedOrder = null);
           break;
         case "INVALID_OTP":
-          showSnackBarError(context, e.message!);
-          break;
-        case "DEBT_LIMIT_EXCEEDED":
-          showSnackBarError(context, e.message!);
+        case "FORBIDDEN_ACTION":
+        case "ROLE_NOT_ALLOWED":
+          showSnackBarError(context, errorMsg);
           break;
         default:
-          showSnackBarError(context, "Có lỗi xảy ra, vui lòng thử lại");
+          showSnackBarError(context, errorMsg);
       }
     } catch (e) {
       if (!mounted) return;
@@ -103,17 +147,141 @@ class _ManageOrderState extends State<AdminOrder> {
     }
   }
 
+  void _showBlockedActionDialog({
+    required String title,
+    required String message,
+    required IconData icon,
+    required Color color,
+    bool showEscalateAction = false,
+    bool showCreateDepositAction = false,
+    bool showOtpAction = false,
+  }) {
+    showDialog(
+      context: context,
+      builder: (dialogCtx) {
+        return AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          title: Row(
+            children: [
+              Icon(icon, color: color, size: 26),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: color),
+                ),
+              ),
+            ],
+          ),
+          content: SizedBox(
+            width: 420,
+            child: Text(message, style: const TextStyle(fontSize: 15, height: 1.4)),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogCtx),
+              child: const Text("Đóng", style: TextStyle(fontSize: 15, color: Colors.black54)),
+            ),
+            if (showCreateDepositAction && selectedOrder != null)
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.teal.shade600),
+                icon: const Icon(Icons.payments, color: Colors.white, size: 18),
+                label: const Text("Tạo phiếu cọc", style: TextStyle(color: Colors.white)),
+                onPressed: () {
+                  Navigator.pop(dialogCtx);
+                  final order = selectedOrder!;
+                  showDialog(
+                    context: context,
+                    barrierDismissible: false,
+                    builder:
+                        (_) => DialogDebtDeduction(
+                          initialRequestType: "ORDER_DEPOSIT",
+                          initialCustomer: order.customer,
+                          initialOrder: order,
+                          onSuccess: _loadOrders,
+                        ),
+                  );
+                },
+              ),
+            if (showEscalateAction)
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.orange.shade700),
+                icon: const Icon(Icons.forward_to_inbox, color: Colors.white, size: 18),
+                label: const Text("Xin Admin duyệt", style: TextStyle(color: Colors.white)),
+                onPressed: () async {
+                  Navigator.pop(dialogCtx);
+                  await _confirmAndEscalateOrder();
+                },
+              ),
+            if (showOtpAction)
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.indigo.shade600),
+                icon: const Icon(Icons.security, color: Colors.white, size: 18),
+                label: const Text("Duyệt qua OTP", style: TextStyle(color: Colors.white)),
+                onPressed: () {
+                  Navigator.pop(dialogCtx);
+                  _showOtpApprovalDialog();
+                },
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _confirmAndEscalateOrder() async {
+    if (selectedOrder == null) return;
+
+    final confirm = await showConfirmDialog(
+      context: context,
+      title: "Xin Admin phê duyệt",
+      content:
+          "Đẩy đơn hàng ${selectedOrder!.orderId} sang danh sách chờ Admin duyệt vượt thẩm quyền?",
+      confirmText: "Gửi Admin",
+      confirmColor: Colors.orange.shade700,
+    );
+
+    if (!confirm || !mounted) return;
+
+    try {
+      await AdminService().escalateOrderToAdmin(orderId: selectedOrder!.orderId);
+      if (!mounted) return;
+
+      showSnackBarSuccess(context, "Đã gửi yêu cầu duyệt đơn lên Admin");
+      await _loadOrders();
+      if (mounted) {
+        setState(() {
+          selectedOrder = null;
+        });
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.errorCode == "ORDER_ALREADY_ESCALATED" || e.errorCode == "ORDER_NOT_PENDING") {
+        showSnackBarWarning(context, e.message ?? "Trạng thái đơn đã thay đổi");
+        await _loadOrders();
+      } else {
+        showSnackBarError(context, e.message ?? "Không thể gửi yêu cầu lên Admin");
+      }
+    } catch (e) {
+      if (!mounted) return;
+      showSnackBarError(context, "Lỗi gửi yêu cầu: $e");
+    }
+  }
+
   Future<void> _showConfirmOverLimitDialog() async {
-    bool success = await showConfirmDialog(
+    if (selectedOrder == null) return;
+    final confirm = await showConfirmDialog(
       context: context,
       title: "Xác nhận duyệt vượt hạn mức",
       content:
-          "Bạn có chắc muốn phê duyệt đơn hàng ${selectedOrder?.orderId} vượt hạn mức công nợ?",
+          "Bạn có chắc muốn phê duyệt đơn hàng ${selectedOrder?.orderId} (vượt hạn mức / ngoại lệ)?",
       confirmText: "Xác Nhận",
+      confirmColor: Colors.orange.shade700,
     );
 
-    if (success) {
-      await _processApproveOrder(confirmOverLimit: true);
+    if (confirm) {
+      await _processApproveOrder();
     }
   }
 
@@ -132,6 +300,9 @@ class _ManageOrderState extends State<AdminOrder> {
           await AdminService().requestOtpCode(orderId: selectedOrder!.orderId);
           if (!mounted) return;
           showSnackBarSuccess(context, "Đã gửi mã OTP về Telegram thành công");
+        } on ApiException catch (e) {
+          if (!mounted) return;
+          showSnackBarError(context, e.message ?? "Không thể gửi OTP về Telegram");
         } catch (e) {
           if (!mounted) return;
           showSnackBarError(context, "Không thể gửi OTP về Telegram");
@@ -240,7 +411,10 @@ class _ManageOrderState extends State<AdminOrder> {
 
   @override
   Widget build(BuildContext context) {
-    final groupedOrders = groupOrdersByPrefix(orders);
+    final normalOrders = orders.where((o) => !o.isEscalated).toList();
+    final escalatedOrders = orders.where((o) => o.isEscalated).toList();
+    final displayedOrders = _selectedFilterTab == 0 ? normalOrders : escalatedOrders;
+    final groupedOrders = groupOrdersByPrefix(displayedOrders);
 
     return Scaffold(
       body: Container(
@@ -263,193 +437,265 @@ class _ManageOrderState extends State<AdminOrder> {
                   flex: isSmallScreen ? 2 : 1, // Laptop: chiếm 2/5, PC: chiếm 1/3
                   child: Container(
                     color: Color(0xFFF8FAFC),
-                    child:
-                        isLoading
-                            ? buildShimmerSkeletonTable(context: context)
-                            : ListView(
-                              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-                              children:
-                                  groupedOrders.entries.map((entry) {
-                                    final prefix = entry.key;
-                                    final ordersInGroup = entry.value;
+                    child: Column(
+                      children: [
+                        // 2 Tab phân tách đơn duyệt thường và đơn xin Admin duyệt vượt hạn mức
+                        Container(
+                          padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: _buildFilterTabButton(
+                                  label: "Chờ duyệt",
+                                  count: normalOrders.length,
+                                  isSelected: _selectedFilterTab == 0,
+                                  onTap: () {
+                                    setState(() {
+                                      _selectedFilterTab = 0;
+                                      selectedOrder = null;
+                                    });
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 8),
 
-                                    return Container(
-                                      margin: const EdgeInsets.symmetric(vertical: 5),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withValues(alpha: 0.9), // nền mờ mờ
-                                        borderRadius: BorderRadius.circular(14),
-                                        border: Border.all(color: Colors.grey.shade300, width: 1),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black.withValues(alpha: 0.05),
-                                            blurRadius: 6,
-                                            offset: const Offset(0, 3),
-                                          ),
-                                        ],
+                              Expanded(
+                                child: _buildFilterTabButton(
+                                  label: "Xin duyệt vượt HM",
+                                  count: escalatedOrders.length,
+                                  isSelected: _selectedFilterTab == 1,
+                                  onTap: () {
+                                    setState(() {
+                                      _selectedFilterTab = 1;
+                                      selectedOrder = null;
+                                    });
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          child:
+                              isLoading
+                                  ? buildShimmerSkeletonTable(context: context)
+                                  : displayedOrders.isEmpty
+                                  ? Center(
+                                    child: Text(
+                                      _selectedFilterTab == 0
+                                          ? "Không có đơn chờ duyệt"
+                                          : "Không có đơn xin duyệt vượt hạn mức",
+                                      style: GoogleFonts.inter(
+                                        fontSize: 15,
+                                        color: Colors.grey.shade600,
                                       ),
-                                      child: Theme(
-                                        data: Theme.of(
-                                          context,
-                                        ).copyWith(dividerColor: Colors.transparent),
-                                        child: Material(
-                                          color: Colors.transparent,
-                                          child: ExpansionTile(
-                                            tilePadding: const EdgeInsets.symmetric(
-                                              horizontal: 16,
-                                              vertical: 6,
-                                            ),
-                                            collapsedBackgroundColor: Colors.transparent,
-                                            backgroundColor: Colors.transparent,
-                                            childrenPadding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 6,
-                                            ),
+                                    ),
+                                  )
+                                  : ListView(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 8,
+                                      horizontal: 12,
+                                    ),
+                                    children:
+                                        groupedOrders.entries.map((entry) {
+                                          final prefix = entry.key;
+                                          final ordersInGroup = entry.value;
 
-                                            // Header
-                                            title: Builder(
-                                              builder: (context) {
-                                                final customerNames = ordersInGroup
-                                                    .map(
-                                                      (c) => c.customer?.customerName ?? "Không rõ",
-                                                    )
-                                                    .toSet()
-                                                    .join(", ");
-
-                                                return Row(
-                                                  children: [
-                                                    const Icon(
-                                                      Icons.receipt_outlined,
-                                                      color: Colors.blueGrey,
-                                                      size: 20,
-                                                    ),
-                                                    const SizedBox(width: 6),
-                                                    Expanded(
-                                                      child: Text(
-                                                        "Đơn $prefix • $customerNames • ${ordersInGroup.length} đơn",
-                                                        style: GoogleFonts.inter(
-                                                          fontWeight: FontWeight.w600,
-                                                          fontSize: 16,
-                                                          color: Colors.blueGrey.shade800,
-                                                        ),
-                                                        overflow: TextOverflow.ellipsis,
-                                                        maxLines: 1,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                );
-                                              },
+                                          return Container(
+                                            margin: const EdgeInsets.symmetric(vertical: 5),
+                                            decoration: BoxDecoration(
+                                              color: Colors.white.withValues(
+                                                alpha: 0.9,
+                                              ), // nền mờ mờ
+                                              borderRadius: BorderRadius.circular(14),
+                                              border: Border.all(
+                                                color: Colors.grey.shade300,
+                                                width: 1,
+                                              ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black.withValues(alpha: 0.05),
+                                                  blurRadius: 6,
+                                                  offset: const Offset(0, 3),
+                                                ),
+                                              ],
                                             ),
-                                            trailing: const Icon(
-                                              Icons.keyboard_arrow_down,
-                                              color: Colors.grey,
-                                            ),
+                                            child: Theme(
+                                              data: Theme.of(
+                                                context,
+                                              ).copyWith(dividerColor: Colors.transparent),
+                                              child: Material(
+                                                color: Colors.transparent,
+                                                child: ExpansionTile(
+                                                  tilePadding: const EdgeInsets.symmetric(
+                                                    horizontal: 16,
+                                                    vertical: 6,
+                                                  ),
+                                                  collapsedBackgroundColor: Colors.transparent,
+                                                  backgroundColor: Colors.transparent,
+                                                  childrenPadding: const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 6,
+                                                  ),
 
-                                            // Children (list các order)
-                                            children:
-                                                ordersInGroup.map((ordersPending) {
-                                                  final isSelected = selectedOrder == ordersPending;
+                                                  // Header
+                                                  title: Builder(
+                                                    builder: (context) {
+                                                      final customerNames = ordersInGroup
+                                                          .map(
+                                                            (c) =>
+                                                                c.customer?.customerName ??
+                                                                "Không rõ",
+                                                          )
+                                                          .toSet()
+                                                          .join(", ");
 
-                                                  return AnimatedContainer(
-                                                    duration: const Duration(milliseconds: 300),
-                                                    margin: const EdgeInsets.symmetric(
-                                                      horizontal: 16,
-                                                      vertical: 6,
-                                                    ),
-                                                    decoration: BoxDecoration(
-                                                      color:
-                                                          isSelected
-                                                              ? Colors.blue.shade50
-                                                              : Colors.white,
-                                                      borderRadius: BorderRadius.circular(12),
-                                                      border: Border.all(
-                                                        color:
-                                                            isSelected
-                                                                ? Colors.blue.shade400
-                                                                : Colors.grey.shade300,
-                                                        width: isSelected ? 1.5 : 1,
-                                                      ),
-                                                      boxShadow: [
-                                                        BoxShadow(
-                                                          color: Colors.black.withValues(
-                                                            alpha: 0.08,
+                                                      return Row(
+                                                        children: [
+                                                          const Icon(
+                                                            Icons.receipt_outlined,
+                                                            color: Colors.blueGrey,
+                                                            size: 20,
                                                           ),
-                                                          blurRadius: 10,
-                                                          spreadRadius: 1,
-                                                          offset: const Offset(0, 4),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                    child: Material(
-                                                      color: Colors.transparent,
-                                                      child: ListTile(
-                                                        contentPadding: const EdgeInsets.symmetric(
-                                                          horizontal: 16,
-                                                          vertical: 10,
-                                                        ),
-                                                        title: Row(
-                                                          mainAxisSize: MainAxisSize.min,
-                                                          children: [
-                                                            Flexible(
-                                                              child: Text(
-                                                                "Mã đơn: ${ordersPending.orderId}",
-                                                                style: GoogleFonts.inter(
-                                                                  fontWeight: FontWeight.w600,
-                                                                  fontSize: 14,
+                                                          const SizedBox(width: 6),
+                                                          Expanded(
+                                                            child: Text(
+                                                              "Đơn $prefix • $customerNames • ${ordersInGroup.length} đơn",
+                                                              style: GoogleFonts.inter(
+                                                                fontWeight: FontWeight.w600,
+                                                                fontSize: 16,
+                                                                color: Colors.blueGrey.shade800,
+                                                              ),
+                                                              overflow: TextOverflow.ellipsis,
+                                                              maxLines: 1,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      );
+                                                    },
+                                                  ),
+                                                  trailing: const Icon(
+                                                    Icons.keyboard_arrow_down,
+                                                    color: Colors.grey,
+                                                  ),
+
+                                                  // Children (list các order)
+                                                  children:
+                                                      ordersInGroup.map((ordersPending) {
+                                                        final isSelected =
+                                                            selectedOrder == ordersPending;
+
+                                                        return AnimatedContainer(
+                                                          duration: const Duration(
+                                                            milliseconds: 300,
+                                                          ),
+                                                          margin: const EdgeInsets.symmetric(
+                                                            horizontal: 16,
+                                                            vertical: 6,
+                                                          ),
+                                                          decoration: BoxDecoration(
+                                                            color:
+                                                                isSelected
+                                                                    ? Colors.blue.shade50
+                                                                    : Colors.white,
+                                                            borderRadius: BorderRadius.circular(12),
+                                                            border: Border.all(
+                                                              color:
+                                                                  isSelected
+                                                                      ? Colors.blue.shade400
+                                                                      : Colors.grey.shade300,
+                                                              width: isSelected ? 1.5 : 1,
+                                                            ),
+                                                            boxShadow: [
+                                                              BoxShadow(
+                                                                color: Colors.black.withValues(
+                                                                  alpha: 0.08,
+                                                                ),
+                                                                blurRadius: 10,
+                                                                spreadRadius: 1,
+                                                                offset: const Offset(0, 4),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                          child: Material(
+                                                            color: Colors.transparent,
+                                                            child: ListTile(
+                                                              contentPadding:
+                                                                  const EdgeInsets.symmetric(
+                                                                    horizontal: 16,
+                                                                    vertical: 10,
+                                                                  ),
+                                                              title: Row(
+                                                                mainAxisSize: MainAxisSize.min,
+                                                                children: [
+                                                                  Flexible(
+                                                                    child: Text(
+                                                                      "Mã đơn: ${ordersPending.orderId}",
+                                                                      style: GoogleFonts.inter(
+                                                                        fontWeight: FontWeight.w600,
+                                                                        fontSize: 14,
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                                  const SizedBox(width: 4),
+
+                                                                  Icon(
+                                                                    ordersPending.isBox
+                                                                        ? Symbols.package_2
+                                                                        : Symbols.article,
+                                                                    size: 18,
+                                                                    color: Colors.orange,
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                              subtitle: Padding(
+                                                                padding: const EdgeInsets.only(
+                                                                  top: 4.0,
+                                                                ),
+                                                                child: Text(
+                                                                  "Sản phẩm: ${ordersPending.product.productName}",
+                                                                  style: GoogleFonts.inter(
+                                                                    color: Colors.grey.shade700,
+                                                                    fontSize: 13,
+                                                                  ),
                                                                 ),
                                                               ),
-                                                            ),
-                                                            const SizedBox(width: 4),
-
-                                                            Icon(
-                                                              ordersPending.isBox
-                                                                  ? Symbols.package_2
-                                                                  : Symbols.article,
-                                                              size: 18,
-                                                              color: Colors.orange,
-                                                            ),
-                                                          ],
-                                                        ),
-                                                        subtitle: Padding(
-                                                          padding: const EdgeInsets.only(top: 4.0),
-                                                          child: Text(
-                                                            "Sản phẩm: ${ordersPending.product.productName}",
-                                                            style: GoogleFonts.inter(
-                                                              color: Colors.grey.shade700,
-                                                              fontSize: 13,
+                                                              trailing: Column(
+                                                                mainAxisAlignment:
+                                                                    MainAxisAlignment.center,
+                                                                crossAxisAlignment:
+                                                                    CrossAxisAlignment.end,
+                                                                children: [
+                                                                  Text(
+                                                                    "Tổng: ${OrderModel.formatCurrency(ordersPending.totalPrice)} đ",
+                                                                    style: GoogleFonts.inter(
+                                                                      color: Colors.blue.shade600,
+                                                                      fontSize: 13,
+                                                                      fontWeight: FontWeight.bold,
+                                                                    ),
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                              selected: isSelected,
+                                                              onTap:
+                                                                  () => setState(
+                                                                    () =>
+                                                                        selectedOrder =
+                                                                            ordersPending,
+                                                                  ),
                                                             ),
                                                           ),
-                                                        ),
-                                                        trailing: Column(
-                                                          mainAxisAlignment:
-                                                              MainAxisAlignment.center,
-                                                          crossAxisAlignment:
-                                                              CrossAxisAlignment.end,
-                                                          children: [
-                                                            Text(
-                                                              "Tổng: ${OrderModel.formatCurrency(ordersPending.totalPrice)} đ",
-                                                              style: GoogleFonts.inter(
-                                                                color: Colors.blue.shade600,
-                                                                fontSize: 13,
-                                                                fontWeight: FontWeight.bold,
-                                                              ),
-                                                            ),
-                                                          ],
-                                                        ),
-                                                        selected: isSelected,
-                                                        onTap:
-                                                            () => setState(
-                                                              () => selectedOrder = ordersPending,
-                                                            ),
-                                                      ),
-                                                    ),
-                                                  );
-                                                }).toList(),
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  }).toList(),
-                            ),
+                                                        );
+                                                      }).toList(),
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        }).toList(),
+                                  ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const VerticalDivider(width: 1),
@@ -492,7 +738,7 @@ class _ManageOrderState extends State<AdminOrder> {
                                     spacing: 10,
                                     runSpacing: 10,
                                     children: [
-                                      // Duyệt Đơn thường
+                                      // Duyệt Đơn
                                       AnimatedButton(
                                         onPressed: () => _processApproveOrder(),
                                         label: "Duyệt Đơn",
@@ -507,6 +753,22 @@ class _ManageOrderState extends State<AdminOrder> {
                                         icon: Icons.warning_amber_rounded,
                                         backgroundColor: Colors.orange.shade700,
                                       ),
+
+                                      // Đẩy đơn xin Admin duyệt
+                                      if (!selectedOrder!.isEscalated)
+                                        AnimatedButton(
+                                          onPressed: () async => await _confirmAndEscalateOrder(),
+                                          label: "Xin Duyệt",
+                                          icon: Icons.forward_to_inbox,
+                                          backgroundColor: Colors.blue.shade700,
+                                        )
+                                      else
+                                        AnimatedButton(
+                                          onPressed: null,
+                                          label: "Đã gửi Admin",
+                                          icon: Icons.hourglass_top,
+                                          backgroundColor: Colors.grey.shade500,
+                                        ),
 
                                       // Duyệt OTP
                                       AnimatedButton(
@@ -545,6 +807,73 @@ class _ManageOrderState extends State<AdminOrder> {
         },
         backgroundColor: themeController.buttonColor.value,
         child: const Icon(Icons.refresh, color: Colors.white),
+      ),
+    );
+  }
+
+  Widget _buildFilterTabButton({
+    required String label,
+    required int count,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    final activeColor = themeController.currentColor.value;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(
+          color: isSelected ? activeColor : Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: isSelected ? activeColor : Colors.grey.shade300, width: 1.2),
+          boxShadow:
+              isSelected
+                  ? [
+                    BoxShadow(
+                      color: activeColor.withValues(alpha: 0.2),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                  : null,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: isSelected ? Colors.white : Colors.blueGrey.shade800,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: isSelected ? Colors.white.withValues(alpha: 0.25) : Colors.grey.shade200,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                "$count",
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: isSelected ? Colors.white : (Colors.blueGrey.shade700),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -694,6 +1023,9 @@ class _ManageOrderState extends State<AdminOrder> {
           children: [
             DebtWarningBanner(
               payment: selectedOrder!.customer?.payment,
+              orderPrice: selectedOrder!.totalPriceVAT,
+              approvedDeposit: selectedOrder!.approvedDeposit,
+              hasOverdueDebt: selectedOrder!.hasOverdueDebt,
               isForAdmin: true,
               alwaysShow: true,
             ),
