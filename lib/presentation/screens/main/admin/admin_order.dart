@@ -1,6 +1,5 @@
 import "package:dongtam/data/controller/badges_controller.dart";
 import "package:dongtam/data/controller/theme_controller.dart";
-import "package:dongtam/presentation/components/dialog/debt/dialog_debt_deduction.dart";
 import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
 import "package:dongtam/service/admin/admin_service.dart";
 import "package:dongtam/presentation/components/shared/animation/animated_button.dart";
@@ -84,150 +83,32 @@ class _ManageOrderState extends State<AdminOrder> {
       });
     } on ApiException catch (e) {
       if (!mounted) return;
-      final errorMsg = e.message ?? "Có lỗi xảy ra, vui lòng thử lại";
+      final errorText = switch (e.errorCode) {
+        "EXCEED_MANAGER_APPROVAL_LIMIT" ||
+        "ORDER_DEPOSIT_REQUIRED" ||
+        "REQUIRE_OTP_CONFIRMATION" ||
+        "CUSTOMER_PAYMENT_OVERDUE" ||
+        "DEBT_LIMIT_EXCEEDED" ||
+        "MISSING_PAYMENT_TERM" ||
+        "ORDER_NOT_PENDING" ||
+        "ORDER_NOT_FOUND" ||
+        "INVALID_OTP" ||
+        "FORBIDDEN_ACTION" ||
+        "ROLE_NOT_ALLOWED" => e.message ?? "Có lỗi xảy ra, vui lòng thử lại",
+        _ => e.message ?? "Có lỗi xảy ra, vui lòng thử lại",
+      };
 
-      switch (e.errorCode) {
-        case "EXCEED_MANAGER_APPROVAL_LIMIT":
-          _showBlockedActionDialog(
-            title: "Vượt thẩm quyền Quản lý kinh doanh",
-            message: errorMsg,
-            icon: Icons.admin_panel_settings,
-            color: Colors.orange.shade800,
-            showEscalateAction: !selectedOrder!.isEscalated,
-            showOtpAction: true,
-          );
-          break;
-        case "ORDER_DEPOSIT_REQUIRED":
-          _showBlockedActionDialog(
-            title: "Thiếu tiền cọc đơn hàng",
-            message: errorMsg,
-            icon: Icons.payments_outlined,
-            color: Colors.amber.shade800,
-            showCreateDepositAction: true,
-            showOtpAction: true,
-          );
-          break;
-        case "REQUIRE_OTP_CONFIRMATION":
-          _showBlockedActionDialog(
-            title: "Yêu cầu xác nhận OTP",
-            message: errorMsg,
-            icon: Icons.security,
-            color: Colors.indigo.shade600,
-            showOtpAction: true,
-          );
-          break;
-        case "CUSTOMER_PAYMENT_OVERDUE":
-        case "DEBT_LIMIT_EXCEEDED":
-        case "MISSING_PAYMENT_TERM":
-          _showBlockedActionDialog(
-            title: "Chốt chặn công nợ",
-            message: errorMsg,
-            icon: Icons.warning_amber_rounded,
-            color: Colors.red.shade700,
-            showOtpAction: true,
-          );
-          break;
-        case "ORDER_NOT_PENDING":
-        case "ORDER_NOT_FOUND":
-          showSnackBarWarning(context, errorMsg);
-          await _loadOrders();
-          if (mounted) setState(() => selectedOrder = null);
-          break;
-        case "INVALID_OTP":
-        case "FORBIDDEN_ACTION":
-        case "ROLE_NOT_ALLOWED":
-          showSnackBarError(context, errorMsg);
-          break;
-        default:
-          showSnackBarError(context, errorMsg);
+      if (e.errorCode == "ORDER_NOT_PENDING" || e.errorCode == "ORDER_NOT_FOUND") {
+        showSnackBarWarning(context, errorText);
+        await _loadOrders();
+        if (mounted) setState(() => selectedOrder = null);
+      } else {
+        showSnackBarError(context, errorText);
       }
     } catch (e) {
       if (!mounted) return;
       showSnackBarError(context, "Không thể lưu dữ liệu");
     }
-  }
-
-  void _showBlockedActionDialog({
-    required String title,
-    required String message,
-    required IconData icon,
-    required Color color,
-    bool showEscalateAction = false,
-    bool showCreateDepositAction = false,
-    bool showOtpAction = false,
-  }) {
-    showDialog(
-      context: context,
-      builder: (dialogCtx) {
-        return AlertDialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          title: Row(
-            children: [
-              Icon(icon, color: color, size: 26),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: color),
-                ),
-              ),
-            ],
-          ),
-          content: SizedBox(
-            width: 420,
-            child: Text(message, style: const TextStyle(fontSize: 15, height: 1.4)),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogCtx),
-              child: const Text("Đóng", style: TextStyle(fontSize: 15, color: Colors.black54)),
-            ),
-            if (showCreateDepositAction && selectedOrder != null)
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.teal.shade600),
-                icon: const Icon(Icons.payments, color: Colors.white, size: 18),
-                label: const Text("Tạo phiếu cọc", style: TextStyle(color: Colors.white)),
-                onPressed: () {
-                  Navigator.pop(dialogCtx);
-                  final order = selectedOrder!;
-                  showDialog(
-                    context: context,
-                    barrierDismissible: false,
-                    builder:
-                        (_) => DialogDebtDeduction(
-                          initialRequestType: "ORDER_DEPOSIT",
-                          initialCustomer: order.customer,
-                          initialOrder: order,
-                          onSuccess: _loadOrders,
-                        ),
-                  );
-                },
-              ),
-            if (showEscalateAction)
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.orange.shade700),
-                icon: const Icon(Icons.forward_to_inbox, color: Colors.white, size: 18),
-                label: const Text("Xin Admin duyệt", style: TextStyle(color: Colors.white)),
-                onPressed: () async {
-                  Navigator.pop(dialogCtx);
-                  await _confirmAndEscalateOrder();
-                },
-              ),
-            if (showOtpAction)
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.indigo.shade600),
-                icon: const Icon(Icons.security, color: Colors.white, size: 18),
-                label: const Text("Duyệt qua OTP", style: TextStyle(color: Colors.white)),
-                onPressed: () {
-                  Navigator.pop(dialogCtx);
-                  _showOtpApprovalDialog();
-                },
-              ),
-          ],
-        );
-      },
-    );
   }
 
   Future<void> _confirmAndEscalateOrder() async {
@@ -274,8 +155,7 @@ class _ManageOrderState extends State<AdminOrder> {
     final confirm = await showConfirmDialog(
       context: context,
       title: "Xác nhận duyệt vượt hạn mức",
-      content:
-          "Bạn có chắc muốn phê duyệt đơn hàng ${selectedOrder?.orderId} (vượt hạn mức / ngoại lệ)?",
+      content: "Bạn có chắc muốn duyệt vượt hạn mức cho đơn hàng ${selectedOrder?.orderId}?",
       confirmText: "Xác Nhận",
       confirmColor: Colors.orange.shade700,
     );
@@ -450,10 +330,9 @@ class _ManageOrderState extends State<AdminOrder> {
                                   count: normalOrders.length,
                                   isSelected: _selectedFilterTab == 0,
                                   onTap: () {
-                                    setState(() {
-                                      _selectedFilterTab = 0;
-                                      selectedOrder = null;
-                                    });
+                                    if (_selectedFilterTab != 0) {
+                                      setState(() => _selectedFilterTab = 0);
+                                    }
                                   },
                                 ),
                               ),
@@ -465,10 +344,9 @@ class _ManageOrderState extends State<AdminOrder> {
                                   count: escalatedOrders.length,
                                   isSelected: _selectedFilterTab == 1,
                                   onTap: () {
-                                    setState(() {
-                                      _selectedFilterTab = 1;
-                                      selectedOrder = null;
-                                    });
+                                    if (_selectedFilterTab != 1) {
+                                      setState(() => _selectedFilterTab = 1);
+                                    }
                                   },
                                 ),
                               ),
@@ -1021,6 +899,7 @@ class _ManageOrderState extends State<AdminOrder> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
+            // Debt warning banner
             DebtWarningBanner(
               payment: selectedOrder!.customer?.payment,
               orderPrice: selectedOrder!.totalPriceVAT,
@@ -1030,6 +909,7 @@ class _ManageOrderState extends State<AdminOrder> {
               alwaysShow: true,
             ),
 
+            // Order info header
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [

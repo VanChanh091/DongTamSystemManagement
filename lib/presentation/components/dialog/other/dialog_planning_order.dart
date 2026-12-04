@@ -108,10 +108,10 @@ class _PLanningDialogState extends State<PLanningDialog> {
   void initState() {
     super.initState();
 
-    _loadRawMachine();
     orderInitState();
 
     fillDataOrderToPlanning();
+    _loadRawMachine();
     calculateDefaultGhepKho();
 
     numberChildController.addListener(calculateDefaultGhepKho);
@@ -192,10 +192,18 @@ class _PLanningDialogState extends State<PLanningDialog> {
       context: context,
       currentMachine: machine,
       onUpdate: (map, list, selected) {
+        final isOneLayer = fluteController.text.trim().startsWith("1");
+        final rollMachine = list.firstWhere(
+          (m) => MachineHelper.isRollPaperMachine(m),
+          orElse: () => "",
+        );
+
         setState(() {
           rawMachineMap = map;
           machineList = list;
-          if (selected != null) {
+          if (isOneLayer && rollMachine.isNotEmpty) {
+            machine = rollMachine;
+          } else if (selected != null) {
             machine = selected;
           }
         });
@@ -294,7 +302,16 @@ class _PLanningDialogState extends State<PLanningDialog> {
     final isRollPaper = MachineHelper.isRollPaperMachine(machine);
 
     // check flute để sắp đúng máy
-    if (flute.startsWith("2")) {
+    if (flute.startsWith("1")) {
+      if (!isRollPaper) {
+        showSnackBarError(context, "Đơn 1 lớp chỉ được chạy ở Máy Quấn Cuồn!");
+        return;
+      }
+      if (lengthVal > 0) {
+        showSnackBarError(context, "Máy Quấn Cuồn không được có chiều dài!");
+        return;
+      }
+    } else if (flute.startsWith("2")) {
       if (isTwoLayer) {
         // Máy 2 lớp bắt buộc phải có cả Dài và Khổ (length > 0)
         if (lengthVal <= 0) {

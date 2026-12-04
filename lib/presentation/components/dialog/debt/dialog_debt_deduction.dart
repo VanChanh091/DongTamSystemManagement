@@ -5,17 +5,51 @@ import "package:dongtam/data/models/warehouse/debt_deduction_request_model.dart"
 import "package:dongtam/presentation/components/shared/other/auto_complete_field.dart";
 import "package:dongtam/presentation/components/shared/other/base_validate_input.dart";
 import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
+import "package:dongtam/presentation/components/shared/other/resizable_dialog.dart";
 import "package:dongtam/service/customer_service.dart";
 import "package:dongtam/service/debt_service.dart";
 import "package:dongtam/service/order_service.dart";
 import "package:dongtam/utils/handleError/api_exception.dart";
 import "package:dongtam/utils/handleError/show_snack_bar.dart";
 import "package:dongtam/utils/helper/helper_model.dart";
+import "package:dongtam/utils/helper/reponsive/reponsive_dialog.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
 import "package:dongtam/utils/validation/validation_helper.dart";
 import "package:flutter/material.dart";
 import "package:get/get.dart";
 import "package:material_symbols_icons/symbols.dart";
+
+enum DebtRequestType {
+  debtDeduction("DEBT_DEDUCTION", "Cấn trừ công nợ"),
+  orderDeposit("ORDER_DEPOSIT", "Cọc tiền đơn hàng");
+
+  final String apiValue;
+  final String label;
+  const DebtRequestType(this.apiValue, this.label);
+
+  static DebtRequestType fromApi(String? value) {
+    return DebtRequestType.values.firstWhere(
+      (e) => e.apiValue == value,
+      orElse: () => DebtRequestType.debtDeduction,
+    );
+  }
+}
+
+enum PaymentMethodType {
+  bankTransfer("bank_transfer", "Chuyển khoản"),
+  cash("cash", "Tiền mặt");
+
+  final String apiValue;
+  final String label;
+  const PaymentMethodType(this.apiValue, this.label);
+
+  static PaymentMethodType fromApi(String? value) {
+    return PaymentMethodType.values.firstWhere(
+      (e) => e.apiValue == value || e.label == value,
+      orElse: () => PaymentMethodType.bankTransfer,
+    );
+  }
+}
 
 class DialogDebtDeduction extends StatefulWidget {
   final DebtDeductionRequestModel? debtDeduction;
@@ -39,93 +73,83 @@ class DialogDebtDeduction extends StatefulWidget {
 
 class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
   final _formKey = GlobalKey<FormState>();
+
   final themeController = Get.find<ThemeController>();
   final _customerIdController = TextEditingController();
   final _customerNameController = TextEditingController();
+  final _orderIdController = TextEditingController();
   final _amountController = TextEditingController();
   final _noteController = TextEditingController();
 
-  String requestTypeLabel = "Cấn trừ công nợ";
-  final List<String> requestTypeLabels = ["Cấn trừ công nợ", "Cọc tiền đơn hàng"];
-  final Map<String, String> convertRequestType = {
-    "Cấn trừ công nợ": "DEBT_DEDUCTION",
-    "Cọc tiền đơn hàng": "ORDER_DEPOSIT",
-  };
-
-  String paymentMethod = "Chuyển khoản";
-  final List<String> paymentMethodList = ["Chuyển khoản", "Tiền mặt"];
-  final Map<String, String> convertPaymentMethod = {
-    "Chuyển khoản": "bank_transfer",
-    "Tiền mặt": "cash",
-  };
+  DebtRequestType _requestType = DebtRequestType.debtDeduction;
+  PaymentMethodType _paymentMethod = PaymentMethodType.bankTransfer;
 
   List<OrderModel> _customerPendingOrders = [];
+  String? _selectedCustomerId;
   String? _selectedOrderId;
   bool _isLoadingOrders = false;
   bool _isLoading = false;
 
   bool get isEdit => widget.debtDeduction != null;
-  bool get isDeposit => convertRequestType[requestTypeLabel] == "ORDER_DEPOSIT";
+  bool get isDeposit => _requestType == DebtRequestType.orderDeposit;
 
   OrderModel? get _selectedOrder {
-    if (_selectedOrderId == null) return null;
-    return _customerPendingOrders.where((o) => o.orderId == _selectedOrderId).firstOrNull;
+    final targetId =
+        (isEdit || widget.initialOrder != null) ? _orderIdController.text.trim() : _selectedOrderId;
+    if (targetId == null || targetId.isEmpty) {
+      return widget.initialOrder ?? widget.debtDeduction?.Order;
+    }
+    return _customerPendingOrders.where((o) => o.orderId == targetId).firstOrNull ??
+        widget.initialOrder ??
+        widget.debtDeduction?.Order;
   }
 
   @override
   void initState() {
     super.initState();
+    _initFormData();
+  }
+
+  void _initFormData() {
     if (widget.debtDeduction != null) {
       final item = widget.debtDeduction!;
-      requestTypeLabel =
-          item.requestType == "ORDER_DEPOSIT" ? "Cọc tiền đơn hàng" : "Cấn trừ công nợ";
+
+      _requestType = DebtRequestType.fromApi(item.requestType);
+      _paymentMethod = PaymentMethodType.fromApi(item.paymentMethod);
+
+      _selectedCustomerId = item.customerId;
       _customerIdController.text = item.customerId;
       _customerNameController.text = item.Customer?.customerName ?? "";
       _selectedOrderId = item.orderId;
+      _orderIdController.text = item.orderId ?? "";
       _noteController.text = item.note ?? "";
+
       if (_customerNameController.text.isEmpty && item.customerId.isNotEmpty) {
         _fetchCustomerName(item.customerId);
       }
       _amountController.text = OrderModel.formatCurrency(item.amountRequested);
 
-      final feEntry =
-          convertPaymentMethod.entries.where((e) => e.value == item.paymentMethod).firstOrNull;
-      if (feEntry != null) {
-        paymentMethod = feEntry.key;
-      } else if (convertPaymentMethod.containsKey(item.paymentMethod)) {
-        paymentMethod = item.paymentMethod;
-      }
       if (item.Order != null) {
         _customerPendingOrders = [item.Order!];
       }
     } else {
-      if (widget.initialRequestType == "ORDER_DEPOSIT") {
-        requestTypeLabel = "Cọc tiền đơn hàng";
+      if (widget.initialRequestType == DebtRequestType.orderDeposit.apiValue ||
+          widget.initialOrder != null) {
+        _requestType = DebtRequestType.orderDeposit;
       }
       if (widget.initialCustomer != null) {
+        _selectedCustomerId = widget.initialCustomer!.customerId;
         _customerIdController.text = widget.initialCustomer!.customerId;
         _customerNameController.text = widget.initialCustomer!.customerName;
       }
       if (widget.initialOrder != null) {
         _selectedOrderId = widget.initialOrder!.orderId;
+        _orderIdController.text = widget.initialOrder!.orderId;
         _customerPendingOrders = [widget.initialOrder!];
-        final suggested = ((widget.initialOrder!.totalPriceVAT ?? 0) * 0.3).round();
-        if (suggested > 0) {
-          _amountController.text = OrderModel.formatCurrency(suggested);
-        }
       } else if (widget.initialCustomer != null && isDeposit) {
         _loadPendingOrdersForCustomer(widget.initialCustomer!.customerId);
       }
     }
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
-    _customerIdController.dispose();
-    _customerNameController.dispose();
-    _amountController.dispose();
-    _noteController.dispose();
   }
 
   Future<void> _fetchCustomerName(String customerId) async {
@@ -144,16 +168,19 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
   }
 
   Future<void> _loadPendingOrdersForCustomer(String customerId) async {
-    if (customerId.trim().isEmpty) return;
+    final trimmedId = customerId.trim();
+    if (trimmedId.isEmpty) return;
     setState(() => _isLoadingOrders = true);
+
     try {
-      final allPending = await OrderService().getOrderPendingAndReject();
-      final filtered =
-          allPending.where((o) => o.customerId == customerId && o.status == "pending").toList();
+      final orders = await OrderService().getPendingOrdersByCustomer(customerId: trimmedId);
+
       if (mounted) {
+        if (_customerIdController.text.trim() != trimmedId) return;
+
         setState(() {
-          _customerPendingOrders = filtered;
-          if (_selectedOrderId != null && !filtered.any((o) => o.orderId == _selectedOrderId)) {
+          _customerPendingOrders = orders;
+          if (_selectedOrderId != null && !orders.any((o) => o.orderId == _selectedOrderId)) {
             _selectedOrderId = null;
           }
           _isLoadingOrders = false;
@@ -167,8 +194,15 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
   }
 
   Future<void> _submit() async {
-    if (_customerIdController.text.trim().isEmpty) {
-      showSnackBarError(context, "Vui lòng chọn hoặc nhập mã khách hàng");
+    if (_isLoading) return;
+
+    final isValidCustomer =
+        isEdit ||
+        widget.initialCustomer != null ||
+        (_selectedCustomerId != null && _selectedCustomerId == _customerIdController.text.trim());
+
+    if (!isValidCustomer) {
+      showSnackBarError(context, "Vui lòng chọn mã khách hàng hợp lệ từ danh sách");
       return;
     }
     if (!isEdit && isDeposit && (_selectedOrderId == null || _selectedOrderId!.isEmpty)) {
@@ -179,30 +213,30 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
 
     final customerId = _customerIdController.text.trim();
     final amount = toDouble(_amountController.text);
-    final reqType = convertRequestType[requestTypeLabel] ?? "DEBT_DEDUCTION";
-    final methodToSend = convertPaymentMethod[paymentMethod] ?? paymentMethod;
     final note = _noteController.text.trim();
 
     setState(() => _isLoading = true);
 
-    if (!mounted) return;
+    // Show loading
     showLoadingDialog(context, message: isEdit ? "Đang cập nhật..." : "Đang tạo yêu cầu...");
+    await Future.delayed(const Duration(seconds: 1));
 
     try {
       bool success = false;
+
       if (isEdit) {
         success = await DebtService().updateDebtDeduction(
           requestId: widget.debtDeduction!.requestId,
           amountRequested: amount,
-          paymentMethod: methodToSend,
+          paymentMethod: _paymentMethod.apiValue,
           note: note,
         );
       } else {
         success = await DebtService().createDebtDeduction(
           customerId: customerId,
           amountRequested: amount,
-          paymentMethod: methodToSend,
-          requestType: reqType,
+          paymentMethod: _paymentMethod.apiValue,
+          requestType: _requestType.apiValue,
           orderId: isDeposit ? _selectedOrderId : null,
           note: note.isNotEmpty ? note : null,
         );
@@ -210,6 +244,7 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
 
       if (mounted) {
         Navigator.pop(context); // đóng dialog loading
+
         if (success) {
           showSnackBarSuccess(
             context,
@@ -241,291 +276,340 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
   }
 
   @override
+  void dispose() {
+    _customerIdController.dispose();
+    _customerNameController.dispose();
+    _orderIdController.dispose();
+    _amountController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final selectedOrder = _selectedOrder;
-    final suggested30Percent =
-        selectedOrder != null ? ((selectedOrder.totalPriceVAT ?? 0) * 0.3).round() : 0;
+    final themeColor = themeController.currentColor.value;
 
-    return AlertDialog(
+    return ResizableDialog(
+      initialWidth: ResponsiveSize.getWidth(context, ResponsiveType.small),
+      minWidth: 560,
+      maxWidth: 820,
+      minHeight: 460,
       backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      title: Row(
-        children: [
-          Icon(
-            isEdit ? Symbols.edit_document : Symbols.add_circle,
-            color: themeController.currentColor.value,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            isEdit
-                ? (isDeposit ? "Sửa Phiếu Cọc Đơn Hàng" : "Sửa Yêu Cầu Cấn Trừ Nợ")
-                : (isDeposit ? "Tạo Phiếu Cọc Đơn Hàng" : "Tạo Yêu Cầu Cấn Trừ Nợ"),
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-          ),
-        ],
-      ),
-      content: SizedBox(
-        width: 440,
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Chọn loại yêu cầu (khóa khi sửa)
-                if (!isEdit) ...[
-                  const Text(
-                    "Loại Yêu Cầu",
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
-                  ),
-                  const SizedBox(height: 6),
-                  ValidationHelper.dropdownForTypes(
-                    type: requestTypeLabel,
-                    items: requestTypeLabels,
-                    onChanged: (value) {
-                      if (value == null) return;
-                      setState(() {
-                        requestTypeLabel = value;
-                      });
-                      if (value == "Cọc tiền đơn hàng" &&
-                          _customerIdController.text.trim().isNotEmpty) {
-                        _loadPendingOrdersForCustomer(_customerIdController.text.trim());
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                ],
-
-                // Mã khách hàng
-                if (isEdit || widget.initialCustomer != null)
-                  TextFormField(
-                    controller: _customerIdController,
-                    enabled: false,
-                    decoration: InputDecoration(
-                      labelText: "Mã Khách Hàng",
-                      labelStyle: const TextStyle(fontWeight: FontWeight.bold),
-                      prefixIcon: const Icon(Symbols.badge, color: Colors.grey),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      floatingLabelBehavior: FloatingLabelBehavior.always,
-                      filled: true,
-                      fillColor: const Color(0xFFF1F5F9),
-                    ),
-                  )
-                else
-                  AutoCompleteField<CustomerModel>(
-                    controller: _customerIdController,
-                    labelText: "Mã Khách Hàng",
-                    icon: Symbols.badge,
-                    iconColor: themeController.currentColor.value,
-                    suggestionsCallback: (pattern) async {
-                      final result = await CustomerService().getCustomers(
-                        field: "customerId",
-                        keyword: pattern,
-                      );
-                      if (result["customers"] != null &&
-                          result["customers"] is List<CustomerModel>) {
-                        return result["customers"] as List<CustomerModel>;
-                      }
-                      return [];
-                    },
-                    displayStringForItem: (customer) => customer.customerId,
-                    itemBuilder: (context, customer) {
-                      return Material(
-                        color: Colors.transparent,
-                        child: ListTile(
-                          title: Text(customer.customerId),
-                          subtitle: Text(customer.customerName),
-                        ),
-                      );
-                    },
-                    onSelected: (customer) {
-                      _customerIdController.text = customer.customerId;
-                      setState(() {
-                        _customerNameController.text = customer.customerName;
-                        _selectedOrderId = null;
-                      });
-                      if (isDeposit) {
-                        _loadPendingOrdersForCustomer(customer.customerId);
-                      }
-                    },
-                    onChanged: (value) {
-                      if (value.trim().isEmpty) {
-                        setState(() {
-                          _customerNameController.clear();
-                          _customerPendingOrders = [];
-                          _selectedOrderId = null;
-                        });
-                      }
-                    },
-                  ),
-                const SizedBox(height: 16),
-
-                // Tên khách hàng
-                TextFormField(
-                  controller: _customerNameController,
-                  readOnly: true,
-                  decoration: InputDecoration(
-                    labelText: "Tên Khách Hàng",
-                    labelStyle: const TextStyle(fontWeight: FontWeight.bold),
-                    prefixIcon: Icon(Symbols.person, color: themeController.currentColor.value),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    floatingLabelBehavior: FloatingLabelBehavior.always,
-                    filled: true,
-                    fillColor: const Color(0xFFF1F5F9),
-                  ),
-                ),
-
-                // Dropdown chọn đơn hàng (khi chọn Cọc tiền đơn hàng)
-                if (isDeposit) ...[
-                  const SizedBox(height: 16),
-                  if (isEdit || widget.initialOrder != null)
-                    TextFormField(
-                      initialValue: _selectedOrderId ?? "",
-                      enabled: false,
-                      decoration: InputDecoration(
-                        labelText: "Mã Đơn Hàng Cọc",
-                        labelStyle: const TextStyle(fontWeight: FontWeight.bold),
-                        prefixIcon: const Icon(Icons.receipt_long, color: Colors.grey),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        floatingLabelBehavior: FloatingLabelBehavior.always,
-                        filled: true,
-                        fillColor: const Color(0xFFF1F5F9),
-                      ),
-                    )
-                  else
-                    DropdownButtonFormField<String>(
-                      key: ValueKey(
-                        "${_customerIdController.text}_${_customerPendingOrders.length}_${_selectedOrderId ?? ""}",
-                      ),
-                      initialValue: _selectedOrderId,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText:
-                            _isLoadingOrders
-                                ? "Đang tải đơn chờ duyệt..."
-                                : "Chọn Đơn Hàng Chờ Duyệt",
-                        labelStyle: const TextStyle(fontWeight: FontWeight.bold),
-                        prefixIcon: Icon(
-                          Icons.receipt_long,
-                          color: themeController.currentColor.value,
-                        ),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      ),
-                      items:
-                          _customerPendingOrders.map((order) {
-                            final priceStr = OrderModel.formatCurrency(order.totalPriceVAT ?? 0);
-                            return DropdownMenuItem<String>(
-                              value: order.orderId,
-                              child: Text(
-                                "${order.orderId} • VAT: $priceStr đ",
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            );
-                          }).toList(),
-                      onChanged: (val) {
-                        setState(() {
-                          _selectedOrderId = val;
-                        });
-                      },
-                      validator: (val) {
-                        if (isDeposit && (val == null || val.isEmpty)) {
-                          return "Vui lòng chọn đơn hàng cần cọc";
-                        }
-                        return null;
-                      },
-                    ),
-                ],
-                const SizedBox(height: 16),
-
-                // Số tiền yêu cầu
-                BaseValidateInput(
-                  label: isDeposit ? "Số Tiền Cọc (VNĐ)" : "Số Tiền Yêu Cầu (VNĐ)",
-                  controller: _amountController,
-                  icon: Icons.payments,
-                  iconColor: themeController.currentColor.value,
-                  isNumberOnly: true,
-                  validator: (val) {
-                    if (val == null || val.trim().isEmpty) {
-                      return "Vui lòng nhập số tiền";
-                    }
-                    final numVal = toDouble(val);
-                    if (numVal <= 0) {
-                      return "Số tiền yêu cầu phải lớn hơn 0";
-                    }
-                    return null;
-                  },
-                ),
-
-                if (isDeposit && selectedOrder != null) ...[
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          "Tham khảo 30% đơn (VAT): ${OrderModel.formatCurrency(suggested30Percent)} đ",
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: Colors.orange.shade800,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      if (suggested30Percent > 0)
-                        TextButton(
-                          onPressed: () {
-                            _amountController.text = OrderModel.formatCurrency(suggested30Percent);
-                          },
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            minimumSize: Size.zero,
-                          ),
-                          child: const Text("Điền 30%", style: TextStyle(fontSize: 12.5)),
-                        ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 16),
-
-                // Kiểu thanh toán
-                ValidationHelper.dropdownForTypes(
-                  type: paymentMethod,
-                  items: paymentMethodList,
-                  onChanged: (value) {
-                    setState(() {
-                      paymentMethod = value!;
-                    });
-                  },
-                ),
-                const SizedBox(height: 16),
-
-                // Ghi chú
-                TextFormField(
-                  controller: _noteController,
-                  maxLines: 2,
-                  decoration: InputDecoration(
-                    labelText: "Ghi chú (tùy chọn)",
-                    hintText: "Nội dung chuyển khoản / ghi chú kế toán...",
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  ),
-                ),
-              ],
+      title: Center(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(isEdit ? Symbols.edit_document : Symbols.add_circle, color: themeColor),
+            const SizedBox(width: 8),
+            Text(
+              isEdit
+                  ? (isDeposit ? "Sửa Phiếu Cọc Đơn Hàng" : "Sửa Yêu Cầu Cấn Trừ Nợ")
+                  : (isDeposit ? "Tạo Phiếu Cọc Đơn Hàng" : "Tạo Yêu Cầu Cấn Trừ Nợ"),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
             ),
+          ],
+        ),
+      ),
+      actions: _isLoading ? [] : buildDialogActions(context: context, onConfirm: _submit),
+
+      child: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: _buildFormFields(themeColor),
           ),
         ),
       ),
+    );
+  }
 
-      actions: buildDialogActions(
-        context: context,
-        confirmColor: themeController.currentColor.value,
-        onConfirm: _isLoading ? null : _submit,
+  Widget _buildFormFields(Color themeColor) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!isEdit) ...[
+          _buildLabeledDropdown(
+            label: "Loại Yêu Cầu",
+            value: _requestType.label,
+            items: DebtRequestType.values.map((e) => e.label).toList(),
+            onChanged: (value) {
+              if (value == null) return;
+              final selected = DebtRequestType.values.firstWhere((e) => e.label == value);
+              setState(() => _requestType = selected);
+              if (isDeposit && _customerIdController.text.trim().isNotEmpty) {
+                _loadPendingOrdersForCustomer(_customerIdController.text.trim());
+              }
+            },
+          ),
+          const SizedBox(height: 16),
+        ],
+
+        // customer
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: 2, child: _buildCustomerIdField(themeColor)),
+            const SizedBox(width: 10),
+
+            Expanded(
+              flex: 3,
+              child: ValidationHelper.customerInput(
+                label: "Tên khách hàng",
+                controller: _customerNameController,
+                icon: Symbols.person,
+                readOnly: true,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // order field
+        if (isDeposit) ...[
+          _buildOrderField(themeColor),
+          _buildDepositQuickFill(),
+          const SizedBox(height: 16),
+        ],
+
+        BaseValidateInput(
+          label: isDeposit ? "Số Tiền Cọc" : "Số Tiền Yêu Cầu",
+          controller: _amountController,
+          icon: Icons.payments,
+          iconColor: themeColor,
+          isNumberOnly: true,
+          validator: (val) {
+            if (val == null || val.trim().isEmpty) return "Vui lòng nhập số tiền";
+            if (toDouble(val) <= 0) return "Số tiền nhập vào phải lớn hơn 0";
+            return null;
+          },
+        ),
+        const SizedBox(height: 12),
+
+        // payment method
+        _buildLabeledDropdown(
+          label: "Phương Thức Thanh Toán",
+          value: _paymentMethod.label,
+          items: PaymentMethodType.values.map((e) => e.label).toList(),
+          onChanged: (value) {
+            if (value == null) return;
+            final selected = PaymentMethodType.values.firstWhere((e) => e.label == value);
+            setState(() => _paymentMethod = selected);
+          },
+        ),
+        const SizedBox(height: 18),
+
+        // note
+        TextFormField(
+          controller: _noteController,
+          maxLines: 3,
+          style: const TextStyle(fontSize: 15),
+          decoration: InputDecoration(
+            labelText: "Ghi chú (tùy chọn)",
+            labelStyle: const TextStyle(fontWeight: FontWeight.bold),
+            hintText: "Nội dung cấn trừ nợ / cọc tiền...",
+            floatingLabelBehavior: FloatingLabelBehavior.always,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        ),
+        const SizedBox(height: 10),
+      ],
+    );
+  }
+
+  void _fillSuggestedDeposit(int amount) {
+    final formatted = OrderModel.formatCurrency(amount);
+    _amountController.value = TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+
+  Widget _buildDepositQuickFill() {
+    final totalVat = _selectedOrder?.totalPriceVAT ?? 0;
+    final suggested30 = (totalVat * 0.3).round();
+
+    if (suggested30 <= 0) return const SizedBox.shrink();
+
+    final suggestedStr = OrderModel.formatCurrency(suggested30);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFEFF6FF),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFF93C5FD)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.info_outline_rounded, color: Color(0xFF1E40AF), size: 20),
+            const SizedBox(width: 10),
+
+            Expanded(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    "Gợi ý: 30% giá trị đơn - $suggestedStr đ",
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF1E3A8A),
+                    ),
+                  ),
+
+                  ElevatedButton.icon(
+                    onPressed: () => _fillSuggestedDeposit(suggested30),
+                    icon: const Icon(Icons.bolt_rounded, size: 16, color: Colors.white),
+                    label: const Text(
+                      "Điền 30%",
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF2563EB),
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildLabeledDropdown({
+    required String label,
+    required String value,
+    required List<String> items,
+    required ValueChanged<String?> onChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5)),
+        const SizedBox(height: 6),
+        ValidationHelper.dropdownForTypes(type: value, items: items, onChanged: onChanged),
+      ],
+    );
+  }
+
+  Widget _buildCustomerIdField(Color themeColor) {
+    if (isEdit || widget.initialCustomer != null) {
+      return ValidationHelper.customerInput(
+        label: "Mã khách hàng",
+        controller: _customerIdController,
+        icon: Symbols.badge,
+        readOnly: true,
+      );
+    }
+
+    return AutoCompleteField<CustomerModel>(
+      controller: _customerIdController,
+      labelText: "Mã Khách Hàng",
+      icon: Symbols.badge,
+      iconColor: themeColor,
+      suggestionsCallback: (pattern) async {
+        final result = await CustomerService().getCustomers(field: "customerId", keyword: pattern);
+        final customers = result["customers"];
+        return customers is List<CustomerModel> ? customers : [];
+      },
+      displayStringForItem: (customer) => customer.customerId,
+      itemBuilder:
+          (context, customer) => Material(
+            color: Colors.transparent,
+            child: ListTile(
+              title: Text(customer.customerId),
+              subtitle: Text(customer.customerName),
+            ),
+          ),
+      onSelected: (customer) {
+        _selectedCustomerId = customer.customerId;
+        _customerIdController.text = customer.customerId;
+        setState(() {
+          _customerNameController.text = customer.customerName;
+          _selectedOrderId = null;
+          _orderIdController.clear();
+        });
+        if (isDeposit) {
+          _loadPendingOrdersForCustomer(customer.customerId);
+        }
+      },
+      onChanged: (value) {
+        if (value.trim() != _selectedCustomerId) {
+          setState(() {
+            _selectedCustomerId = null;
+            _customerNameController.clear();
+            _customerPendingOrders = [];
+            _selectedOrderId = null;
+            _orderIdController.clear();
+          });
+        }
+      },
+    );
+  }
+
+  Widget _buildOrderField(Color themeColor) {
+    if (isEdit || widget.initialOrder != null) {
+      return BaseValidateInput(
+        label: "Mã Đơn Hàng Cọc",
+        controller: _orderIdController,
+        icon: Icons.receipt_long,
+        iconColor: Colors.grey,
+        readOnly: true,
+      );
+    }
+
+    return DropdownButtonFormField<String>(
+      key: ValueKey(
+        "${_customerIdController.text}_${_customerPendingOrders.length}_${_selectedOrderId ?? ""}",
+      ),
+      initialValue: _selectedOrderId,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: _isLoadingOrders ? "Đang tải đơn chờ duyệt..." : "Chọn Đơn Hàng Chờ Duyệt",
+        labelStyle: const TextStyle(fontWeight: FontWeight.bold),
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        prefixIcon: Icon(Icons.receipt_long, color: themeColor),
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      ),
+      items:
+          _customerPendingOrders.map((order) {
+            final priceStr = OrderModel.formatCurrency(order.totalPriceVAT ?? 0);
+
+            return DropdownMenuItem<String>(
+              value: order.orderId,
+              child: Text(
+                "${order.orderId} • Tổng Tiền (VAT): $priceStr đ",
+                overflow: TextOverflow.ellipsis,
+              ),
+            );
+          }).toList(),
+      onChanged: (val) => setState(() => _selectedOrderId = val),
+      validator: (val) {
+        if (isDeposit && (val == null || val.isEmpty)) {
+          return "Vui lòng chọn đơn hàng cần cọc";
+        }
+        return null;
+      },
     );
   }
 }

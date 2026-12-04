@@ -12,8 +12,9 @@ class DebtDeductionDataSource extends DataGridSource {
   final bool isReport;
   final int currentPage;
   final int pageSize;
+
   final formatter = DateFormat("dd/MM/yyyy HH:mm:ss");
-  final formatterNoHour = DateFormat("dd/MM/yyyy HH:mm:ss");
+  final formatterNoHour = DateFormat("dd/MM/yyyy");
 
   late List<DataGridRow> _rows;
 

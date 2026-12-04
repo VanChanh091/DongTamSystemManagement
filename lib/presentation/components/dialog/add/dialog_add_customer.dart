@@ -94,6 +94,9 @@ class _CustomerDialogState extends State<CustomerDialog> {
 
     if (widget.customer != null) {
       customerInitState();
+    } else {
+      _debtLimitController.text = "0";
+      _paymentTermDaysController.text = "0";
     }
 
     futureUserSales = CustomerService().getUserSales();
@@ -558,6 +561,7 @@ class _CustomerDialogState extends State<CustomerDialog> {
           label: "Hạn Mức Công Nợ",
           controller: _debtLimitController,
           icon: Icons.money,
+          isRequired: canEditDebtLimit,
           readOnly: !canEditDebtLimit,
         ),
 
@@ -588,7 +592,7 @@ class _CustomerDialogState extends State<CustomerDialog> {
             label: "Ngày Chốt Công Nợ",
             controller: _closingDaysController,
             icon: Icons.calendar_today,
-            isRequired: !isDaily,
+            isRequired: canEditDebtLimit && !isDaily,
             readOnly: !canEditDebtLimit || isDaily,
           );
         }(),
@@ -619,6 +623,7 @@ class _CustomerDialogState extends State<CustomerDialog> {
           label: "Số Ngày Công Nợ",
           controller: _paymentTermDaysController,
           icon: Icons.calendar_today,
+          isRequired: canEditDebtLimit,
           readOnly: !canEditDebtLimit,
         ),
       },
@@ -666,7 +671,7 @@ class _CustomerDialogState extends State<CustomerDialog> {
                         children: [
                           if (!canEditDebtLimit || isEdit)
                             Padding(
-                              padding: const EdgeInsets.only(bottom: 10),
+                              padding: EdgeInsets.only(bottom: (canEditDebtLimit || isEdit) ? 10 : 0),
                               child: Row(
                                 children: [
                                   if (!canEditDebtLimit) ...[
@@ -730,12 +735,13 @@ class _CustomerDialogState extends State<CustomerDialog> {
                                 ],
                               ),
                             ),
-                          ...formatKeyValueRows(
-                            rows: otherInfoRows,
-                            columnCount: 2,
-                            labelWidth: 150,
-                            centerAlign: true,
-                          ),
+                          if (canEditDebtLimit || isEdit)
+                            ...formatKeyValueRows(
+                              rows: otherInfoRows,
+                              columnCount: 2,
+                              labelWidth: 150,
+                              centerAlign: true,
+                            ),
                         ],
                       ),
                     ],

@@ -62,6 +62,14 @@ class OrderService {
     );
   }
 
+  Future<List<OrderModel>> getPendingOrdersByCustomer({required String customerId}) async {
+    return HelperService().fetchingData<OrderModel>(
+      endpoint: "order/pending-by-customer",
+      queryParameters: {'customerId': customerId},
+      fromJson: (json) => OrderModel.fromJson(json),
+    );
+  }
+
   //add order
   Future<Map<String, dynamic>> addOrders({
     required Map<String, dynamic> orderData,

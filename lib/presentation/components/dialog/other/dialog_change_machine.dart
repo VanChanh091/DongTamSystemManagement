@@ -2,6 +2,7 @@ import "package:dongtam/data/models/planning/planning_paper_model.dart";
 import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
 import "package:dongtam/presentation/components/shared/planning/handle_request_complete.dart";
 import "package:dongtam/service/planning_service.dart";
+import "package:dongtam/utils/helper/machine_helper.dart";
 import "package:dongtam/utils/helper/reponsive/reponsive_dialog.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
 import "package:dongtam/utils/handleError/show_snack_bar.dart";
@@ -56,6 +57,14 @@ class _ChangeMachineDialogState extends State<ChangeMachineDialog> {
 
   void submit() async {
     if (!formKey.currentState!.validate()) {
+      return;
+    }
+
+    final hasOneLayerOrder = widget.planning.any(
+      (p) => (p.order?.flute ?? "").trim().startsWith("1"),
+    );
+    if (hasOneLayerOrder && !MachineHelper.isRollPaperMachine(machine)) {
+      showSnackBarError(context, "Đơn 1 lớp chỉ được chạy ở Máy Quấn Cuồn!");
       return;
     }
 

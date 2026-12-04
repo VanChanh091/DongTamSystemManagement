@@ -89,9 +89,11 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
   @override
   void initState() {
     super.initState();
+
     _debtLimitController.addListener(_onPreviewChanged);
     _closingDaysController.addListener(_onPreviewChanged);
     _paymentTermDaysController.addListener(_onPreviewChanged);
+
     _initFormData();
   }
 

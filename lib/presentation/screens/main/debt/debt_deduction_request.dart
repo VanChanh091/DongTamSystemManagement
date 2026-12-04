@@ -10,8 +10,10 @@ import "package:dongtam/presentation/components/shared/other/dialog_shared.dart"
 import "package:dongtam/presentation/components/shared/other/grid_resize_helper.dart";
 import "package:dongtam/presentation/components/shared/other/pagination_controls.dart";
 import "package:dongtam/presentation/components/shared/other/slider_zoom.dart";
+import "package:dongtam/presentation/components/shared/planning/widgets_planning.dart";
 import "package:dongtam/presentation/components/sources/debt/debt_deduction_data_source.dart";
 import "package:dongtam/service/debt_service.dart";
+import "package:dongtam/utils/extension/extension_helper.dart";
 import "package:dongtam/utils/handleError/api_exception.dart";
 import "package:dongtam/utils/handleError/show_snack_bar.dart";
 import "package:dongtam/utils/helper/skeleton/skeleton_loading.dart";
@@ -39,21 +41,22 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
   final headerScrollController = ScrollController();
   final userController = Get.find<UserController>();
   final themeController = Get.find<ThemeController>();
+  final badgesController = Get.find<BadgesController>();
+
   final searchController = TextEditingController();
   final reasonController = TextEditingController();
 
   //field search & filter
   String searchType = "Tất cả";
-  String _selectedTypeFilter = "Tất cả";
+
+  String _selectedTypeFilter = "Cấn trừ nợ";
   final Map<String, String?> _requestTypeFilterMap = {
-    "Tất cả": null,
     "Cấn trừ nợ": "DEBT_DEDUCTION",
     "Cọc đơn hàng": "ORDER_DEPOSIT",
   };
 
-  String _selectedStatusFilter = "Mặc định";
+  String _selectedStatusFilter = "Chờ duyệt";
   final Map<String, List<String>?> _statusFilterMap = {
-    "Mặc định": null,
     "Chờ duyệt": ["pending"],
     "Đã duyệt": ["approved"],
     "Bị từ chối": ["rejected"],
@@ -230,65 +233,43 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
+                      // dropdown filters
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.grey.shade300),
-                            ),
-                            child: DropdownButtonHideUnderline(
-                              child: DropdownButton<String>(
-                                value: _selectedTypeFilter,
-                                items:
-                                    _requestTypeFilterMap.keys
-                                        .map((k) => DropdownMenuItem(value: k, child: Text(k)))
-                                        .toList(),
-                                onChanged: (val) {
-                                  if (val == null) return;
-                                  setState(() {
-                                    _selectedTypeFilter = val;
-                                    currentPage = 1;
-                                    _fetchData();
-                                  });
-                                },
-                              ),
-                            ),
+                          buildDropdownItems(
+                            width: 160,
+                            value: _selectedTypeFilter,
+                            items: _requestTypeFilterMap.keys.toList(),
+                            onChanged: (val) {
+                              if (val == null) return;
+                              setState(() {
+                                _selectedTypeFilter = val;
+                                currentPage = 1;
+                                _fetchData();
+                              });
+                            },
                           ),
                           const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.grey.shade300),
-                            ),
-                            child: DropdownButtonHideUnderline(
-                              child: DropdownButton<String>(
-                                value: _selectedStatusFilter,
-                                items:
-                                    _statusFilterMap.keys
-                                        .map((k) => DropdownMenuItem(value: k, child: Text(k)))
-                                        .toList(),
-                                onChanged: (val) {
-                                  if (val == null) return;
-                                  setState(() {
-                                    _selectedStatusFilter = val;
-                                    currentPage = 1;
-                                    _fetchData();
-                                  });
-                                },
-                              ),
-                            ),
+
+                          buildDropdownItems(
+                            width: 160,
+                            value: _selectedStatusFilter,
+                            items: _statusFilterMap.keys.toList(),
+                            onChanged: (val) {
+                              if (val == null) return;
+                              setState(() {
+                                _selectedStatusFilter = val;
+                                currentPage = 1;
+                                _fetchData();
+                              });
+                            },
                           ),
                         ],
                       ),
                       const SizedBox(width: 20),
 
-                      // Cụm nút hành động phân quyền: Sale / Manager / Admin trên cùng 1 hàng
+                      // action buttons
                       ValueListenableBuilder(
                         valueListenable: _selectedRequestIdNotifier,
                         builder: (context, selectedRequestId, _) {
@@ -333,9 +314,12 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
                               ],
 
                               // Hủy phiếu cọc
-                              if (canCancelDeposit) ...[
+                              if (isSale || isAccountant || isAdmin) ...[
                                 AnimatedButton(
-                                  onPressed: () => _showCancelDepositDialog(selectedDebtDeduction!),
+                                  onPressed:
+                                      canCancelDeposit
+                                          ? () => _showCancelDepositDialog(selectedDebtDeduction!)
+                                          : null,
                                   label: "Hủy Cọc",
                                   icon: Icons.cancel_outlined,
                                   backgroundColor: Colors.orange.shade800,
@@ -511,7 +495,6 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
                                           .value
                                       as int?;
 
-                              _selectedRequestIdNotifier.value = requestId;
                               try {
                                 selectedDebtDeduction = _cachedDebtDeduction?.firstWhere(
                                   (item) => item.requestId == requestId,
@@ -519,9 +502,10 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
                               } catch (_) {
                                 selectedDebtDeduction = null;
                               }
+                              _selectedRequestIdNotifier.value = requestId;
                             } else {
-                              _selectedRequestIdNotifier.value = null;
                               selectedDebtDeduction = null;
+                              _selectedRequestIdNotifier.value = null;
                             }
                           },
                         ),
@@ -561,6 +545,27 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
 
   // ==================== ACTIONS ====================
 
+  String _mapDebtDeductionApiError(ApiException e) {
+    return switch (e.errorCode) {
+      "REQUEST_NOT_FOUND" => "Không tìm thấy yêu cầu",
+      "REQUEST_ALREADY_PROCESSED" => "Yêu cầu này đã được xử lý trước đó",
+      "REQUEST_NOT_PENDING" => "Chỉ có thể thao tác với phiếu đang chờ duyệt",
+      "REQUEST_NOT_INVALID" => "Yêu cầu không hợp lệ hoặc đã được xử lý",
+      "INVALID_REQUEST_TYPE" => "Loại yêu cầu không hợp lệ",
+      "INVALID_REQUEST_STATUS" => "Phiếu cọc đã bị từ chối hoặc đã hủy trước đó",
+      "INVALID_STATUS" => "Trạng thái cập nhật không hợp lệ",
+      "REJECT_REASON_REQUIRED" => "Vui lòng nhập lý do từ chối",
+      "MISSING_ORDER_ID" => "Phiếu cọc thiếu mã đơn hàng",
+      "ORDER_REJECTED_OR_INVALID" => "Đơn hàng không tồn tại hoặc đã bị từ chối/hủy",
+      "NO_OUTBOUND_TO_PAY" => "Khách hàng không còn phiếu xuất kho nào cần thanh toán",
+      "DEPOSIT_ALREADY_ALLOCATED" =>
+        "Khoản cọc này đã được cấn trừ vào phiếu xuất kho, không thể hủy",
+      "INVALID_OTP" => "Mã OTP không hợp lệ hoặc đã hết hạn",
+      "FORBIDDEN_ACTION" => e.message ?? "Bạn không có quyền thực hiện thao tác này",
+      _ => e.message ?? "Có lỗi xảy ra, vui lòng thử lại",
+    };
+  }
+
   Future<void> _processApprove() async {
     if (selectedDebtDeduction == null) return;
 
@@ -590,26 +595,16 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
           selectedDebtDeduction = null;
           loadDebtDeduction();
 
-          if (Get.isRegistered<BadgesController>() && userController.role.value == "manager") {
-            Get.find<BadgesController>().fetchDebtDeduction();
+          if (userController.role.value == "manager") {
+            badgesController.fetchDebtDeduction();
           }
         } else {
           showSnackBarError(context, "Phê duyệt không thành công");
         }
       }
     } on ApiException catch (e) {
-      final errorText = switch (e.errorCode) {
-        "REQUEST_ALREADY_PROCESSED" ||
-        "REQUEST_NOT_INVALID" ||
-        "NO_OUTBOUND_TO_PAY" ||
-        "ORDER_REJECTED_OR_INVALID" ||
-        "MISSING_ORDER_ID" ||
-        "FORBIDDEN_ACTION" => e.message ?? "Có lỗi xảy ra, vui lòng thử lại",
-        _ => e.message ?? "Có lỗi xảy ra, vui lòng thử lại",
-      };
-
       if (mounted) {
-        showSnackBarError(context, errorText);
+        showSnackBarError(context, _mapDebtDeductionApiError(e));
       }
     } catch (e) {
       if (!mounted) return;
@@ -712,6 +707,9 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
                         showSnackBarError(context, "Từ chối phê duyệt thất bại");
                       }
                     }
+                  } on ApiException catch (e) {
+                    if (!mounted) return;
+                    showSnackBarError(context, _mapDebtDeductionApiError(e));
                   } catch (e) {
                     if (!mounted) return;
                     showSnackBarError(context, "Lỗi từ chối: $e");
@@ -739,84 +737,53 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
   }
 
   Future<void> _showCancelDepositDialog(DebtDeductionRequestModel request) async {
-    final reasonCtrl = TextEditingController();
-    final confirm = await showDialog<bool>(
+    reasonController.clear();
+
+    await showInputQtyDialog(
       context: context,
-      builder: (dialogCtx) {
-        return AlertDialog(
-          backgroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          title: Text(
-            "Hủy phiếu cọc #${request.requestId}",
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-          ),
-          content: SizedBox(
-            width: 380,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "Đơn hàng: ${request.orderId ?? '-'}\n"
-                  "Số tiền cọc: ${OrderModel.formatCurrency(request.amountRequested)} đ\n"
-                  "Trạng thái hiện tại: ${request.status == 'approved' ? 'Đã duyệt' : 'Chờ duyệt'}",
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: reasonCtrl,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: "Lý do hủy phiếu cọc (tùy chọn)",
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogCtx, false),
-              child: const Text("Đóng", style: TextStyle(color: Colors.black54)),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.orange.shade800),
-              onPressed: () => Navigator.pop(dialogCtx, true),
-              child: const Text("Xác nhận hủy", style: TextStyle(color: Colors.white)),
-            ),
-          ],
-        );
+      title: "Hủy phiếu cọc tiền",
+      labelText: "Lý do hủy phiếu cọc...",
+      controller: reasonController,
+      maxLines: 3,
+      validator: (val) {
+        if (val == null || val.trim().isEmpty) {
+          return "Vui lòng nhập lý do hủy phiếu cọc";
+        }
+        return null;
+      },
+
+      onConfirm: () async {
+        try {
+          final success = await DebtService().cancelOrderDepositRequest(
+            requestId: request.requestId,
+            reason: reasonController.trimmed,
+          );
+
+          if (mounted && success) {
+            showSnackBarSuccess(context, "Đã hủy phiếu cọc thành công");
+
+            if (isAccountant) {
+              badgesController.fetchDebtDeduction();
+            }
+            loadDebtDeduction();
+
+            return true;
+          }
+
+          return false;
+        } on ApiException catch (e) {
+          if (mounted) {
+            showSnackBarError(context, _mapDebtDeductionApiError(e));
+          }
+          return false;
+        } catch (e) {
+          if (mounted) {
+            showSnackBarError(context, "Lỗi hủy phiếu cọc: $e");
+          }
+          return false;
+        }
       },
     );
-
-    if (confirm != true || !mounted) {
-      reasonCtrl.dispose();
-      return;
-    }
-
-    final reason = reasonCtrl.text.trim();
-    reasonCtrl.dispose();
-
-    try {
-      final success = await DebtService().cancelOrderDepositRequest(
-        requestId: request.requestId,
-        reason: reason.isNotEmpty ? reason : null,
-      );
-      if (mounted && success) {
-        showSnackBarSuccess(context, "Đã hủy phiếu cọc #${request.requestId}");
-        loadDebtDeduction();
-        if (Get.isRegistered<BadgesController>() && userController.role.value == "manager") {
-          Get.find<BadgesController>().fetchDebtDeduction();
-        }
-      }
-    } on ApiException catch (e) {
-      if (mounted) {
-        showSnackBarError(context, e.message ?? "Không thể hủy phiếu cọc");
-      }
-    } catch (e) {
-      if (mounted) {
-        showSnackBarError(context, "Lỗi hủy phiếu cọc: $e");
-      }
-    }
   }
 
   Future<void> _handleDelete(int requestId) async {
@@ -855,6 +822,9 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
                 ? showSnackBarSuccess(context, "Đã gửi mã OTP về Telegram của Quản lý!")
                 : showSnackBarError(context, "Gửi mã OTP thất bại");
           }
+        } on ApiException catch (e) {
+          if (!mounted) return;
+          showSnackBarError(context, _mapDebtDeductionApiError(e));
         } catch (e) {
           if (!mounted) return;
           showSnackBarError(context, "Lỗi gửi mã OTP: $e");
@@ -878,17 +848,8 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
             }
           }
         } on ApiException catch (e) {
-          final errorText = switch (e.errorCode) {
-            "REQUEST_NOT_PENDING" ||
-            "REQUEST_NOT_INVALID" ||
-            "ORDER_REJECTED_OR_INVALID" ||
-            "MISSING_ORDER_ID" ||
-            "INVALID_OTP" => e.message ?? "Có lỗi xảy ra, vui lòng thử lại",
-            _ => e.message ?? "Có lỗi xảy ra, vui lòng thử lại",
-          };
-
           if (mounted) {
-            showSnackBarError(context, errorText);
+            showSnackBarError(context, _mapDebtDeductionApiError(e));
           }
         } catch (e) {
           if (!mounted) return;

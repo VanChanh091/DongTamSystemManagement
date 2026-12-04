@@ -173,7 +173,7 @@ class AppMenuCatalog {
 
   LeafMenuConfig debtDeductionRequest([PageRule? rule]) => _leaf(
     Icons.payment_outlined,
-    "Thanh Toán Công Nợ",
+    "Thanh Toán và Cọc Tiền",
     page: DebtDeductionRequest,
     badge: badges.numberDebtDeduction,
     rule: rule,

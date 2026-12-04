@@ -131,6 +131,7 @@ Future<void> showDeleteConfirmHelper({
       "OUTBOUND_ALREADY_PAID" => e.message!,
       "CANNOT_DELETE_PROCESSED_REQUEST" => e.message!,
       "CANNOT_DELETE_OTHERS_REQUEST" => e.message!,
+      "REQUEST_NOT_FOUND" => e.message ?? "Không tìm thấy yêu cầu",
       _ => "Có lỗi xảy ra, vui lòng thử lại",
     };
 

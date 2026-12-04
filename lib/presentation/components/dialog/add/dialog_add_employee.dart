@@ -172,7 +172,7 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
         showSnackBarSuccess(context, isAdd ? "Thêm thành công" : "Cập nhật thành công");
 
         widget.onEmployeeAddOrUpdate();
-        Navigator.of(context).pop();
+        Navigator.of(context).pop(); // đóng dialog chính
       }
     } on ApiException catch (e) {
       setState(() {

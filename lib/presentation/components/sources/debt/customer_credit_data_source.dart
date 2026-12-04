@@ -55,7 +55,8 @@ class CustomerCreditDataSource extends DataGridSource {
   }
 
   String _formatOldConfig(CustomerCreditRequestModel r) {
-    if (!r.oldHasCredit) return "KH mới (Chưa Công Nsợ)";
+    if (!r.oldHasCredit) return "Khách hàng mới";
+
     final type = _paymentTypeLabels[r.oldPaymentType] ?? r.oldPaymentType;
     return "HM: ${OrderModel.formatCurrency(r.oldDebtLimit)} đ | $type | ${r.oldPaymentTermDays} ngày";
   }

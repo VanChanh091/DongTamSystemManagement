@@ -457,12 +457,20 @@ class _CustomerCreditRequestScreenState extends State<CustomerCreditRequestScree
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder:
-          (_) => DialogCustomerCreditRequest(
-            creditRequest: request,
-            onSuccess: _reloadData,
-          ),
+      builder: (_) => DialogCustomerCreditRequest(creditRequest: request, onSuccess: _reloadData),
     );
+  }
+
+  String _mapCreditRequestApiError(ApiException e) {
+    return switch (e.errorCode) {
+      "REQUEST_NOT_FOUND" => "Không tìm thấy yêu cầu duyệt công nợ",
+      "ADMIN_APPROVAL_REQUIRED" => "Yêu cầu vượt hạn mức, chỉ Admin mới có quyền phê duyệt cuối cùng",
+      "REQUEST_ALREADY_PROCESSED" => "Yêu cầu này không ở trạng thái chờ duyệt",
+      "INVALID_STATUS" => "Trạng thái duyệt không hợp lệ",
+      "REJECT_REASON_REQUIRED" => "Vui lòng nhập lý do từ chối",
+      "FORBIDDEN_ACTION" => "Bạn không có quyền duyệt hoặc từ chối yêu cầu này",
+      _ => e.message ?? "Có lỗi xảy ra, vui lòng thử lại",
+    };
   }
 
   Future<void> _processApprove() async {
@@ -508,7 +516,7 @@ class _CustomerCreditRequestScreenState extends State<CustomerCreditRequestScree
       }
     } on ApiException catch (e) {
       if (!mounted) return;
-      showSnackBarError(context, e.message ?? "Có lỗi xảy ra, vui lòng thử lại");
+      showSnackBarError(context, _mapCreditRequestApiError(e));
     } catch (e) {
       if (!mounted) return;
       showSnackBarError(context, "Lỗi phê duyệt: $e");
@@ -547,12 +555,12 @@ class _CustomerCreditRequestScreenState extends State<CustomerCreditRequestScree
           return false;
         } on ApiException catch (e) {
           if (mounted) {
-            showSnackBarError(context, e.message ?? "Có lỗi xảy ra");
+            showSnackBarError(context, _mapCreditRequestApiError(e));
           }
           return false;
         } catch (e) {
           if (mounted) {
-            showSnackBarError(context, "Có lỗi khi xác nhận lên kế hoạch giao hàng");
+            showSnackBarError(context, "Lỗi từ chối yêu cầu công nợ: $e");
           }
           return false;
         }

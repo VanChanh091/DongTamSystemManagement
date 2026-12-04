@@ -96,7 +96,11 @@ class _DeliveryEstimateTimeState extends State<DeliveryEstimateTime> {
   void initState() {
     super.initState();
 
-    isPlan = userController.canAccess(permissions: ["plan"]);
+    isPlan = userController.canAccess(
+      departments: ["Operation"],
+      permissions: ["plan"],
+      requireDept: true,
+    );
 
     columnsPaper = buildDeliveryEstimateColumn(
       themeController: themeController,
