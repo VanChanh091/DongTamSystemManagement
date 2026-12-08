@@ -129,6 +129,7 @@ List<StackedHeaderRow> buildSyntheticPlanningPaperSHR({
             "fluteE2",
             "fluteB",
             "fluteC",
+            "fluteA",
             "knife",
             "totalLoss",
           ],
@@ -149,11 +150,7 @@ List<StackedHeaderRow> buildSyntheticPlanningStageSHR({
     StackedHeaderRow(
       cells: [
         buildStackedHeaderCell(
-          columnNames: [
-            "dayStart",
-            "dayCompleted",
-            "dayCompletedOvfl",
-          ],
+          columnNames: ["dayStart", "dayCompleted", "dayCompletedOvfl"],
           label: "Ngày",
           themeController: themeController,
           zoom: zoom,

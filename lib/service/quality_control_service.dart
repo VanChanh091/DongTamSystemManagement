@@ -1,7 +1,5 @@
 import "package:dio/dio.dart";
-import "package:dongtam/data/models/qualityControl/qcWaitingCheck/qc_sample_result_model.dart";
 import "package:dongtam/data/models/qualityControl/qcWaitingCheck/qc_sample_submit_model.dart";
-import "package:dongtam/data/models/qualityControl/qcWaitingCheck/qc_session_model.dart";
 import "package:dongtam/data/models/qualityControl/qc_shift.dart";
 import "package:dongtam/data/models/qualityControl/qcInspection/inspection_request_model.dart";
 import "package:dongtam/utils/handleError/dio_client.dart";
@@ -10,62 +8,7 @@ import "package:dongtam/utils/helper/helper_service.dart";
 class QualityControlService {
   final Dio dioService = DioClient().dio;
 
-  //============================QC SESSION=================================
-  Future<List<QcSessionModel>> getAllQcSession() async {
-    return HelperService().fetchingData<QcSessionModel>(
-      endpoint: "qc/session",
-      queryParameters: const {},
-      fromJson: (json) => QcSessionModel.fromJson(json),
-    );
-  }
-
-  Future<bool> updateSession({
-    required int qcSessionId,
-    required int totalSample,
-    required String status,
-  }) async {
-    return HelperService().updateItem(
-      endpoint: "qc/session",
-      queryParameters: const {},
-      body: {"qcSessionId": qcSessionId, "status": status, "totalSample": totalSample},
-    );
-  }
-
-  //============================QC SAMPLE==================================
-  Future<List<QcSampleResultModel>> getAllQcResult({required int qcSessionId}) async {
-    return HelperService().fetchingData<QcSampleResultModel>(
-      endpoint: "qc/result",
-      queryParameters: {"qcSessionId": qcSessionId},
-      fromJson: (json) => QcSampleResultModel.fromJson(json),
-    );
-  }
-
-  Future<bool> updateResult({
-    required int qcSessionId,
-    int? sampleIndex = 3,
-    required List<QcSampleSubmitModel> samples,
-  }) async {
-    final data = {
-      "qcSessionId": qcSessionId,
-      "sampleIndex": sampleIndex,
-      "samples": samples.map((sample) => sample.toJson()).toList(),
-    };
-
-    return HelperService().updateItem(endpoint: "qc/result", body: data);
-  }
-
-  Future<bool> confirmFinalizeSession({
-    int? planningId,
-    int? planningBoxId,
-    required bool isPaper,
-  }) async {
-    return HelperService().updateItem(
-      endpoint: "qc/result/confirm",
-      queryParameters: {},
-      body: {"planningId": planningId, "planningBoxId": planningBoxId, "isPaper": isPaper},
-    );
-  }
-
+  //============================QC SUBMIT==================================
   Future<bool> submitQC({
     required int inboundQty,
     required String processType,

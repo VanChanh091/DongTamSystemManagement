@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 import 'package:syncfusion_flutter_datagrid/datagrid.dart';
 
 class ProductionReportDataSource extends DataGridSource {
-  double zoom = 1.0;
   final List<ProductionReportModel> items;
   final bool isMachine;
   List<DataGridRow> _productionReportRows = [];
@@ -21,9 +20,9 @@ class ProductionReportDataSource extends DataGridSource {
   double _avgTimeAdherence = 0;
   double _avgFulfillment = 0;
 
-  ProductionReportDataSource({required this.items, required this.isMachine,
-    this.zoom = 1.0,
-  }) {
+  double zoom = 1.0;
+
+  ProductionReportDataSource({required this.items, required this.isMachine, this.zoom = 1.0}) {
     _buildRows();
     _initSummary();
   }

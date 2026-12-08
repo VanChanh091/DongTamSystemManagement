@@ -8,6 +8,7 @@ import "package:dongtam/utils/extension/extension_helper.dart";
 import "package:dongtam/utils/handleError/api_exception.dart";
 import "package:dongtam/presentation/components/shared/cardForm/building_card_form.dart";
 import "package:dongtam/presentation/components/shared/cardForm/format_key_value_card.dart";
+import "package:dongtam/presentation/components/shared/other/base_validate_input.dart";
 import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
 import "package:dongtam/presentation/components/shared/other/resizable_dialog.dart";
 import "package:dongtam/utils/helper/reponsive/reponsive_dialog.dart";
@@ -242,12 +243,7 @@ class _CustomerDialogState extends State<CustomerDialog> {
                 .key;
         closingDays = [selectedInt];
       } else if (paymentTypeConvert == 'monthly' || paymentTypeConvert == 'custom_days') {
-        closingDays =
-            _closingDaysController.trimmed
-                .split(",")
-                .map((e) => int.tryParse(e.trim()) ?? 0)
-                .where((e) => e > 0)
-                .toList();
+        closingDays = ValidationHelper.parseClosingDays(_closingDaysController.trimmed);
       } else {
         closingDays = [];
       }
@@ -267,6 +263,7 @@ class _CustomerDialogState extends State<CustomerDialog> {
         paymentType: paymentTypeConvert,
         closingDays: closingDays,
         paymentTermDays: int.tryParse(_paymentTermDaysController.trimmed) ?? 0,
+        hasCredit: widget.customer?.payment?.hasCredit ?? false,
       );
 
       final newCustomer = CustomerModel(
@@ -588,12 +585,25 @@ class _CustomerDialogState extends State<CustomerDialog> {
           }
 
           final isDaily = paymentType == "Theo ngày" || paymentType == "daily";
-          return ValidationHelper.customerInput(
-            label: "Ngày Chốt Công Nợ",
+          final currentPaymentCode = paymentMapping.keys.firstWhere(
+            (k) => paymentMapping[k] == paymentType,
+            orElse: () => "daily",
+          );
+          return BaseValidateInput(
+            label:
+                currentPaymentCode == "custom_days"
+                    ? "Ngày Chốt (VD: 15, 30)"
+                    : "Ngày Chốt Công Nợ",
             controller: _closingDaysController,
             icon: Icons.calendar_today,
-            isRequired: canEditDebtLimit && !isDaily,
             readOnly: !canEditDebtLimit || isDaily,
+            validator: (value) {
+              if (!canEditDebtLimit || isDaily) return null;
+              return ValidationHelper.validateClosingDaysInput(
+                paymentCode: currentPaymentCode,
+                rawText: value ?? "",
+              );
+            },
           );
         }(),
       },

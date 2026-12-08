@@ -4,6 +4,7 @@ import "package:dongtam/utils/helper/helper_model.dart";
 class CustomerPaymentModel {
   final int cusPaymentId;
   final double? debtCurrent;
+  final double pendingOutboundDebt;
   final double? debtLimit;
   final String? paymentType;
   final List<int>? closingDays;
@@ -17,6 +18,7 @@ class CustomerPaymentModel {
   CustomerPaymentModel({
     required this.cusPaymentId,
     this.debtCurrent,
+    this.pendingOutboundDebt = 0,
     this.debtLimit,
     this.paymentType,
     this.closingDays,
@@ -32,6 +34,7 @@ class CustomerPaymentModel {
     return CustomerPaymentModel(
       cusPaymentId: json["cusPaymentId"] ?? 0,
       debtCurrent: toDouble(json["debtCurrent"]),
+      pendingOutboundDebt: toDouble(json["pendingOutboundDebt"]),
       debtLimit: toDouble(json["debtLimit"]),
       paymentType: json["paymentType"] ?? "",
       closingDays: json["closingDays"] != null ? List<int>.from(json["closingDays"]) : null,

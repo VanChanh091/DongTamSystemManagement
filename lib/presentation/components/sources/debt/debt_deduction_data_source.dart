@@ -37,7 +37,7 @@ class DebtDeductionDataSource extends DataGridSource {
     return [
       DataGridCell<int>(columnName: "index", value: index + 1),
       DataGridCell<String>(columnName: "requestType", value: debt.requestType),
-      DataGridCell<String>(columnName: "orderId", value: debt.orderId ?? "-"),
+      DataGridCell<String>(columnName: "orderGroupCode", value: debt.orderGroupCode ?? "-"),
       DataGridCell<String>(
         columnName: "customerName",
         value: debt.Customer?.customerName ?? debt.customerId,

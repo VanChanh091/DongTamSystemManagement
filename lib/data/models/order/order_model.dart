@@ -33,6 +33,9 @@ class OrderModel {
   final int? totalOutbound;
   final bool isEscalated;
   final double approvedDeposit;
+  final double? groupTotalPriceVAT;
+  final int? itemCount;
+  final double? minDepositRate;
   final bool hasOverdueDebt;
 
   //association
@@ -98,6 +101,9 @@ class OrderModel {
     this.totalOutbound,
     this.isEscalated = false,
     this.approvedDeposit = 0,
+    this.groupTotalPriceVAT,
+    this.itemCount,
+    this.minDepositRate,
     this.hasOverdueDebt = false,
 
     //association
@@ -160,6 +166,14 @@ class OrderModel {
     final String month = now.month.toString().padLeft(2, "0");
     final String year = now.year.toString().substring(2);
     return "$prefix/$month/$year/D";
+  }
+
+  static String extractGroupPrefix(String orderId) {
+    final trimmed = orderId.trim();
+    if (trimmed.isEmpty) return "";
+    final match = RegExp(r"^(.+/D)\d*$").firstMatch(trimmed);
+    if (match != null) return match.group(1)!;
+    return trimmed.replaceFirst(RegExp(r"\d{3}$"), "");
   }
 
   int getTotalByField(num? Function(PlanningPaperModel p) selector) {
@@ -230,6 +244,10 @@ class OrderModel {
       totalOutbound: json["totalOutbound"] ?? 0,
       isEscalated: json["isEscalated"] ?? false,
       approvedDeposit: toDouble(json["approvedDeposit"]),
+      groupTotalPriceVAT:
+          json["groupTotalPriceVAT"] != null ? toDouble(json["groupTotalPriceVAT"]) : null,
+      itemCount: json["itemCount"] != null ? toInt(json["itemCount"]) : null,
+      minDepositRate: json["minDepositRate"] != null ? toDouble(json["minDepositRate"]) : null,
       hasOverdueDebt: json["hasOverdueDebt"] ?? false,
 
       //association

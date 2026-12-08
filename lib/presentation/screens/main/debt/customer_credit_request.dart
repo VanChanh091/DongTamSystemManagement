@@ -71,6 +71,7 @@ class _CustomerCreditRequestScreenState extends State<CustomerCreditRequestScree
   int currentPage = 1;
   int pageSize = 35;
   double? _managerLimitThreshold;
+  int? _managerMaxPaymentTermDays;
 
   bool get isAdmin => userController.role.value == "admin";
   bool get isSaleManager =>
@@ -341,6 +342,9 @@ class _CustomerCreditRequestScreenState extends State<CustomerCreditRequestScree
         if (data["managerLimitThreshold"] != null) {
           _managerLimitThreshold = toDouble(data["managerLimitThreshold"]);
         }
+        if (data["managerMaxPaymentTermDays"] != null) {
+          _managerMaxPaymentTermDays = int.tryParse(data["managerMaxPaymentTermDays"].toString());
+        }
         final requests = (data["creditRequests"] as List).cast<CustomerCreditRequestModel>();
         final currentPg = data["currentPage"] ?? 1;
         final totalPgs = data["totalPages"] ?? 1;
@@ -477,17 +481,24 @@ class _CustomerCreditRequestScreenState extends State<CustomerCreditRequestScree
     if (selectedRequest == null) return;
     final r = selectedRequest!;
     final threshold = _managerLimitThreshold;
-    final requiresAdminFollowUp = !isAdmin && threshold != null && r.proposedDebtLimit > threshold;
+    final maxTermDays = _managerMaxPaymentTermDays;
+    final exceedsLimit = threshold != null && r.proposedDebtLimit > threshold;
+    final exceedsTerm = maxTermDays != null && r.proposedPaymentTermDays > maxTermDays;
+    final requiresAdminFollowUp = !isAdmin && (exceedsLimit || exceedsTerm);
 
     String fmtLimit(double amount) => "${OrderModel.formatCurrency(amount)}đ";
     final customerName = r.customer?.customerName ?? "";
+    final exceedReasons = <String>[
+      if (exceedsLimit) "hạn mức đề xuất (${fmtLimit(r.proposedDebtLimit)})",
+      if (exceedsTerm) "hạn thanh toán (${r.proposedPaymentTermDays} ngày)",
+    ].join(" và ");
 
     final confirm = await showConfirmDialog(
       context: context,
       title: "Xác nhận duyệt công nợ",
       content:
           requiresAdminFollowUp
-              ? "Hạn mức đề xuất (${fmtLimit(r.proposedDebtLimit)}) vượt quá quyền hạn được cấp.\n"
+              ? "Đề xuất có $exceedReasons vượt quá quyền hạn được cấp.\n"
                   "Yêu cầu sẽ được chuyển tiếp lên Admin để tiếp tục phê duyệt."
               : "Áp dụng cấu hình công nợ mới cho khách hàng $customerName?\n"
                   "• Hạn mức: ${fmtLimit(r.oldDebtLimit)} -> ${fmtLimit(r.proposedDebtLimit)}\n"

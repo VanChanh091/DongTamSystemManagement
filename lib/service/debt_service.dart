@@ -115,7 +115,7 @@ class DebtService {
     String? customerId,
     String? userId,
     String? requestType,
-    String? orderId,
+    String? orderGroupCode,
   }) async {
     return HelperService().fetchPaginatedData<DebtDeductionRequestModel>(
       endpoint: "debts/deduction-requests",
@@ -126,7 +126,7 @@ class DebtService {
         if (customerId != null) "customerId": customerId,
         if (userId != null) "userId": userId,
         if (requestType != null && requestType.isNotEmpty) "requestType": requestType,
-        if (orderId != null && orderId.isNotEmpty) "orderId": orderId,
+        if (orderGroupCode != null && orderGroupCode.isNotEmpty) "orderGroupCode": orderGroupCode,
       },
       fromJson: (json) => DebtDeductionRequestModel.fromJson(json),
       dataKey: "debtDeductions",
@@ -138,7 +138,7 @@ class DebtService {
     required double amountRequested,
     required String paymentMethod,
     String requestType = "DEBT_DEDUCTION",
-    String? orderId,
+    String? orderGroupCode,
     String? note,
   }) async {
     return await HelperService().addItem(
@@ -148,7 +148,7 @@ class DebtService {
         "amountRequested": amountRequested,
         "paymentMethod": paymentMethod,
         "requestType": requestType,
-        if (orderId != null && orderId.isNotEmpty) "orderId": orderId,
+        if (orderGroupCode != null && orderGroupCode.isNotEmpty) "orderGroupCode": orderGroupCode,
         if (note != null && note.isNotEmpty) "note": note,
       },
     );

@@ -188,30 +188,15 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
               .key;
       return [selectedDay];
     }
-    return _closingDaysController.text
-        .split(",")
-        .map((e) => int.tryParse(e.trim()))
-        .whereType<int>()
-        .toList();
+    return ValidationHelper.parseClosingDays(_closingDaysController.text);
   }
 
   String? _validateClosingDays(String paymentCode, List<int> closingDays) {
-    if (paymentCode == "monthly") {
-      if (closingDays.length != 1) {
-        return "Kiểu theo tháng phải nhập đúng 1 ngày chốt (1..31)";
-      }
-      if (closingDays.first < 1 || closingDays.first > 31) {
-        return "Ngày chốt theo tháng phải nằm trong khoảng 1 đến 31";
-      }
-    } else if (paymentCode == "custom_days") {
-      if (closingDays.isEmpty) {
-        return "Kiểu tùy chỉnh phải nhập ít nhất 1 ngày chốt (VD: 15, 30)";
-      }
-      if (closingDays.any((d) => d < 1 || d > 31)) {
-        return "Các ngày chốt công nợ phải nằm trong khoảng 1 đến 31";
-      }
-    }
-    return null;
+    if (paymentCode == "weekly" || paymentCode == "daily") return null;
+    return ValidationHelper.validateClosingDaysInput(
+      paymentCode: paymentCode,
+      rawText: _closingDaysController.text,
+    );
   }
 
   Future<void> _submit() async {
@@ -524,12 +509,18 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
       children: [
         const Text("", style: TextStyle(fontSize: 13.5)),
         const SizedBox(height: 6),
-        ValidationHelper.customerInput(
+        BaseValidateInput(
           label: _paymentTypeCode == "custom_days" ? "Ngày Chốt (VD: 15, 30)" : "Ngày Chốt Công Nợ",
           controller: _closingDaysController,
           icon: Icons.calendar_today,
-          isRequired: !isDaily,
           readOnly: isDaily,
+          validator: (value) {
+            if (isDaily) return null;
+            return ValidationHelper.validateClosingDaysInput(
+              paymentCode: _paymentTypeCode,
+              rawText: value ?? "",
+            );
+          },
         ),
       ],
     );

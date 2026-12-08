@@ -28,7 +28,9 @@ class _BannerItem {
 class DebtWarningBanner extends StatelessWidget {
   final CustomerPaymentModel? payment;
   final double? orderPrice;
+  final double? groupTotalPriceVAT;
   final double? approvedDeposit;
+  final double minDepositRate;
   final bool hasOverdueDebt;
   final bool isForAdmin;
   final bool alwaysShow;
@@ -38,69 +40,103 @@ class DebtWarningBanner extends StatelessWidget {
     super.key,
     required this.payment,
     this.orderPrice,
+    this.groupTotalPriceVAT,
     this.approvedDeposit,
+    this.minDepositRate = 0.3,
     this.hasOverdueDebt = false,
     this.isForAdmin = false,
     this.alwaysShow = false,
     this.margin = const EdgeInsets.only(bottom: 14),
   });
 
-  static const Map<String, String> _paymentTypeLabels = {
-    "daily": "Theo ngày",
-    "weekly": "Theo tuần",
-    "monthly": "Theo tháng",
-    "custom_days": "Tùy chỉnh",
-  };
+  String fmt(num value, {bool unit = true}) =>
+      "${OrderModel.formatCurrency(value)}${unit ? ' đ' : ''}";
 
   @override
   Widget build(BuildContext context) {
     final isNewCustomer = payment == null || !payment!.hasCredit;
     final currentDeposit = approvedDeposit ?? 0;
-    final remainingDeposit = ((orderPrice ?? 0) - currentDeposit).clamp(0, double.infinity);
+    final effectiveGroupTotal = groupTotalPriceVAT ?? orderPrice ?? 0;
+    final requiredDeposit = (effectiveGroupTotal * minDepositRate).roundToDouble();
+    final depositPercent = (minDepositRate * 100).round();
+    final isDepositEnough = currentDeposit > 0 && currentDeposit >= requiredDeposit;
 
     final debtCurrent = payment?.debtCurrent ?? 0;
+    final pendingOutbound = payment?.pendingOutboundDebt ?? 0;
     final debtLimit = payment?.debtLimit ?? 0;
-    final projectedDebt = debtCurrent + (orderPrice ?? 0);
-    final isExceeded = debtLimit > 0 && projectedDebt > debtLimit;
+    final projectedDebt = debtCurrent + pendingOutbound + (orderPrice ?? 0);
+    final isExceeded = !isNewCustomer && debtLimit > 0 && projectedDebt > debtLimit;
     final remainingLimit = debtLimit - projectedDebt;
 
-    final typeLabel =
-        _paymentTypeLabels[payment?.paymentType ?? ""] ?? (payment?.paymentType ?? "-");
-    final termInfo = "Kiểu TT: $typeLabel  |  Hạn TT: ${payment?.paymentTermDays ?? 0} ngày";
-    final limitSuffix =
-        debtLimit > 0
-            ? "  |  Nợ hiện tại: ${OrderModel.formatCurrency(debtCurrent)} / ${OrderModel.formatCurrency(debtLimit)} đ"
-            : "";
-    final orderInfo =
-        orderPrice != null ? " + Đơn này (${OrderModel.formatCurrency(orderPrice!)})" : "";
-    final adminNote = isForAdmin ? " Cần Admin duyệt hoặc OTP Telegram!" : "";
+    final pendingOutboundSuffix =
+        pendingOutbound > 0 ? "  |  Đơn đã duyệt chưa xuất: ${fmt(pendingOutbound)}" : "";
+    final orderInfo = orderPrice != null ? " + Đơn này (${fmt(orderPrice!)})" : "";
+
+    final overdueDesc = [
+      if (debtLimit > 0) "Nợ hiện tại: ${fmt(debtCurrent, unit: false)} / ${fmt(debtLimit)}",
+      if (debtLimit == 0 && debtCurrent > 0) "Nợ hiện tại: ${fmt(debtCurrent)}",
+      if (isNewCustomer && orderPrice != null)
+        "Cọc đơn này: ${fmt(currentDeposit, unit: false)} / ${fmt(requiredDeposit)} ($depositPercent%)",
+      if (pendingOutbound > 0) "Đơn đã duyệt chưa xuất: ${fmt(pendingOutbound)}",
+      if (isExceeded) "Dự kiến vượt HM: ${fmt(projectedDebt)}",
+    ].join("  |  ");
+
+    final exceededDesc =
+        "Nợ hiện tại: ${fmt(debtCurrent)}$pendingOutboundSuffix$orderInfo  |  "
+        "Hạn mức: ${fmt(debtLimit)}";
 
     final banners = <_BannerItem>[
-      // Khách mới + đã có tiền cọc duyệt
+      // Trễ hạn thanh toán (áp dụng cho cả khách mới và khách cũ)
       _BannerItem(
-        when: isNewCustomer && orderPrice != null && currentDeposit > 0,
-        bgColor: const Color(0xFFECFDF5),
-        borderColor: const Color(0xFF34D399),
-        textColor: const Color(0xFF065F46),
-        icon: Icons.verified_outlined,
-        title: "KHÁCH HÀNG MỚI: Đã có tiền cọc được duyệt",
-        desc:
-            "Đã duyệt cọc: ${OrderModel.formatCurrency(currentDeposit)} đ  |  "
-            "Còn lại: ${OrderModel.formatCurrency(remainingDeposit)} đ",
+        when: hasOverdueDebt,
+        bgColor: const Color(0xFFFEF2F2),
+        borderColor: const Color(0xFFF87171),
+        textColor: const Color(0xFF991B1B),
+        icon: Icons.event_busy_rounded,
+        title: "TRỄ HẠN THANH TOÁN: Không thể duyệt đơn vì đang có PXK quá hạn thanh toán",
+        desc: overdueDesc,
       ),
 
-      // Khách mới + chưa có tiền cọc duyệt
+      // Khách cũ vượt hạn mức tiền nợ
       _BannerItem(
-        when: isNewCustomer && orderPrice != null,
+        when: isExceeded,
+        bgColor: const Color(0xFFFEF2F2),
+        borderColor: const Color(0xFFF87171),
+        textColor: const Color(0xFF991B1B),
+        icon: Icons.warning_amber_rounded,
+        title: "VƯỢT HẠN MỨC CÔNG NỢ: Tổng nợ vượt hạn mức được cấp",
+        desc: exceededDesc,
+      ),
+
+      // Khách mới + chưa đủ tiền cọc tối thiểu
+      _BannerItem(
+        when: isNewCustomer && orderPrice != null && !isDepositEnough,
         bgColor: const Color(0xFFFFFBEB),
         borderColor: const Color(0xFFF59E0B),
         textColor: const Color(0xFF92400E),
         icon: Icons.payments_outlined,
-        title: "KHÁCH HÀNG MỚI: Chưa có tiền cọc được duyệt",
-        desc: "Khách hàng chưa có công nợ và chưa có tiền cọc để duyệt cho đơn hàng này.",
+        title: "KHÁCH HÀNG MỚI: Cần duyệt tiền cọc trước khi duyệt đơn",
+        desc:
+            "Yêu cầu tối thiểu $depositPercent% (Tổng: ${OrderModel.formatCurrency(effectiveGroupTotal)} đ): "
+            "${OrderModel.formatCurrency(requiredDeposit)} đ  |  "
+            "Đã duyệt cọc: ${OrderModel.formatCurrency(currentDeposit)} đ",
       ),
 
-      // Khách mới + không gắn đơn cụ thể
+      // Khách mới + đã pass hết chặn & đủ cọc tối thiểu
+      _BannerItem(
+        when: isNewCustomer && orderPrice != null && isDepositEnough,
+        bgColor: const Color(0xFFECFDF5),
+        borderColor: const Color(0xFF34D399),
+        textColor: const Color(0xFF065F46),
+        icon: Icons.verified_outlined,
+        title: "KHÁCH HÀNG MỚI: Đã đủ điều kiện cọc $depositPercent%",
+        desc:
+            "Yêu cầu tối thiểu $depositPercent% (Tổng: ${OrderModel.formatCurrency(effectiveGroupTotal)} đ): "
+            "${OrderModel.formatCurrency(requiredDeposit)} đ  |  "
+            "Đã duyệt cọc: ${OrderModel.formatCurrency(currentDeposit)} đ",
+      ),
+
+      // Khách mới khi chưa truyền orderPrice (vd: form tạo đơn)
       _BannerItem(
         when: isNewCustomer,
         visible: alwaysShow || isForAdmin,
@@ -109,34 +145,23 @@ class DebtWarningBanner extends StatelessWidget {
         textColor: const Color(0xFF475569),
         icon: Icons.info_outline_rounded,
         title: "KHÁCH HÀNG MỚI: Chưa cấu hình công nợ",
-        desc: "Khách hàng chưa có công nợ. Đơn hàng cần được có tiền cọc trước khi duyệt.",
-      ),
-
-      // Có công nợ quá hạn (ưu tiên cao nhất với khách có công nợ)
-      _BannerItem(
-        when: hasOverdueDebt,
-        bgColor: const Color(0xFFFEF2F2),
-        borderColor: const Color(0xFFF87171),
-        textColor: const Color(0xFF991B1B),
-        icon: Icons.event_busy_rounded,
-        title: "CẢNH BÁO: Khách hàng có công nợ quá hạn thanh toán",
-        desc: "Có phiếu xuất kho quá hạn chưa tất toán. $termInfo$limitSuffix",
-      ),
-
-      // Vượt hạn mức công nợ
-      _BannerItem(
-        when: isExceeded,
-        bgColor: const Color(0xFFFEF2F2),
-        borderColor: const Color(0xFFF87171),
-        textColor: const Color(0xFF991B1B),
-        icon: Icons.warning_amber_rounded,
-        title: "CẢNH BÁO: Vượt hạn mức công nợ",
         desc:
-            "Nợ hiện tại: ${OrderModel.formatCurrency(debtCurrent)}$orderInfo đ  |  "
-            "Hạn mức: ${OrderModel.formatCurrency(debtLimit)} đ  |  $termInfo.$adminNote",
+            "Khách hàng chưa có công nợ. Đơn hàng cần được xác nhận cọc >= $depositPercent% tổng đơn.",
       ),
 
-      // Trong hạn mức cho phép
+      // Khách cũ không giới hạn hạn mức
+      _BannerItem(
+        when: debtLimit == 0,
+        visible: alwaysShow || isForAdmin,
+        bgColor: const Color(0xFFEFF6FF),
+        borderColor: const Color(0xFF93C5FD),
+        textColor: const Color(0xFF1E40AF),
+        icon: Icons.info_outline_rounded,
+        title: "THÔNG TIN CÔNG NỢ: Không giới hạn hạn mức công nợ",
+        desc: "Nợ hiện tại: ${OrderModel.formatCurrency(debtCurrent)} đ$pendingOutboundSuffix",
+      ),
+
+      // Khách cũ trong hạn mức cho phép
       _BannerItem(
         when: true,
         visible: alwaysShow || isForAdmin,
@@ -146,21 +171,9 @@ class DebtWarningBanner extends StatelessWidget {
         icon: Icons.info_outline_rounded,
         title: "THÔNG TIN CÔNG NỢ: Trong hạn mức cho phép",
         desc:
-            "Nợ hiện tại: ${OrderModel.formatCurrency(debtCurrent)} đ  |  "
+            "Nợ hiện tại: ${OrderModel.formatCurrency(debtCurrent)} đ$pendingOutboundSuffix  |  "
             "Hạn mức: ${OrderModel.formatCurrency(debtLimit)} đ  |  "
-            "Còn khả dụng: ${OrderModel.formatCurrency(remainingLimit)} đ  |  $termInfo",
-      ),
-
-      // Không giới hạn hạn mức
-      _BannerItem(
-        when: debtLimit == 0,
-        visible: alwaysShow || isForAdmin,
-        bgColor: const Color(0xFFEFF6FF),
-        borderColor: const Color(0xFF93C5FD),
-        textColor: const Color(0xFF1E40AF),
-        icon: Icons.info_outline_rounded,
-        title: "THÔNG TIN CÔNG NỢ: Không giới hạn hạn mức công nợ",
-        desc: "Nợ hiện tại: ${OrderModel.formatCurrency(debtCurrent)} đ  |  $termInfo",
+            "Còn khả dụng: ${OrderModel.formatCurrency(remainingLimit)} đ",
       ),
     ];
 

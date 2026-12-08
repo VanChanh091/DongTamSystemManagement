@@ -313,7 +313,7 @@ class _DialogProductionComparisonChartState extends State<DialogProductionCompar
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  "BIỂU ĐỒ SO SÁNH SẢN XUẤT",
+                  "BIỂU ĐỒ LịCH SỬ SẢN XUẤT",
                   style: TextStyle(
                     fontSize: isSmallScreen ? 16 : 18,
                     fontWeight: FontWeight.bold,

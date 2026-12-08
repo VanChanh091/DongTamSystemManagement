@@ -1,0 +1,328 @@
+import "package:dongtam/data/models/customer/customer_payment_model.dart";
+import "package:dongtam/data/models/order/order_model.dart";
+import "package:dongtam/presentation/components/shared/other/debt_warning_banner.dart";
+import "package:flutter/material.dart";
+import "package:flutter_test/flutter_test.dart";
+
+void main() {
+  Widget wrapBanner(Widget child) {
+    return MaterialApp(home: Scaffold(body: SingleChildScrollView(child: child)));
+  }
+
+  CustomerPaymentModel buildOldPayment({
+    double debtCurrent = 0,
+    double pendingOutboundDebt = 0,
+    double debtLimit = 100000000,
+    String paymentType = "custom_days",
+    List<int>? closingDays = const [15, 30],
+    int paymentTermDays = 3,
+  }) {
+    return CustomerPaymentModel(
+      cusPaymentId: 1,
+      customerId: "KH00000001",
+      hasCredit: true,
+      debtCurrent: debtCurrent,
+      pendingOutboundDebt: pendingOutboundDebt,
+      debtLimit: debtLimit,
+      paymentType: paymentType,
+      closingDays: closingDays,
+      paymentTermDays: paymentTermDays,
+    );
+  }
+
+  group("OrderModel.extractGroupPrefix & JSON parsing", () {
+    test("cắt đúng 3 số cuối sau /D và giữ nguyên khi đã là prefix", () {
+      expect(OrderModel.extractGroupPrefix("100/26/11/D001"), "100/26/11/D");
+      expect(OrderModel.extractGroupPrefix("100/26/11/D999"), "100/26/11/D");
+      expect(OrderModel.extractGroupPrefix("100/26/11/D1000"), "100/26/11/D");
+      expect(OrderModel.extractGroupPrefix("  100/26/11/D  "), "100/26/11/D");
+      expect(OrderModel.extractGroupPrefix("DH001"), "DH");
+      expect(OrderModel.extractGroupPrefix(""), "");
+    });
+
+    test("parse đầy đủ pendingOutboundDebt, groupTotalPriceVAT, itemCount, minDepositRate", () {
+      final payment = CustomerPaymentModel.fromJson({
+        "cusPaymentId": 10,
+        "customerId": "KH00000001",
+        "hasCredit": true,
+        "debtCurrent": 80000000,
+        "pendingOutboundDebt": 20000000,
+        "debtLimit": 100000000,
+        "paymentTermDays": 3,
+      });
+      expect(payment.debtCurrent, 80000000);
+      expect(payment.pendingOutboundDebt, 20000000);
+
+      final order = OrderModel.fromJson({
+        "orderId": "100/26/12/D001",
+        "totalPriceVAT": 20000000,
+        "groupTotalPriceVAT": 100000000,
+        "approvedDeposit": 30000000,
+        "itemCount": 3,
+        "minDepositRate": 0.3,
+      });
+      expect(order.groupTotalPriceVAT, 100000000);
+      expect(order.approvedDeposit, 30000000);
+      expect(order.itemCount, 3);
+      expect(order.minDepositRate, 0.3);
+    });
+  });
+
+  group("DebtWarningBanner - Đủ 7 trạng thái, ưu tiên & giá trị biên", () {
+    testWidgets("Trạng thái 1: Trễ hạn thanh toán (ưu tiên #1 cho CẢ khách cũ và khách mới)", (
+      tester,
+    ) async {
+      // 1a. Khách cũ vừa trễ hạn vừa vượt hạn mức -> vẫn ưu tiên hiện Banner 1 kèm Dự kiến vượt HM
+      await tester.pumpWidget(
+        wrapBanner(
+          DebtWarningBanner(
+            payment: buildOldPayment(
+              debtCurrent: 80000000,
+              pendingOutboundDebt: 20000000,
+              debtLimit: 100000000,
+            ),
+            orderPrice: 15000000,
+            hasOverdueDebt: true,
+          ),
+        ),
+      );
+
+      expect(find.text("TRỄ HẠN THANH TOÁN: Có phiếu xuất kho trễ hạn thanh toán"), findsOneWidget);
+      expect(find.text("VƯỢT HẠN MỨC CÔNG NỢ: Tổng nợ vượt hạn mức được cấp"), findsNothing);
+      expect(find.textContaining("Dự kiến vượt HM: 115,000,000 đ"), findsOneWidget);
+
+      // 1b. Khách MỚI đã cọc >= 30% nhưng đang trễ hạn PXK cũ -> ưu tiên Banner 1 (không bị xanh che)
+      await tester.pumpWidget(
+        wrapBanner(
+          DebtWarningBanner(
+            payment: CustomerPaymentModel(
+              cusPaymentId: 2,
+              customerId: "KH00000002",
+              hasCredit: false,
+              debtCurrent: 70000000,
+              debtLimit: 0,
+              paymentTermDays: 0,
+            ),
+            orderPrice: 20000000,
+            groupTotalPriceVAT: 100000000,
+            approvedDeposit: 30000000,
+            hasOverdueDebt: true,
+          ),
+        ),
+      );
+
+      expect(find.text("TRỄ HẠN THANH TOÁN: Có phiếu xuất kho trễ hạn thanh toán"), findsOneWidget);
+      expect(find.text("KHÁCH HÀNG MỚI: Đã đủ điều kiện cọc 30%"), findsNothing);
+      expect(find.textContaining("Nợ hiện tại: 70,000,000 đ"), findsOneWidget);
+      expect(find.textContaining("Cọc đơn này: 30,000,000 / 30,000,000 đ (30%)"), findsOneWidget);
+    });
+
+    testWidgets(
+      "Trạng thái 2: Vượt hạn mức công nợ (case 80tr + 20tr + 15tr, biên = HM vs HM + 1đ, guard khách mới)",
+      (tester) async {
+        // 2a. 80tr + 20tr pendingOutbound + 15tr = 115tr > 100tr -> Vượt hạn mức
+        await tester.pumpWidget(
+          wrapBanner(
+            DebtWarningBanner(
+              payment: buildOldPayment(
+                debtCurrent: 80000000,
+                pendingOutboundDebt: 20000000,
+                debtLimit: 100000000,
+              ),
+              orderPrice: 15000000,
+              alwaysShow: true,
+            ),
+          ),
+        );
+
+        expect(find.text("VƯỢT HẠN MỨC CÔNG NỢ: Tổng nợ vượt hạn mức được cấp"), findsOneWidget);
+        expect(find.textContaining("Đơn đã duyệt chưa xuất: 20,000,000 đ"), findsOneWidget);
+
+        // 2b. Biên bằng đúng hạn mức (80tr + 0 + 20tr == 100tr) -> Trong hạn mức (Trạng thái 7)
+        await tester.pumpWidget(
+          wrapBanner(
+            DebtWarningBanner(
+              payment: buildOldPayment(
+                debtCurrent: 80000000,
+                pendingOutboundDebt: 0,
+                debtLimit: 100000000,
+              ),
+              orderPrice: 20000000,
+              alwaysShow: true,
+            ),
+          ),
+        );
+
+        expect(find.text("THÔNG TIN CÔNG NỢ: Trong hạn mức cho phép"), findsOneWidget);
+        expect(find.textContaining("Còn khả dụng: 0 đ"), findsOneWidget);
+
+        // 2c. Biên vượt +1đ (80tr + 0 + 20,000,001 == 100,000,001) -> Vượt hạn mức
+        await tester.pumpWidget(
+          wrapBanner(
+            DebtWarningBanner(
+              payment: buildOldPayment(
+                debtCurrent: 80000000,
+                pendingOutboundDebt: 0,
+                debtLimit: 100000000,
+              ),
+              orderPrice: 20000001,
+              alwaysShow: false,
+            ),
+          ),
+        );
+
+        expect(find.text("VƯỢT HẠN MỨC CÔNG NỢ: Tổng nợ vượt hạn mức được cấp"), findsOneWidget);
+
+        // 2d. Guard !isNewCustomer: khách mới (hasCredit=false) dù debtLimit>0 cũ vẫn dùng rule cọc
+        await tester.pumpWidget(
+          wrapBanner(
+            DebtWarningBanner(
+              payment: CustomerPaymentModel(
+                cusPaymentId: 3,
+                customerId: "KH00000003",
+                hasCredit: false,
+                debtCurrent: 90000000,
+                debtLimit: 50000000,
+                paymentTermDays: 0,
+              ),
+              orderPrice: 20000000,
+              groupTotalPriceVAT: 100000000,
+              approvedDeposit: 30000000,
+            ),
+          ),
+        );
+
+        expect(find.text("KHÁCH HÀNG MỚI: Đã đủ điều kiện cọc 30%"), findsOneWidget);
+        expect(find.text("VƯỢT HẠN MỨC CÔNG NỢ: Tổng nợ vượt hạn mức được cấp"), findsNothing);
+      },
+    );
+
+    testWidgets("Trạng thái 3 & 4: Khách mới thiếu cọc (< 30%) vs đủ cọc (>= 30% tổng đơn)", (
+      tester,
+    ) async {
+      // 3a. Chưa có cọc (0đ)
+      await tester.pumpWidget(
+        wrapBanner(
+          const DebtWarningBanner(
+            payment: null,
+            orderPrice: 20000000,
+            groupTotalPriceVAT: 100000000,
+            approvedDeposit: 0,
+          ),
+        ),
+      );
+      expect(find.text("KHÁCH HÀNG MỚI: Cần duyệt tiền cọc trước khi duyệt đơn"), findsOneWidget);
+
+      // 3b. Biên dưới -1đ (29,999,999 / 30,000,000) -> vẫn thiếu cọc
+      await tester.pumpWidget(
+        wrapBanner(
+          const DebtWarningBanner(
+            payment: null,
+            orderPrice: 20000000,
+            groupTotalPriceVAT: 100000000,
+            approvedDeposit: 29999999,
+          ),
+        ),
+      );
+      expect(find.text("KHÁCH HÀNG MỚI: Cần duyệt tiền cọc trước khi duyệt đơn"), findsOneWidget);
+
+      // 4a. Biên đúng 30% tổng đơn (30,000,000 / 100,000,000) -> đủ cọc
+      await tester.pumpWidget(
+        wrapBanner(
+          const DebtWarningBanner(
+            payment: null,
+            orderPrice: 20000000,
+            groupTotalPriceVAT: 100000000,
+            approvedDeposit: 30000000,
+          ),
+        ),
+      );
+      expect(find.text("KHÁCH HÀNG MỚI: Đã đủ điều kiện cọc 30%"), findsOneWidget);
+
+      // 4b. Tỷ lệ cọc động minDepositRate = 0.4 (40%) -> 35tr vẫn thiếu
+      await tester.pumpWidget(
+        wrapBanner(
+          const DebtWarningBanner(
+            payment: null,
+            orderPrice: 20000000,
+            groupTotalPriceVAT: 100000000,
+            approvedDeposit: 35000000,
+            minDepositRate: 0.4,
+          ),
+        ),
+      );
+      expect(find.text("KHÁCH HÀNG MỚI: Cần duyệt tiền cọc trước khi duyệt đơn"), findsOneWidget);
+      expect(find.textContaining("Yêu cầu tối thiểu 40%"), findsOneWidget);
+    });
+
+    testWidgets("Trạng thái 5: Khách mới chưa truyền orderPrice (ẩn mặc định, hiện khi alwaysShow)", (
+      tester,
+    ) async {
+      await tester.pumpWidget(wrapBanner(const DebtWarningBanner(payment: null)));
+      expect(find.text("KHÁCH HÀNG MỚI: Chưa cấu hình công nợ"), findsNothing);
+
+      await tester.pumpWidget(wrapBanner(const DebtWarningBanner(payment: null, alwaysShow: true)));
+      expect(find.text("KHÁCH HÀNG MỚI: Chưa cấu hình công nợ"), findsOneWidget);
+    });
+
+    testWidgets("Trạng thái 6: Khách cũ không giới hạn hạn mức (debtLimit == 0)", (tester) async {
+      await tester.pumpWidget(
+        wrapBanner(
+          DebtWarningBanner(
+            payment: buildOldPayment(debtCurrent: 10000000, pendingOutboundDebt: 5000000, debtLimit: 0),
+            orderPrice: 20000000,
+            alwaysShow: false,
+          ),
+        ),
+      );
+      expect(find.text("THÔNG TIN CÔNG NỢ: Không giới hạn hạn mức công nợ"), findsNothing);
+
+      await tester.pumpWidget(
+        wrapBanner(
+          DebtWarningBanner(
+            payment: buildOldPayment(debtCurrent: 10000000, pendingOutboundDebt: 5000000, debtLimit: 0),
+            orderPrice: 20000000,
+            alwaysShow: true,
+          ),
+        ),
+      );
+      expect(find.text("THÔNG TIN CÔNG NỢ: Không giới hạn hạn mức công nợ"), findsOneWidget);
+      expect(find.textContaining("Đơn đã duyệt chưa xuất: 5,000,000 đ"), findsOneWidget);
+    });
+
+    testWidgets("Trạng thái 7: Khách cũ trong hạn mức (ẩn khi alwaysShow=false, hiện khi alwaysShow=true)", (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        wrapBanner(
+          DebtWarningBanner(
+            payment: buildOldPayment(
+              debtCurrent: 20000000,
+              pendingOutboundDebt: 10000000,
+              debtLimit: 100000000,
+            ),
+            orderPrice: 20000000,
+            alwaysShow: false,
+          ),
+        ),
+      );
+      expect(find.text("THÔNG TIN CÔNG NỢ: Trong hạn mức cho phép"), findsNothing);
+
+      await tester.pumpWidget(
+        wrapBanner(
+          DebtWarningBanner(
+            payment: buildOldPayment(
+              debtCurrent: 20000000,
+              pendingOutboundDebt: 10000000,
+              debtLimit: 100000000,
+            ),
+            orderPrice: 20000000,
+            alwaysShow: true,
+          ),
+        ),
+      );
+      expect(find.text("THÔNG TIN CÔNG NỢ: Trong hạn mức cho phép"), findsOneWidget);
+      expect(find.textContaining("Còn khả dụng: 50,000,000 đ"), findsOneWidget);
+    });
+  });
+}

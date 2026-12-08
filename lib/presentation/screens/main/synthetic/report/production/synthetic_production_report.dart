@@ -221,7 +221,7 @@ class _SyntheticProductionReportState extends State<SyntheticProductionReport> {
 
                       // Nút chọn ngày / khoảng ngày
                       PickerDateHelper(
-                        width: 220,
+                        width: 250,
                         height: 38,
                         startDate: selectedStartDate,
                         endDate: selectedEndDate,

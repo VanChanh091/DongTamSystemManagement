@@ -77,7 +77,7 @@ class WaitingForPlanningState extends State<WaitingForPlanning> {
 
     isPlan = userController.canAccess(
       roles: ["manager"],
-      departments: ["Operation", "Sale"],
+      departments: ["Operation"],
       requireDept: true,
     );
 
@@ -253,15 +253,15 @@ class WaitingForPlanningState extends State<WaitingForPlanning> {
                       const SizedBox(width: 20),
 
                       //right button
-                      if (isPlan)
-                        ValueListenableBuilder(
-                          valueListenable: _selectedOrderIdNotifier,
-                          builder: (context, selectedOrderId, _) {
-                            final bool hasSelection =
-                                selectedOrderId != null && selectedOrderId.isNotEmpty;
+                      ValueListenableBuilder(
+                        valueListenable: _selectedOrderIdNotifier,
+                        builder: (context, selectedOrderId, _) {
+                          final bool hasSelection =
+                              selectedOrderId != null && selectedOrderId.isNotEmpty;
 
-                            return Row(
-                              children: [
+                          return Row(
+                            children: [
+                              if (isPlan) ...[
                                 //planning order
                                 AnimatedButton(
                                   onPressed:
@@ -320,19 +320,20 @@ class WaitingForPlanningState extends State<WaitingForPlanning> {
                                   backgroundColor: const Color(0xffEA4346),
                                 ),
                                 const SizedBox(width: 8),
-
-                                //filter
-                                buildDropdownItems(
-                                  value: type,
-                                  items: const ["unplanned", "partial", "planned"],
-                                  onChanged: (value) => changeFilter(value!),
-                                  itemLabelBuilder: (value) => filterOptions[value] ?? value,
-                                ),
-                                const SizedBox(width: 5),
                               ],
-                            );
-                          },
-                        ),
+
+                              //filter
+                              buildDropdownItems(
+                                value: type,
+                                items: const ["unplanned", "partial", "planned"],
+                                onChanged: (value) => changeFilter(value!),
+                                itemLabelBuilder: (value) => filterOptions[value] ?? value,
+                              ),
+                              const SizedBox(width: 5),
+                            ],
+                          );
+                        },
+                      ),
                     ],
                   ),
                 ),

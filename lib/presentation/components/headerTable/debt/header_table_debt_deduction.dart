@@ -11,7 +11,7 @@ List<GridColumn> buildDebtDeductionColumn({
   final List<Map<String, dynamic>> headers = [
     {"key": "index", "title": "STT"},
     {"key": "requestType", "title": "Loại Yêu Cầu"},
-    {"key": "orderId", "title": "Mã Đơn Hàng"},
+    {"key": "orderGroupCode", "title": "Mã Đơn Tổng"},
     {"key": "customerName", "title": "Tên Khách Hàng"},
     {"key": "createdAt", "title": "Ngày Yêu Cầu"},
     {"key": "amountRequested", "title": "Số Tiền Yêu Cầu"},

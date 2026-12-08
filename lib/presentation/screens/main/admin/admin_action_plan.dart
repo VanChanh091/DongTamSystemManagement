@@ -222,9 +222,9 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
             ActionPlanRowConfig.number("Số lượng đơn hàng", m.planning["totalOrders"]),
             ActionPlanRowConfig.number("Số đơn trễ KH", m.planning["lateOrders"]),
             ActionPlanRowConfig.percent("Tỷ lệ trễ KH (%)", m.planning["lateRate"]),
-            ActionPlanRowConfig.percent("Mục tiêu đúng hạn (%)", m.planning["targetRate"]),
+            ActionPlanRowConfig.percent("Mục tiêu đúng lịch (%)", m.planning["targetRate"]),
             ActionPlanRowConfig.percent(
-              "Kết quả đúng hạn (%)",
+              "Kết quả đúng lịch (%)",
               m.planning["actualRate"],
               highlight: true,
             ),
@@ -536,7 +536,8 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
       ),
       _buildKpiCard(
         title: "Nợ Quá Hạn",
-        valueText: totalDebt > 0 ? "${OrderModel.formatCurrency(overdueDebt)} đ" : "Chưa chốt kỳ nợ",
+        valueText:
+            totalDebt > 0 ? "${OrderModel.formatCurrency(overdueDebt)} đ" : "Chưa chốt kỳ nợ",
         subText:
             totalDebt > 0
                 ? "Tổng nợ: ${OrderModel.formatCurrency(totalDebt)} đ • Mục tiêu: ≤ ${debtTarget.toStringAsFixed(0)}%"

@@ -118,9 +118,8 @@ class _ManageOrderState extends State<AdminOrder> {
       context: context,
       title: "Xin Admin phê duyệt",
       content:
-          "Đẩy đơn hàng ${selectedOrder!.orderId} sang danh sách chờ Admin duyệt vượt thẩm quyền?",
+          "Chuyển đơn hàng ${selectedOrder!.orderId} sang danh sách chờ Admin duyệt vượt thẩm quyền?",
       confirmText: "Gửi Admin",
-      confirmColor: Colors.orange.shade700,
     );
 
     if (!confirm || !mounted) return;
@@ -157,7 +156,6 @@ class _ManageOrderState extends State<AdminOrder> {
       title: "Xác nhận duyệt vượt hạn mức",
       content: "Bạn có chắc muốn duyệt vượt hạn mức cho đơn hàng ${selectedOrder?.orderId}?",
       confirmText: "Xác Nhận",
-      confirmColor: Colors.orange.shade700,
     );
 
     if (confirm) {
@@ -340,7 +338,7 @@ class _ManageOrderState extends State<AdminOrder> {
 
                               Expanded(
                                 child: _buildFilterTabButton(
-                                  label: "Xin duyệt vượt HM",
+                                  label: "Xin Admin duyệt",
                                   count: escalatedOrders.length,
                                   isSelected: _selectedFilterTab == 1,
                                   onTap: () {
@@ -362,7 +360,7 @@ class _ManageOrderState extends State<AdminOrder> {
                                     child: Text(
                                       _selectedFilterTab == 0
                                           ? "Không có đơn chờ duyệt"
-                                          : "Không có đơn xin duyệt vượt hạn mức",
+                                          : "Không có đơn xin Admin duyệt",
                                       style: GoogleFonts.inter(
                                         fontSize: 15,
                                         color: Colors.grey.shade600,
@@ -545,7 +543,7 @@ class _ManageOrderState extends State<AdminOrder> {
                                                                     CrossAxisAlignment.end,
                                                                 children: [
                                                                   Text(
-                                                                    "Tổng: ${OrderModel.formatCurrency(ordersPending.totalPrice)} đ",
+                                                                    "Tổng: ${OrderModel.formatCurrency(ordersPending.totalPriceVAT)} đ",
                                                                     style: GoogleFonts.inter(
                                                                       color: Colors.blue.shade600,
                                                                       fontSize: 13,
@@ -903,7 +901,9 @@ class _ManageOrderState extends State<AdminOrder> {
             DebtWarningBanner(
               payment: selectedOrder!.customer?.payment,
               orderPrice: selectedOrder!.totalPriceVAT,
+              groupTotalPriceVAT: selectedOrder!.groupTotalPriceVAT,
               approvedDeposit: selectedOrder!.approvedDeposit,
+              minDepositRate: selectedOrder!.minDepositRate ?? 0.3,
               hasOverdueDebt: selectedOrder!.hasOverdueDebt,
               isForAdmin: true,
               alwaysShow: true,

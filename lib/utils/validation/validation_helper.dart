@@ -466,4 +466,45 @@ class ValidationHelper {
       borderRadius: BorderRadius.circular(12),
     );
   }
+
+  static List<int> parseClosingDays(String rawText) {
+    return rawText
+        .split(",")
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .map(int.tryParse)
+        .whereType<int>()
+        .toList();
+  }
+
+  static String? validateClosingDaysInput({required String paymentCode, required String rawText}) {
+    if (paymentCode != "monthly" && paymentCode != "custom_days") {
+      return null;
+    }
+
+    final tokens = rawText.split(",").map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    if (tokens.isEmpty) {
+      return paymentCode == "monthly"
+          ? "Vui lòng nhập ngày chốt trong tháng (1..31)"
+          : "Kiểu tùy chỉnh phải nhập ít nhất 1 ngày chốt (VD: 15, 30)";
+    }
+
+    final parsedDays = <int>[];
+    for (final token in tokens) {
+      final day = int.tryParse(token);
+      if (day == null) {
+        return "Ngày chốt phải là số nguyên";
+      }
+      if (day < 1 || day > 31) {
+        return "Ngày chốt không hợp lệ";
+      }
+      parsedDays.add(day);
+    }
+
+    if (paymentCode == "monthly" && parsedDays.length >= 2) {
+      return "Bắt buộc chọn kiểu 'Tùy chỉnh'";
+    }
+
+    return null;
+  }
 }

@@ -1,5 +1,4 @@
 import "package:dongtam/data/models/customer/customer_model.dart";
-import "package:dongtam/data/models/order/order_model.dart";
 import "package:dongtam/data/models/user/user_user_model.dart";
 import "package:dongtam/utils/helper/helper_model.dart";
 
@@ -16,13 +15,14 @@ class DebtDeductionRequestModel {
   final String status;
   final DateTime? createdAt;
   final double currentDebt;
+  final String? orderGroupCode;
+  final double? groupTotalPriceVAT;
+  final int? itemCount;
+  final double? minDepositRate;
 
   //FK
   final String customerId;
   final CustomerModel? Customer;
-
-  final String? orderId;
-  final OrderModel? Order;
 
   final int userId;
   final UserUserModel? User;
@@ -40,12 +40,14 @@ class DebtDeductionRequestModel {
     required this.status,
     this.createdAt,
     this.currentDebt = 0,
+    this.orderGroupCode,
+    this.groupTotalPriceVAT,
+    this.itemCount,
+    this.minDepositRate,
 
     //FK
     required this.customerId,
     required this.Customer,
-    this.orderId,
-    this.Order,
     required this.userId,
     required this.User,
   });
@@ -64,12 +66,15 @@ class DebtDeductionRequestModel {
       status: json["status"] ?? "",
       createdAt: json["createdAt"] != null ? DateTime.tryParse(json["createdAt"].toString()) : null,
       currentDebt: toDouble(json["currentDebt"]),
+      orderGroupCode: json["orderGroupCode"] ?? json["orderId"],
+      groupTotalPriceVAT:
+          json["groupTotalPriceVAT"] != null ? toDouble(json["groupTotalPriceVAT"]) : null,
+      itemCount: json["itemCount"] != null ? toInt(json["itemCount"]) : null,
+      minDepositRate: json["minDepositRate"] != null ? toDouble(json["minDepositRate"]) : null,
 
       //FK
       customerId: json["customerId"] ?? "",
       Customer: json["Customer"] != null ? CustomerModel.fromJson(json["Customer"]) : null,
-      orderId: json["orderId"],
-      Order: json["Order"] != null ? OrderModel.fromJson(json["Order"]) : null,
       userId: toInt(json["userId"]),
       User: json["User"] != null ? UserUserModel.fromJson(json["User"]) : null,
     );

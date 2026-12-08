@@ -97,11 +97,25 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
     final targetId =
         (isEdit || widget.initialOrder != null) ? _orderIdController.text.trim() : _selectedOrderId;
     if (targetId == null || targetId.isEmpty) {
-      return widget.initialOrder ?? widget.debtDeduction?.Order;
+      return widget.initialOrder;
     }
     return _customerPendingOrders.where((o) => o.orderId == targetId).firstOrNull ??
-        widget.initialOrder ??
-        widget.debtDeduction?.Order;
+        widget.initialOrder;
+  }
+
+  double get _selectedGroupTotalVat {
+    if (isEdit && widget.debtDeduction?.groupTotalPriceVAT != null) {
+      return widget.debtDeduction!.groupTotalPriceVAT!;
+    }
+    final order = _selectedOrder;
+    return order?.groupTotalPriceVAT ?? order?.totalPriceVAT ?? 0;
+  }
+
+  double get _effectiveMinDepositRate {
+    if (isEdit && widget.debtDeduction?.minDepositRate != null) {
+      return widget.debtDeduction!.minDepositRate!;
+    }
+    return _selectedOrder?.minDepositRate ?? 0.3;
   }
 
   @override
@@ -120,18 +134,14 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
       _selectedCustomerId = item.customerId;
       _customerIdController.text = item.customerId;
       _customerNameController.text = item.Customer?.customerName ?? "";
-      _selectedOrderId = item.orderId;
-      _orderIdController.text = item.orderId ?? "";
+      _selectedOrderId = item.orderGroupCode;
+      _orderIdController.text = item.orderGroupCode ?? "";
       _noteController.text = item.note ?? "";
 
       if (_customerNameController.text.isEmpty && item.customerId.isNotEmpty) {
         _fetchCustomerName(item.customerId);
       }
       _amountController.text = OrderModel.formatCurrency(item.amountRequested);
-
-      if (item.Order != null) {
-        _customerPendingOrders = [item.Order!];
-      }
     } else {
       if (widget.initialRequestType == DebtRequestType.orderDeposit.apiValue ||
           widget.initialOrder != null) {
@@ -143,8 +153,9 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
         _customerNameController.text = widget.initialCustomer!.customerName;
       }
       if (widget.initialOrder != null) {
-        _selectedOrderId = widget.initialOrder!.orderId;
-        _orderIdController.text = widget.initialOrder!.orderId;
+        final groupCode = OrderModel.extractGroupPrefix(widget.initialOrder!.orderId);
+        _selectedOrderId = groupCode;
+        _orderIdController.text = groupCode;
         _customerPendingOrders = [widget.initialOrder!];
       } else if (widget.initialCustomer != null && isDeposit) {
         _loadPendingOrdersForCustomer(widget.initialCustomer!.customerId);
@@ -237,7 +248,7 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
           amountRequested: amount,
           paymentMethod: _paymentMethod.apiValue,
           requestType: _requestType.apiValue,
-          orderId: isDeposit ? _selectedOrderId : null,
+          orderGroupCode: isDeposit ? _selectedOrderId : null,
           note: note.isNotEmpty ? note : null,
         );
       }
@@ -251,7 +262,7 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
             isEdit
                 ? "Cập nhật yêu cầu thành công!"
                 : isDeposit
-                ? "Tạo phiếu cọc đơn hàng thành công, đang chờ Kế toán duyệt!"
+                ? "Tạo phiếu cọc đơn hàng thành công, đang chờ duyệt!"
                 : "Tạo yêu cầu cấn trừ nợ thành công!",
           );
 
@@ -385,6 +396,7 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
             return null;
           },
         ),
+        if (isDeposit) _buildLowDepositNotice(),
         const SizedBox(height: 12),
 
         // payment method
@@ -429,13 +441,54 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
     );
   }
 
+  Widget _buildLowDepositNotice() {
+    final totalVat = _selectedGroupTotalVat;
+    final rate = _effectiveMinDepositRate;
+    final minDeposit = (totalVat * rate).round();
+    if (minDeposit <= 0) return const SizedBox.shrink();
+
+    final percent = (rate * 100).round();
+
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _amountController,
+      builder: (context, value, _) {
+        final typedAmount = toDouble(value.text);
+        if (typedAmount <= 0 || typedAmount >= minDeposit) {
+          return const SizedBox.shrink();
+        }
+
+        return Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, size: 16, color: Colors.orange.shade800),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  "Số tiền cọc thấp hơn $percent% (${OrderModel.formatCurrency(minDeposit)} đ). Đơn hàng sẽ cần Admin duyệt.",
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.orange.shade900,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildDepositQuickFill() {
-    final totalVat = _selectedOrder?.totalPriceVAT ?? 0;
-    final suggested30 = (totalVat * 0.3).round();
+    final totalVat = _selectedGroupTotalVat;
+    final rate = _effectiveMinDepositRate;
+    final percent = (rate * 100).round();
+    final suggestedMin = (totalVat * rate).round();
 
-    if (suggested30 <= 0) return const SizedBox.shrink();
+    if (suggestedMin <= 0) return const SizedBox.shrink();
 
-    final suggestedStr = OrderModel.formatCurrency(suggested30);
+    final suggestedStr = OrderModel.formatCurrency(suggestedMin);
 
     return Padding(
       padding: const EdgeInsets.only(top: 10),
@@ -456,8 +509,8 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    "Gợi ý: 30% giá trị đơn - $suggestedStr đ",
-                    style: TextStyle(
+                    "Cần cọc tối thiểu $percent%: $suggestedStr đ",
+                    style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF1E3A8A),
@@ -465,11 +518,11 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
                   ),
 
                   ElevatedButton.icon(
-                    onPressed: () => _fillSuggestedDeposit(suggested30),
+                    onPressed: () => _fillSuggestedDeposit(suggestedMin),
                     icon: const Icon(Icons.bolt_rounded, size: 16, color: Colors.white),
-                    label: const Text(
-                      "Điền 30%",
-                      style: TextStyle(
+                    label: Text(
+                      "Điền $percent%",
+                      style: const TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
@@ -567,7 +620,7 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
   Widget _buildOrderField(Color themeColor) {
     if (isEdit || widget.initialOrder != null) {
       return BaseValidateInput(
-        label: "Mã Đơn Hàng Cọc",
+        label: "Mã Đơn Hàng Tổng",
         controller: _orderIdController,
         icon: Icons.receipt_long,
         iconColor: Colors.grey,
@@ -594,11 +647,12 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
       items:
           _customerPendingOrders.map((order) {
             final priceStr = OrderModel.formatCurrency(order.totalPriceVAT ?? 0);
+            final countLabel = order.itemCount != null ? " (${order.itemCount} mã)" : "";
 
             return DropdownMenuItem<String>(
               value: order.orderId,
               child: Text(
-                "${order.orderId} • Tổng Tiền (VAT): $priceStr đ",
+                "${order.orderId}$countLabel • Tổng Tiền (VAT): $priceStr đ",
                 overflow: TextOverflow.ellipsis,
               ),
             );
