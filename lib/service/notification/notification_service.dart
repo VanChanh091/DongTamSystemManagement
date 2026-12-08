@@ -2,6 +2,7 @@ import "package:dio/dio.dart";
 import "package:dongtam/data/models/notification/notification_model.dart";
 import "package:dongtam/utils/handleError/dio_client.dart";
 import "package:dongtam/utils/helper/helper_service.dart";
+import "package:intl/intl.dart";
 
 class NotificationService {
   final Dio dioService = DioClient().dio;
@@ -36,7 +37,8 @@ class NotificationService {
       body: {
         "orderId": orderId,
         "requestType": requestType,
-        "newDeliveryDate": newDeliveryDate?.toIso8601String(),
+        "newDeliveryDate":
+            newDeliveryDate != null ? DateFormat("yyyy-MM-dd").format(newDeliveryDate) : null,
         "reason": reason,
       },
     );
