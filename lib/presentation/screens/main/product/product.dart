@@ -71,7 +71,7 @@ class _ProductPageState extends State<ProductPage> {
   void initState() {
     super.initState();
 
-    isSale = userController.canAccess(departments: ["Sale"], requireDept: true);
+    isSale = userController.canAccess(departments: ["Sale"], roles: ["manager"], requireDept: true);
     loadProduct();
 
     columns = buildProductColumn(themeController: themeController, zoomNotifier: _zoomNotifier);
@@ -248,30 +248,30 @@ class _ProductPageState extends State<ProductPage> {
                       const SizedBox(width: 20),
 
                       //right button
-                      if (isSale)
-                        ValueListenableBuilder(
-                          valueListenable: _selectedProductIdNotifier,
-                          builder: (context, selectedProductId, _) {
-                            final bool hasSelection =
-                                selectedProductId != null && selectedProductId.isNotEmpty;
+                      ValueListenableBuilder(
+                        valueListenable: _selectedProductIdNotifier,
+                        builder: (context, selectedProductId, _) {
+                          final bool hasSelection =
+                              selectedProductId != null && selectedProductId.isNotEmpty;
 
-                            return Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                //export excel
-                                AnimatedButton(
-                                  onPressed: () async {
-                                    showDialog(
-                                      context: context,
-                                      builder: (_) => DialogExportCusOrProd(isProduct: true),
-                                    );
-                                  },
-                                  label: "Xuất Excel",
-                                  icon: Symbols.file_download,
-                                  backgroundColor: themeController.buttonColor,
-                                ),
-                                const SizedBox(width: 8),
+                          return Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              //export excel
+                              AnimatedButton(
+                                onPressed: () async {
+                                  showDialog(
+                                    context: context,
+                                    builder: (_) => DialogExportCusOrProd(isProduct: true),
+                                  );
+                                },
+                                label: "Xuất Excel",
+                                icon: Symbols.file_download,
+                                backgroundColor: themeController.buttonColor,
+                              ),
+                              const SizedBox(width: 8),
 
+                              if (isSale) ...[
                                 //add
                                 AnimatedButton(
                                   onPressed: () {
@@ -310,9 +310,10 @@ class _ProductPageState extends State<ProductPage> {
                                 ),
                                 const SizedBox(width: 3),
                               ],
-                            );
-                          },
-                        ),
+                            ],
+                          );
+                        },
+                      ),
                     ],
                   ),
                 ),

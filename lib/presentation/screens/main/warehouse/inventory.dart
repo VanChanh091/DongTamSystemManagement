@@ -78,6 +78,7 @@ class _InventoryState extends State<Inventory> {
 
   //flag
   late bool canEdit;
+  late bool canViewTotalValue;
   bool isTextFieldEnabled = false;
   bool isSearching = false; //dùng để phân trang cho tìm kiếm
   bool _isSelectionChange = false;
@@ -94,6 +95,8 @@ class _InventoryState extends State<Inventory> {
       departments: ["Operation", "Delivery", "Accountant"],
       requireDept: true,
     );
+    canViewTotalValue =
+        canEdit || userController.canAccess(departments: ["Sale"], requireDept: true);
 
     loadInventory();
 
@@ -300,14 +303,15 @@ class _InventoryState extends State<Inventory> {
                           const SizedBox(width: 20),
 
                           //right button
-                          if (canEdit) ...[
+                          if (canViewTotalValue) ...[
                             ValueListenableBuilder(
                               valueListenable: _selectedInventoryIdsNotifier,
                               builder: (context, selectedInventoryId, _) {
                                 return Row(
                                   mainAxisAlignment: MainAxisAlignment.end,
                                   children: [
-                                    //outbound
+                                    if (canEdit) ...[
+                                      //outbound
                                     AnimatedButton(
                                       onPressed: () async {
                                         if (!context.mounted) return;
@@ -394,6 +398,7 @@ class _InventoryState extends State<Inventory> {
                                       backgroundColor: themeController.buttonColor,
                                     ),
                                     const SizedBox(width: 8),
+                                    ],
 
                                     //filter
                                     buildDropdownItems(
@@ -410,10 +415,11 @@ class _InventoryState extends State<Inventory> {
                                           },
                                       itemLabelBuilder: (value) => filterOptions[value] ?? value,
                                     ),
-                                    const SizedBox(width: 8),
+                                    if (canEdit) ...[
+                                      const SizedBox(width: 8),
 
-                                    //popup menu
-                                    PopupMenuButton<String>(
+                                      //popup menu
+                                      PopupMenuButton<String>(
                                       icon: const Icon(Icons.more_vert, color: Colors.black),
                                       color: Colors.white,
                                       onSelected: (value) async {
@@ -545,7 +551,8 @@ class _InventoryState extends State<Inventory> {
                                               ),
                                             ),
                                           ],
-                                    ),
+                                      ),
+                                    ],
                                     const SizedBox(width: 5),
                                   ],
                                 );
@@ -557,7 +564,7 @@ class _InventoryState extends State<Inventory> {
                     ),
 
                     //total price
-                    if (canEdit) ...[
+                    if (canViewTotalValue) ...[
                       Padding(
                         padding: const EdgeInsets.only(right: 7),
                         child: FutureBuilder(

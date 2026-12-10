@@ -14,7 +14,7 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
     notifController: Get.find<NotificationController>(),
   );
 
-  // Các cụm dùng chung nhiều phòng ban -> sửa 1 chỗ ăn tất cả
+  // Các cụm dùng chung nhiều phòng ban
   GroupMenuConfig waitingCheckGroup([String label = "Hàng Chờ Kiểm"]) => GroupMenuConfig(
     icon: Icons.schedule,
     label: label,
@@ -113,6 +113,7 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
             c.waitingForPlanning(),
             c.paperProduction(),
             c.boxProduction(),
+            c.deliveryPlanning(),
             ...deliveryExecItems(),
           ],
         ),
@@ -129,6 +130,7 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
           icon: Icons.schedule,
           label: "Kế Hoạch",
           items: [
+            c.order(),
             c.waitingForPlanning(),
             c.planningPaper(),
             c.planningBox(),
@@ -148,7 +150,11 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
           items: [c.paperProduction(), c.boxProduction()],
         ),
         waitingCheckGroup(),
-        GroupMenuConfig(icon: Icons.warehouse, label: "Tồn Kho", items: inventoryItems()),
+        GroupMenuConfig(
+          icon: Icons.warehouse,
+          label: "Tồn Kho",
+          items: [c.outboundHistory(), ...inventoryItems()],
+        ),
       ],
     ),
 
@@ -199,7 +205,12 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
         GroupMenuConfig(
           label: "Giao Hàng",
           icon: Symbols.airport_shuttle,
-          items: [...deliveryExecItems(), c.outboundHistory(), ...inventoryItems()],
+          items: [
+            c.deliveryPlanning(),
+            ...deliveryExecItems(),
+            c.outboundHistory(),
+            ...inventoryItems(),
+          ],
         ),
         waitingCheckGroup(),
         GroupMenuConfig(

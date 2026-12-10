@@ -12,14 +12,35 @@ class HelperService {
 
   void handleDioException(DioException e, String defaultMessage) {
     if (e.response != null) {
+      final data = e.response?.data;
+      final mapData = data is Map ? data : null;
       throw ApiException(
         status: e.response?.statusCode,
-        message: e.response?.data?["message"] ?? defaultMessage,
-        errorCode: e.response?.data?["errorCode"],
+        message: mapData?["message"]?.toString() ?? defaultMessage,
+        errorCode: mapData?["errorCode"]?.toString(),
       );
     } else {
       throw Exception("Network Error: ${e.message}");
     }
+  }
+
+  Never _throwGetError(String endpoint, Object error, StackTrace stackTrace) {
+    AppLogger.e("Failed to load data from $endpoint", error: error, stackTrace: stackTrace);
+
+    if (error is ApiException) throw error;
+
+    if (error is DioException) {
+      if (error.response?.statusCode == 403) {
+        throw ApiException(
+          status: 403,
+          message: "Bạn không có quyền truy cập trang này",
+          errorCode: "NO_PERMISSION",
+        );
+      }
+      handleDioException(error, "Không thể tải dữ liệu");
+    }
+
+    throw Exception("Không thể tải dữ liệu");
   }
 
   //get data pagination
@@ -66,8 +87,7 @@ class HelperService {
 
       return result;
     } catch (e, s) {
-      AppLogger.e("Failed to load data from $endpoint\nError: $e\nStackTrace: $s");
-      throw Exception("Failed to load data from $endpoint: $e");
+      _throwGetError(endpoint, e, s);
     }
   }
 
@@ -92,9 +112,7 @@ class HelperService {
 
       return data.map((json) => fromJson(json as Map<String, dynamic>)).toList();
     } catch (e, s) {
-      AppLogger.e("Failed to load data from $endpoint\nError: $e\nStackTrace: $s");
-
-      throw Exception("Failed to load data from $endpoint: $e");
+      _throwGetError(endpoint, e, s);
     }
   }
 
@@ -123,9 +141,8 @@ class HelperService {
       }
 
       return null;
-    } catch (e) {
-      AppLogger.e("Failed to load data from $endpoint\nError: $e");
-      throw Exception("Failed to load data from $endpoint: $e");
+    } catch (e, s) {
+      _throwGetError(endpoint, e, s);
     }
   }
 
@@ -156,8 +173,7 @@ class HelperService {
 
       return parser(data);
     } catch (e, s) {
-      AppLogger.e("Failed to load data from $endpoint", error: e, stackTrace: s);
-      throw Exception("Failed to load data from $endpoint: $e");
+      _throwGetError(endpoint, e, s);
     }
   }
 

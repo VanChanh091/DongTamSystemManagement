@@ -66,7 +66,11 @@ class _OrderAcceptAndPlanningState extends State<OrderAccept> {
   void initState() {
     super.initState();
 
-    isManager = userController.canAccess(roles: ["manager", "admin"]);
+    isManager = userController.canAccess(
+      roles: ["manager"],
+      departments: ["Sale"],
+      requireDept: true,
+    );
     isSale = userController.canAccess(departments: ["Sale"], requireDept: true);
     loadOrders(ownOnly: isSeenOrder);
 

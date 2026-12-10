@@ -56,6 +56,7 @@ class PlanningService {
       if (e.response?.statusCode == 403) {
         throw Exception("NO_PERMISSION");
       }
+      HelperService().handleDioException(e, "Không thể tải kế hoạch sản xuất");
       rethrow;
     } catch (e, s) {
       AppLogger.e("Failed to get planning", error: e, stackTrace: s);

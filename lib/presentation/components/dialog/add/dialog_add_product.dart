@@ -195,6 +195,9 @@ class _ProductDialogState extends State<ProductDialog> {
         if ((label == "Mã Sản Phẩm") && (value == null || value.isEmpty)) {
           return "Không được để trống";
         }
+        if ((label == "Tên sản phẩm") && (value == null || value.trim().isEmpty)) {
+          return "Tên sản phẩm không được để trống";
+        }
 
         if (label == "Mã Sản Phẩm") {
           // Kiểm tra nếu có dấu tiếng Việt
@@ -203,8 +206,8 @@ class _ProductDialogState extends State<ProductDialog> {
             return "Mã sản phẩm không được có dấu tiếng Việt";
           }
 
-          // Regex kiểm tra ký tự đặc biệt nếu muốn
-          final pattern = RegExp(r"^[a-zA-Z0-9]+$");
+          // Khi thêm mới không cho phép ký tự đặc biệt; khi sửa cho phép dấu '-' trong mã đã sinh
+          final pattern = RegExp(checkId ? r"^[a-zA-Z0-9]+$" : r"^[a-zA-Z0-9-]+$");
           if (!pattern.hasMatch(value)) {
             return "Mã sản phẩm không được chứa ký tự đặc biệt";
           }
@@ -214,13 +217,6 @@ class _ProductDialogState extends State<ProductDialog> {
               return "Mã sản phẩm phải nhập 10 ký tự";
             } else if (value.length > 10) {
               return "Mã sản phẩm vượt quá 10 ký tự";
-            }
-
-            if (value.length == 10) {
-              final lastChar = value.substring(value.length - 1);
-              if (RegExp(r"[0-9]").hasMatch(lastChar)) {
-                return "Ký tự cuối không được là số";
-              }
             }
           }
         }
