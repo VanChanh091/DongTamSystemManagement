@@ -365,8 +365,7 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
                 label: "Số Ngày Công Nợ",
                 controller: _paymentTermDaysController,
                 icon: Icons.timelapse,
-                iconColor: isDaily ? Colors.grey : themeColor,
-                readOnly: isDaily,
+                iconColor: themeColor,
                 isNumberOnly: true,
                 validator: (val) {
                   if (isDaily) return null;
@@ -420,7 +419,13 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
             const SizedBox(width: 14),
 
             // closing days input
-            Expanded(child: _buildClosingDayField(isDaily: isDaily, isWeekly: isWeekly)),
+            Expanded(
+              child: _buildClosingDayField(
+                isDaily: isDaily,
+                isWeekly: isWeekly,
+                themeColor: isDaily ? Colors.grey : themeColor,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 20),
@@ -481,7 +486,11 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
     );
   }
 
-  Widget _buildClosingDayField({required bool isDaily, required bool isWeekly}) {
+  Widget _buildClosingDayField({
+    required bool isDaily,
+    required bool isWeekly,
+    required Color themeColor,
+  }) {
     if (isWeekly) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -513,6 +522,7 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
           label: _paymentTypeCode == "custom_days" ? "Ngày Chốt (VD: 15, 30)" : "Ngày Chốt Công Nợ",
           controller: _closingDaysController,
           icon: Icons.calendar_today,
+          iconColor: themeColor,
           readOnly: isDaily,
           validator: (value) {
             if (isDaily) return null;

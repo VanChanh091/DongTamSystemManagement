@@ -63,6 +63,9 @@ class _OrderDialogState extends State<OrderDialog> {
   List<ProductModel> allProducts = [];
   List<PaperClassificationItem> allPapers = [];
   CustomerModel? selectedCustomer;
+  bool _showDebtBanner = false;
+  bool _selectedCustomerHasOverdueDebt = false;
+  double _selectedCustomerMinDepositRate = 0.3;
   ProductModel? selectedProduct;
 
   double uploadProgress = 0.0;
@@ -187,6 +190,8 @@ class _OrderDialogState extends State<OrderDialog> {
 
     if (selectedOrder.customer != null) {
       selectedCustomer = selectedOrder.customer;
+      _selectedCustomerHasOverdueDebt = selectedOrder.hasOverdueDebt;
+      _selectedCustomerMinDepositRate = selectedOrder.minDepositRate ?? 0.3;
       customerNameController.text = selectedOrder.customer!.customerName;
       customerCompanyController.text = selectedOrder.customer!.companyName;
     }
@@ -714,6 +719,7 @@ class _OrderDialogState extends State<OrderDialog> {
 
             if (selectedOrder == null) return;
 
+            _showDebtBanner = selectedOrder.customer != null;
             _fillFormWithOrder(selectedOrder);
           },
           onChanged: (value) {
@@ -799,6 +805,9 @@ class _OrderDialogState extends State<OrderDialog> {
           onSelected: (customer) {
             setState(() {
               selectedCustomer = customer;
+              _showDebtBanner = true;
+              _selectedCustomerHasOverdueDebt = customer.hasOverdueDebt;
+              _selectedCustomerMinDepositRate = customer.minDepositRate ?? 0.3;
             });
             customerIdController.text = customer.customerId;
             customerNameController.text = customer.customerName;
@@ -822,6 +831,9 @@ class _OrderDialogState extends State<OrderDialog> {
                 if (mounted) {
                   setState(() {
                     selectedCustomer = null;
+                    _showDebtBanner = false;
+                    _selectedCustomerHasOverdueDebt = false;
+                    _selectedCustomerMinDepositRate = 0.3;
                   });
                   customerNameController.clear();
                   customerCompanyController.clear();
@@ -1222,7 +1234,13 @@ class _OrderDialogState extends State<OrderDialog> {
                             ),
                           ],
                         ),
-                        DebtWarningBanner(payment: selectedCustomer?.payment),
+                        DebtWarningBanner(
+                          payment: selectedCustomer?.payment,
+                          minDepositRate: _selectedCustomerMinDepositRate,
+                          hasOverdueDebt: _selectedCustomerHasOverdueDebt,
+                          isForAdmin: _showDebtBanner,
+                          alwaysShow: _showDebtBanner,
+                        ),
 
                         //base info
                         buildingCard(

@@ -178,9 +178,45 @@ class DebtWarningBanner extends StatelessWidget {
     ];
 
     final matched = banners.firstWhere((item) => item.when);
-    if (!matched.visible) return const SizedBox.shrink();
-
-    return _buildContainer(matched);
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      clipBehavior: Clip.hardEdge,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 240),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        layoutBuilder: (currentChild, previousChildren) {
+          return Stack(
+            alignment: Alignment.topCenter,
+            children: [
+              ...previousChildren,
+              if (currentChild != null) currentChild,
+            ],
+          );
+        },
+        transitionBuilder: (child, animation) {
+          return FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, -0.08),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
+          );
+        },
+        child:
+            matched.visible
+                ? KeyedSubtree(
+                  key: ValueKey("${matched.title}|${matched.desc}"),
+                  child: _buildContainer(matched),
+                )
+                : const SizedBox(key: ValueKey("hidden"), width: double.infinity),
+      ),
+    );
   }
 
   Widget _buildContainer(_BannerItem item) {

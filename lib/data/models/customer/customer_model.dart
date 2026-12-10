@@ -21,6 +21,8 @@ class CustomerModel {
   //FK
   final int? userId;
   final CustomerPaymentModel? payment;
+  final bool hasOverdueDebt;
+  final double? minDepositRate;
   final List<OutboundHistoryModel>? outboundHistory;
   final List<PaymentReceiptModel>? PaymentReceipt;
 
@@ -42,6 +44,8 @@ class CustomerModel {
     //FK
     this.userId,
     this.payment,
+    this.hasOverdueDebt = false,
+    this.minDepositRate,
     this.outboundHistory,
     this.PaymentReceipt,
   });
@@ -66,6 +70,8 @@ class CustomerModel {
               ? DateTime.tryParse(json["createdAt"].toString())
               : null,
       payment: json["payment"] != null ? CustomerPaymentModel.fromJson(json["payment"]) : null,
+      hasOverdueDebt: json["hasOverdueDebt"] ?? false,
+      minDepositRate: json["minDepositRate"] != null ? toDouble(json["minDepositRate"]) : null,
       outboundHistory:
           json["OutboundHistory"] != null
               ? List<OutboundHistoryModel>.from(
