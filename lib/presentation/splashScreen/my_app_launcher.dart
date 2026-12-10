@@ -46,6 +46,7 @@ class _MyAppLauncherState extends State<MyAppLauncher> {
     SecureStorageService secureStorage = SecureStorageService();
     await secureStorage.deleteToken();
     await secureStorage.deleteUserId();
+    await secureStorage.deleteFullName();
     await secureStorage.deleteRole();
     await secureStorage.deleteDepartment();
     await secureStorage.deletePermission();

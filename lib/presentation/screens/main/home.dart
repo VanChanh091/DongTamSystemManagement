@@ -205,7 +205,7 @@ class _HomePageState extends State<HomePage> {
                   padding: const EdgeInsets.only(top: 8, bottom: 6),
                   child: Image.asset("assets/images/logoDT.png", width: 40, height: 40),
                 ),
-              const SizedBox(height: 16),
+              SizedBox(height: _isSidebarOpen ? 8 : 16),
 
               Expanded(
                 child: SingleChildScrollView(
@@ -237,22 +237,83 @@ class _HomePageState extends State<HomePage> {
 
   //logo DT
   Widget _buildLogoSection() {
-    return Center(
-      child: Column(
-        children: [
-          Image.asset("assets/images/logoDT.png", width: 150, height: 150),
-          const SizedBox(height: 5),
-          Text(
-            "Bao Bì Đồng Tâm",
-            style: GoogleFonts.inter(
-              color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-            ),
+    return ClipRect(
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const NeverScrollableScrollPhysics(),
+        child: SizedBox(
+          width: _sidebarOpenWidth,
+          child: Column(
+            children: [
+              Image.asset("assets/images/logoDT.png", width: 150, height: 150),
+              const SizedBox(height: 5),
+              Text(
+                "Bao Bì Đồng Tâm",
+                style: GoogleFonts.inter(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              _buildUserBadge(),
+              const SizedBox(height: 12),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: Divider(color: Colors.white24, height: 1),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
+  }
+
+  Widget _buildUserBadge() {
+    return Obx(() {
+      final isAdmin = userController.role.value == "admin";
+      final fullName = userController.fullName.value.trim();
+
+      final displayText = isAdmin ? "Admin" : fullName;
+      if (displayText.isEmpty) {
+        return const SizedBox.shrink();
+      }
+
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isAdmin ? Icons.admin_panel_settings_outlined : Icons.person_outline,
+                color: Colors.white,
+                size: 16,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  "Xin Chào: $displayText",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    });
   }
 
   //logout

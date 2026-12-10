@@ -72,4 +72,17 @@ class SecureStorageService {
   Future<void> deleteUserId() async {
     await _storage.delete(key: "user_id");
   }
+
+  //============================FULL NAME=================================
+  Future<void> saveFullName(String fullName) async {
+    await _storage.write(key: "user_full_name", value: fullName);
+  }
+
+  Future<String?> getFullName() async {
+    return await _storage.read(key: "user_full_name");
+  }
+
+  Future<void> deleteFullName() async {
+    await _storage.delete(key: "user_full_name");
+  }
 }

@@ -7,6 +7,7 @@ class UserController extends GetxController {
   final SecureStorageService storage = SecureStorageService();
 
   RxInt userId = 0.obs;
+  RxString fullName = "".obs;
   RxString role = "".obs;
   RxString department = "".obs;
   RxList<String> permissions = <String>[].obs;
@@ -14,11 +15,13 @@ class UserController extends GetxController {
   Future<void> loadUserData() async {
     try {
       String? storedUserId = await storage.getUserId();
+      String? storedFullName = await storage.getFullName();
       String? storedRole = await storage.getRole();
       String? storedDepartment = await storage.getDepartment();
       String? storedPermissions = await storage.getPermission();
 
       if (storedUserId != null) userId.value = int.parse(storedUserId);
+      if (storedFullName != null) fullName.value = storedFullName;
       if (storedRole != null) role.value = storedRole;
       if (storedDepartment != null) department.value = storedDepartment;
 
@@ -93,6 +96,7 @@ class UserController extends GetxController {
 
   void clearUser() {
     userId.value = 0;
+    fullName.value = "";
     role.value = "";
     department.value = "";
     permissions.clear();

@@ -66,6 +66,7 @@ class AuthService {
         //get user object
         final user = response.data['user'] as Map<String, dynamic>;
         int userId = user['userId'];
+        String fullName = (user['fullName'] ?? '').toString();
         String role = user['role'];
         String department = user['department'];
         List<String> permissions = List<String>.from(user['permissions']);
@@ -74,6 +75,7 @@ class AuthService {
         await secureStorage.saveToken(token);
         await Future.wait([
           secureStorage.saveUserId(userId),
+          secureStorage.saveFullName(fullName),
           secureStorage.saveRole(role),
           secureStorage.saveDepartment(department),
           secureStorage.savePermission(jsonEncode(permissions)),
@@ -82,6 +84,7 @@ class AuthService {
         // Cập nhật UserController với dữ liệu mới
         final userController = Get.find<UserController>();
         userController.userId.value = userId;
+        userController.fullName.value = fullName;
         userController.department.value = department;
         userController.permissions.value = permissions;
 
