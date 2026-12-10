@@ -15,7 +15,6 @@ class DeliveryEstimateDataSource extends DataGridSource {
 
   late List<DataGridRow> dbPaperDataGridRows;
   final formatter = DateFormat("dd/MM/yyyy");
-  final formatterDayCompleted = DateFormat("dd/MM/yyyy HH:mm:ss");
 
   DeliveryEstimateDataSource({
     required this.delivery,
@@ -25,6 +24,7 @@ class DeliveryEstimateDataSource extends DataGridSource {
     this.zoom = 1.0,
   }) {
     buildDataGridRows();
+    addColumnGroup(ColumnGroup(name: "dateShipping", sortGroupRows: false));
   }
 
   @override
@@ -39,11 +39,6 @@ class DeliveryEstimateDataSource extends DataGridSource {
       DataGridCell<int>(columnName: "index", value: index + 1),
       DataGridCell<String>(columnName: "orderId", value: paper.orderId),
       DataGridCell<String>(columnName: "orderIdCust", value: order?.orderIdCustomer ?? ""),
-      DataGridCell<String>(
-        columnName: "dateShipping",
-        value:
-            order?.dateRequestShipping != null ? formatter.format(order!.dateRequestShipping!) : "",
-      ),
       DataGridCell<String>(columnName: "delivered", value: paper.deliveryPlanned ?? ""),
 
       //customer
@@ -73,21 +68,69 @@ class DeliveryEstimateDataSource extends DataGridSource {
 
       // hidden technical fields
       DataGridCell<int>(columnName: "planningId", value: paper.planningId),
+      DataGridCell<String>(
+        columnName: "dateShipping",
+        value:
+            order.dateRequestShipping != null ? formatter.format(order.dateRequestShipping!) : "",
+      ),
     ];
   }
 
   void buildDataGridRows() {
     final int offset = (currentPage - 1) * pageSize;
 
+    // Sort a copy by shipping date ascending while preserving relative order for the same day.
+    final indexedDelivery = delivery.asMap().entries.toList()
+      ..sort((a, b) {
+        final dateA = a.value.order?.dateRequestShipping;
+        final dateB = b.value.order?.dateRequestShipping;
+
+        if (dateA == null && dateB == null) return a.key.compareTo(b.key);
+        if (dateA == null) return 1;
+        if (dateB == null) return -1;
+
+        final dayA = DateTime(dateA.year, dateA.month, dateA.day);
+        final dayB = DateTime(dateB.year, dateB.month, dateB.day);
+        final cmp = dayA.compareTo(dayB);
+        return cmp != 0 ? cmp : a.key.compareTo(b.key);
+      });
+
     dbPaperDataGridRows =
-        delivery.asMap().entries.map<DataGridRow>((entry) {
+        indexedDelivery.asMap().entries.map<DataGridRow>((entry) {
           int globalIndex = offset + entry.key;
-          final cells = buildDbPaperCells(entry.value, globalIndex);
+          final cells = buildDbPaperCells(entry.value.value, globalIndex);
 
           // debugPrint("Row has ${cells.length} cells");
 
           return DataGridRow(cells: cells);
         }).toList();
+  }
+
+  @override
+  Widget? buildGroupCaptionCellWidget(RowColumnIndex rowColumnIndex, String summaryValue) {
+    // Bắt ngày và số item, không phân biệt hoa thường
+    final regex = RegExp(r"^.*?:\s*(.*?)\s*-\s*(\d+)\s*items?$", caseSensitive: false);
+    final match = regex.firstMatch(summaryValue);
+
+    String displayDate = "";
+
+    if (match != null) {
+      final fullDate = match.group(1) ?? "";
+      displayDate = fullDate.split(" ").first; // chỉ lấy phần ngày
+    }
+
+    return Container(
+      width: double.infinity,
+      color: Colors.grey.shade200,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      alignment: Alignment.centerLeft,
+      child: Text(
+        displayDate.isNotEmpty
+            ? "📅 Ngày Dự Kiến: $displayDate"
+            : "📅 Ngày Dự Kiến: Không xác định",
+        style: TextStyle(fontWeight: FontWeight.bold, fontSize: (15 * zoom).clamp(12.0, 24.0)),
+      ),
+    );
   }
 
   @override

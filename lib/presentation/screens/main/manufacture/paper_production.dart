@@ -92,6 +92,7 @@ class _PaperProductionState extends State<PaperProduction> {
 
   //flag
   late bool isManagerProd;
+  late bool isSale;
   late bool permissionCheck;
   late bool isPlanningUser;
 
@@ -104,13 +105,15 @@ class _PaperProductionState extends State<PaperProduction> {
       roles: ["manager"],
       requireDept: true,
     );
-    permissionCheck = MachineHelper.machinePermissionKeys.any(
-      (key) => userController.permissions.contains(key),
-    );
+    isSale = userController.canAccess(departments: ["Sale"], requireDept: true);
     isPlanningUser = userController.canAccess(
       departments: ["Operation"],
       permissions: ["plan"],
       requireDept: true,
+    );
+
+    permissionCheck = MachineHelper.machinePermissionKeys.any(
+      (key) => userController.permissions.contains(key),
     );
 
     _initSocket = InitSocketManufacture(
@@ -134,6 +137,7 @@ class _PaperProductionState extends State<PaperProduction> {
       themeController: themeController,
       zoomNotifier: _zoomNotifier,
       page: "production",
+      showDateShipping: isSale,
     );
     ColumnWidthTable.loadWidths(tableKey: "queuePaper", columns: columns).then((w) {
       setState(() {
@@ -403,9 +407,7 @@ class _PaperProductionState extends State<PaperProduction> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       //left button
-                      if (userController.role.value == "admin" ||
-                          isManagerProd ||
-                          !permissionCheck)
+                      if (userController.role.value == "admin" || isManagerProd || !permissionCheck)
                         LeftButtonSearch(
                           selectedType: searchType,
                           types: const ["Tất cả", "Mã Đơn Hàng", "Tên Khách Hàng", "Khổ Cấp Giấy"],
@@ -833,6 +835,7 @@ class _PaperProductionState extends State<PaperProduction> {
             selectedPlanningIds: _selectedPlanningIdsNotifier.value,
             showGroup: showGroup,
             page: "production",
+            showDateShipping: isSale,
             zoom: _zoomNotifier.value,
             onRowTap: (PlanningPaperModel item) {
               showDialog(
@@ -881,7 +884,7 @@ class _PaperProductionState extends State<PaperProduction> {
                       widths: columnWidths,
                       zoom: zoom,
                     ),
-                    frozenColumnsCount: 5,
+                    frozenColumnsCount: isSale ? 6 : 5,
                     stackedHeaderRows: buildInspectPaperSHR(
                       themeController: themeController,
                       zoom: zoom,

@@ -8,7 +8,6 @@ const List<Map<String, dynamic>> _headerDeliveryEstimate = [
   {"key": "index", "title": "STT"},
   {"key": "orderId", "title": "Mã Đơn Hàng"},
   {"key": "orderIdCust", "title": "PO Khách"},
-  {"key": "dateShipping", "title": "Ngày Dự Kiến"},
   {"key": "delivered", "title": "Trạng Thái"},
 
   // Customer & Product
@@ -38,6 +37,7 @@ const List<Map<String, dynamic>> _headerDeliveryEstimate = [
 
   // Hidden
   {"key": "planningId", "title": "", "visible": false},
+  {"key": "dateShipping", "title": "Ngày Dự Kiến", "visible": false},
 ];
 
 List<GridColumn> buildDeliveryEstimateColumn({

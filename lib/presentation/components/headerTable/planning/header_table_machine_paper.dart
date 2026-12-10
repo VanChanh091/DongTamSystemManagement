@@ -7,11 +7,7 @@ final List<Map<String, dynamic>> _machinePaperColumns = [
   // planning
   {"key": "orderId", "title": "Mã Đơn Hàng"},
 
-  {
-    "key": "dateShipping",
-    "title": "Ngày Dự Kiến",
-    "visiblePages": ["planning"],
-  },
+  {"key": "dateShipping", "title": "Ngày Dự Kiến"},
 
   {"key": "customerName", "title": "Tên Khách Hàng"},
 
@@ -147,8 +143,12 @@ List<GridColumn> buildMachinePaperColumns({
   required ThemeController themeController,
   required ValueNotifier<double> zoomNotifier,
   required String page,
+  bool showDateShipping = false,
 }) => buildGridColumns(
-  headerConfig: _machinePaperColumns,
+  headerConfig: [
+    for (var item in _machinePaperColumns)
+      if (item["key"] != "dateShipping" || page == "planning" || showDateShipping) item,
+  ],
   themeController: themeController,
   zoomNotifier: zoomNotifier,
   page: page,
@@ -168,7 +168,16 @@ List<StackedHeaderRow> buildInspectPaperSHR({
           zoom: zoom,
         ),
         buildStackedHeaderCell(
-          columnNames: ["bottom", "fluteE", "fluteE2", "fluteB", "fluteC", "fluteA", "knife", "totalLoss"],
+          columnNames: [
+            "bottom",
+            "fluteE",
+            "fluteE2",
+            "fluteB",
+            "fluteC",
+            "fluteA",
+            "knife",
+            "totalLoss",
+          ],
           label: "Định Mức Phế Liệu",
           themeController: themeController,
           zoom: zoom,
@@ -216,7 +225,16 @@ List<StackedHeaderRow> buildProductionQueuePaperSHR({
           zoom: zoom,
         ),
         buildStackedHeaderCell(
-          columnNames: ["bottom", "fluteE", "fluteE2", "fluteB", "fluteC", "fluteA", "knife", "totalLoss"],
+          columnNames: [
+            "bottom",
+            "fluteE",
+            "fluteE2",
+            "fluteB",
+            "fluteC",
+            "fluteA",
+            "knife",
+            "totalLoss",
+          ],
           label: "Định Mức Phế Liệu (Kg)",
           themeController: themeController,
           zoom: zoom,

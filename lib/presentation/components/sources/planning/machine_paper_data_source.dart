@@ -16,6 +16,7 @@ class MachinePaperDatasource extends DataGridSource {
   UnsavedChangeController? unsavedChange;
   bool showGroup;
   String page;
+  bool showDateShipping;
   Function(PlanningPaperModel)? onRowTap;
 
   Map<String, int> orderIdCounts = {};
@@ -32,6 +33,7 @@ class MachinePaperDatasource extends DataGridSource {
     required this.page,
     this.unsavedChange,
     this.onRowTap,
+    this.showDateShipping = false,
     this.zoom = 1.0,
   }) {
     _calculateOrderIdCounts();
@@ -56,7 +58,7 @@ class MachinePaperDatasource extends DataGridSource {
     return [
       DataGridCell<String>(columnName: "orderId", value: planning.orderId),
 
-      if (page == "planning") ...[
+      if (page == "planning" || showDateShipping) ...[
         DataGridCell<String>(
           columnName: "dateShipping",
           value:
@@ -390,7 +392,7 @@ class MachinePaperDatasource extends DataGridSource {
           }
 
           TextStyle? customTextStyle;
-          if (page == "planning" && columnName == "dateShipping") {
+          if ((page == "planning" || showDateShipping) && columnName == "dateShipping") {
             final DateTime? shipDate = currentPlanning.order?.dateRequestShipping;
             if (shipDate != null) {
               final now = DateTime.now();
