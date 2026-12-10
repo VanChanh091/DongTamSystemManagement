@@ -1,4 +1,5 @@
 import "package:dongtam/presentation/components/dialog/chart/dialog_production_comparison_chart.dart";
+import "package:dongtam/presentation/components/dialog/chart/dialog_production_entity_comparison_chart.dart";
 import "package:dongtam/presentation/components/shared/animation/animated_button.dart";
 import "package:dongtam/presentation/components/shared/other/grid_resize_helper.dart";
 import "package:dongtam/presentation/components/shared/other/slider_zoom.dart";
@@ -191,37 +192,21 @@ class _SyntheticProductionReportState extends State<SyntheticProductionReport> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      isManager
-                          ? AnimatedButton(
-                            onPressed: () {
-                              showDialog(
-                                context: context,
-                                barrierDismissible: true,
-                                builder:
-                                    (context) => DialogProductionComparisonChart(
-                                      initialYear: selectedEndDate.year,
-                                      machineList:
-                                          _cachedProductionReport?.machines
-                                              .map((m) => m.dimensionKey)
-                                              .toList() ??
-                                          [],
-                                      workerList:
-                                          _cachedProductionReport?.workers
-                                              .map((w) => w.dimensionKey)
-                                              .toList() ??
-                                          [],
-                                    ),
-                              );
-                            },
-                            label: "Biểu đồ so sánh",
-                            icon: Icons.bar_chart_rounded,
-                          )
-                          : const SizedBox.shrink(),
+                      if (isManager)
+                        Builder(
+                          builder: (buttonContext) {
+                            return AnimatedButton(
+                              onPressed: () => _showComparisonChartMenu(buttonContext),
+                              label: "Biểu Đồ So Sánh ▾",
+                              icon: Icons.bar_chart_rounded,
+                            );
+                          },
+                        ),
                       const SizedBox(width: 12),
 
                       // Nút chọn ngày / khoảng ngày
                       PickerDateHelper(
-                        width: 250,
+                        width: 230,
                         height: 38,
                         startDate: selectedStartDate,
                         endDate: selectedEndDate,
@@ -272,6 +257,84 @@ class _SyntheticProductionReportState extends State<SyntheticProductionReport> {
         ),
       ],
     );
+  }
+
+  Future<void> _showComparisonChartMenu(BuildContext buttonContext) async {
+    const double menuWidth = 240;
+    final buttonBox = buttonContext.findRenderObject() as RenderBox;
+    final overlayBox = Overlay.of(buttonContext).context.findRenderObject() as RenderBox;
+
+    final topLeft = buttonBox.localToGlobal(Offset.zero, ancestor: overlayBox);
+    final bottomRight = buttonBox.localToGlobal(
+      buttonBox.size.bottomRight(Offset.zero),
+      ancestor: overlayBox,
+    );
+
+    final double menuLeft = (topLeft.dx + (buttonBox.size.width - menuWidth) / 2).clamp(
+      8.0,
+      overlayBox.size.width - menuWidth - 8.0,
+    );
+    final double menuTop = bottomRight.dy + 6;
+
+    final value = await showMenu<String>(
+      context: buttonContext,
+      color: Colors.white,
+      elevation: 4,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      constraints: const BoxConstraints(minWidth: menuWidth, maxWidth: menuWidth),
+      position: RelativeRect.fromLTRB(
+        menuLeft,
+        menuTop,
+        overlayBox.size.width - (menuLeft + menuWidth),
+        overlayBox.size.height - menuTop,
+      ),
+      items: const [
+        PopupMenuItem<String>(
+          value: "multi_year",
+          child: ListTile(
+            leading: Icon(Icons.stacked_line_chart_rounded, color: Color(0xFF2563EB)),
+            title: Text(
+              "Lịch Sử Sản Xuất",
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+            ),
+          ),
+        ),
+        PopupMenuItem<String>(
+          value: "by_entity",
+          child: ListTile(
+            leading: Icon(Icons.leaderboard_rounded, color: Color(0xFFF97316)),
+            title: Text(
+              "So Sánh Theo Máy/Thợ",
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    if (!mounted || value == null) return;
+
+    if (value == "multi_year") {
+      showDialog(
+        context: context,
+        barrierDismissible: true,
+        builder:
+            (context) => DialogProductionComparisonChart(
+              initialYear: selectedEndDate.year,
+              machineList:
+                  _cachedProductionReport?.machines.map((m) => m.dimensionKey).toList() ?? [],
+              workerList:
+                  _cachedProductionReport?.workers.map((w) => w.dimensionKey).toList() ?? [],
+            ),
+      );
+    } else if (value == "by_entity") {
+      showDialog(
+        context: context,
+        barrierDismissible: true,
+        builder:
+            (context) => DialogProductionEntityComparisonChart(initialYear: selectedEndDate.year),
+      );
+    }
   }
 
   Widget _buildTableSection() {

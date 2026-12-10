@@ -2,6 +2,7 @@ import "dart:io";
 
 import "package:dio/dio.dart";
 import "package:dongtam/data/models/order/order_model.dart";
+import "package:dongtam/data/models/synthetic/production/production_entity_comparison_model.dart";
 import "package:dongtam/data/models/synthetic/production/production_multi_year_comparison_model.dart";
 import "package:dongtam/data/models/synthetic/production/production_stage1_report_model.dart";
 import "package:dongtam/data/models/planning/planning_box_model.dart";
@@ -270,6 +271,20 @@ class SyntheticService {
         if (dimensionKey != null && dimensionKey != "Tất cả") "dimensionKey": dimensionKey,
       },
       fromJson: (json) => ProductionMultiYearComparisonModel.fromJson(json),
+    );
+  }
+
+  Future<ProductionEntityComparisonModel?> getProductionEntityComparison({
+    required int year,
+    String target = "machine",
+  }) async {
+    return await HelperService().fetchingSingleListData<ProductionEntityComparisonModel>(
+      endpoint: "synthetic/report-production/entity-comparison",
+      queryParameters: {
+        "year": year,
+        "target": target,
+      },
+      fromJson: (json) => ProductionEntityComparisonModel.fromJson(json),
     );
   }
 }
