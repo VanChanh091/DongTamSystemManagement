@@ -419,13 +419,14 @@ class WarehouseService {
     );
   }
 
-  Future<File?> exportExcelInventoryWip({DateTime? fromDate, DateTime? toDate}) async {
+  Future<File?> exportExcelInventoryWip({DateTime? targetDate}) async {
     try {
       final token = await SecureStorageService().getToken();
       final Map<String, dynamic> body = {};
 
-      if (fromDate != null) body["fromDate"] = fromDate.toIso8601String();
-      if (toDate != null) body["toDate"] = toDate.toIso8601String();
+      if (targetDate != null) {
+        body["targetDate"] = targetDate.toIso8601String();
+      }
 
       final response = await dioService.post(
         "/api/warehouse/inventory-wip-sheets/export",
@@ -440,7 +441,7 @@ class WarehouseService {
         return await HelperService().saveExcelFile(
           bytes: response.data as List<int>,
           fileNamePrefix: "inventory_wip_sheets",
-          dateTime: toDate ?? fromDate,
+          dateTime: targetDate,
         );
       } else {
         AppLogger.w("Export failed with statusCode: ${response.statusCode}");

@@ -7,6 +7,7 @@ const List<Map<String, dynamic>> _headerOutboundHistory = [
   {"key": "index", "title": "STT"},
   {"key": "outboundSlipCode", "title": "Mã Số PXK"},
 
+  {"key": "customerId", "title": "Mã Khách Hàng"},
   {"key": "customerName", "title": "Tên Khách Hàng"},
   {"key": "companyName", "title": "Tên Công Ty"},
   {"key": "totalOutboundQty", "title": "Số Lượng Xuất"},

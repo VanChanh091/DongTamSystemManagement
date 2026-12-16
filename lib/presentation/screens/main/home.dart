@@ -274,8 +274,7 @@ class _HomePageState extends State<HomePage> {
       final isAdmin = userController.role.value == "admin";
       final fullName = userController.fullName.value.trim();
 
-      final displayText = isAdmin ? "Admin" : fullName;
-      if (displayText.isEmpty) {
+      if (fullName.isEmpty) {
         return const SizedBox.shrink();
       }
 
@@ -299,7 +298,7 @@ class _HomePageState extends State<HomePage> {
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  "Xin Chào: $displayText",
+                  "Xin Chào: $fullName",
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.inter(

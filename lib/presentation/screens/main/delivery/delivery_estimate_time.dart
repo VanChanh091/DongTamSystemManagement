@@ -503,6 +503,7 @@ class _DeliveryEstimateTimeState extends State<DeliveryEstimateTime> {
             selectedPaperIds: _selectedPaperIdsNotifier.value,
             currentPage: currentPage,
             pageSize: pageSize,
+            startIndex: data["startIndex"] as int?,
             zoom: _zoomNotifier.value,
           );
         }

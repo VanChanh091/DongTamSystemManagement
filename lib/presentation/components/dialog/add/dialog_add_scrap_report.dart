@@ -63,6 +63,12 @@ class _ScrapReportDialogState extends State<ScrapReportDialog> {
   List<PlanningPaperModel> listPlanningPaper = [];
   bool isLoading = false;
 
+  String _getLastShift(String? rawShift, {String fallback = "Ca 1"}) {
+    if (rawShift == null || rawShift.trim().isEmpty) return fallback;
+    final lastShift = rawShift.split(",").last.trim();
+    return itemShiftProduction.contains(lastShift) ? lastShift : fallback;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -82,7 +88,10 @@ class _ScrapReportDialogState extends State<ScrapReportDialog> {
 
       machine = widget.initialData["machine"] ?? machine;
       shiftManagementSelected = lastReporter ?? shiftManagementSelected;
-      shiftProduction = widget.initialData["shiftProduction"] ?? shiftProduction;
+      shiftProduction = _getLastShift(
+        widget.initialData["shiftProduction"]?.toString(),
+        fallback: shiftProduction,
+      );
       dayCompleted = widget.initialData["dayCompleted"] ?? dayCompleted;
 
       _dayCompletedController.text =
@@ -109,7 +118,8 @@ class _ScrapReportDialogState extends State<ScrapReportDialog> {
   void scrapReportInitState() {
     AppLogger.i("Khởi tạo form với scrapId=${widget.scrapReport!.scrapId}");
 
-    _shiftProductionController.text = widget.scrapReport!.shiftProduction;
+    final normalizedShift = _getLastShift(widget.scrapReport!.shiftProduction);
+    _shiftProductionController.text = normalizedShift;
     _qtyForkliftController.text = widget.scrapReport!.qtyForklift.toString();
     _qtyInventoryController.text = widget.scrapReport!.qtyInventory.toString();
     _qtyCoreTubeController.text = widget.scrapReport!.qtyCoreTube.toString();
@@ -118,7 +128,7 @@ class _ScrapReportDialogState extends State<ScrapReportDialog> {
 
     //dropdown
     machine = widget.scrapReport!.machine;
-    shiftProduction = widget.scrapReport!.shiftProduction;
+    shiftProduction = normalizedShift;
     shiftManagementSelected = widget.scrapReport!.reportedBy;
     dayCompleted = widget.scrapReport!.dayCompleted;
     _dayCompletedController.text = DateFormat("dd/MM/yyyy").format(dayCompleted!);
@@ -149,13 +159,15 @@ class _ScrapReportDialogState extends State<ScrapReportDialog> {
         "qtyOther": double.tryParse(_qtyOtherController.trimmed) ?? 0,
       };
 
+      final String lastShiftProduction = _getLastShift(shiftProduction);
+
       final bool success;
       if (isAdd) {
         success = await ScrapReportService().addScrapReport(
           scrapData: scrapData,
           machine: machine,
           shiftManagement: shiftManagementSelected ?? "",
-          shiftProduction: shiftProduction,
+          shiftProduction: lastShiftProduction,
           dayCompleted: dayCompleted!,
         );
       } else {
@@ -163,7 +175,7 @@ class _ScrapReportDialogState extends State<ScrapReportDialog> {
           scrapId: widget.scrapReport!.scrapId,
           updateScrapData: scrapData,
           machine: machine,
-          shiftProduction: shiftProduction,
+          shiftProduction: lastShiftProduction,
           shiftManagement: shiftManagementSelected ?? "",
           dayCompleted: dayCompleted!,
         );

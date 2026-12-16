@@ -54,6 +54,8 @@ class ObHistoryDataSource extends DataGridSource {
     return [
       DataGridCell<int>(columnName: "index", value: index + 1),
       DataGridCell<String>(columnName: "outboundSlipCode", value: outbound.outboundSlipCode),
+
+      DataGridCell<String>(columnName: "customerId", value: outbound.customerId),
       DataGridCell<String>(columnName: "customerName", value: customer?.customerName ?? ""),
       DataGridCell<String>(columnName: "companyName", value: customer?.companyName ?? ""),
       DataGridCell<int>(columnName: "totalOutboundQty", value: outbound.totalOutboundQty),
@@ -227,11 +229,7 @@ class ObHistoryDataSource extends DataGridSource {
               }
             }
 
-            return formatDataTable(
-              label: displayValue,
-              alignment: alignment,
-              zoom: zoom,
-            );
+            return formatDataTable(label: displayValue, alignment: alignment, zoom: zoom);
           }).toList(),
     );
   }

@@ -11,6 +11,7 @@ class DeliveryEstimateDataSource extends DataGridSource {
   List<int> selectedPaperIds = [];
   int currentPage;
   int pageSize;
+  int? startIndex;
   double zoom;
 
   late List<DataGridRow> dbPaperDataGridRows;
@@ -21,10 +22,10 @@ class DeliveryEstimateDataSource extends DataGridSource {
     required this.selectedPaperIds,
     required this.currentPage,
     required this.pageSize,
+    this.startIndex,
     this.zoom = 1.0,
   }) {
     buildDataGridRows();
-    addColumnGroup(ColumnGroup(name: "dateShipping", sortGroupRows: false));
   }
 
   @override
@@ -39,6 +40,11 @@ class DeliveryEstimateDataSource extends DataGridSource {
       DataGridCell<int>(columnName: "index", value: index + 1),
       DataGridCell<String>(columnName: "orderId", value: paper.orderId),
       DataGridCell<String>(columnName: "orderIdCust", value: order?.orderIdCustomer ?? ""),
+      DataGridCell<String>(
+        columnName: "dateShipping",
+        value:
+            order?.dateRequestShipping != null ? formatter.format(order!.dateRequestShipping!) : "",
+      ),
       DataGridCell<String>(columnName: "delivered", value: paper.deliveryPlanned ?? ""),
 
       //customer
@@ -68,32 +74,27 @@ class DeliveryEstimateDataSource extends DataGridSource {
 
       // hidden technical fields
       DataGridCell<int>(columnName: "planningId", value: paper.planningId),
-      DataGridCell<String>(
-        columnName: "dateShipping",
-        value:
-            order.dateRequestShipping != null ? formatter.format(order.dateRequestShipping!) : "",
-      ),
     ];
   }
 
   void buildDataGridRows() {
-    final int offset = (currentPage - 1) * pageSize;
+    final int offset = startIndex ?? (currentPage - 1) * pageSize;
 
     // Sort a copy by shipping date ascending while preserving relative order for the same day.
-    final indexedDelivery = delivery.asMap().entries.toList()
-      ..sort((a, b) {
-        final dateA = a.value.order?.dateRequestShipping;
-        final dateB = b.value.order?.dateRequestShipping;
+    final indexedDelivery =
+        delivery.asMap().entries.toList()..sort((a, b) {
+          final dateA = a.value.order?.dateRequestShipping;
+          final dateB = b.value.order?.dateRequestShipping;
 
-        if (dateA == null && dateB == null) return a.key.compareTo(b.key);
-        if (dateA == null) return 1;
-        if (dateB == null) return -1;
+          if (dateA == null && dateB == null) return a.key.compareTo(b.key);
+          if (dateA == null) return 1;
+          if (dateB == null) return -1;
 
-        final dayA = DateTime(dateA.year, dateA.month, dateA.day);
-        final dayB = DateTime(dateB.year, dateB.month, dateB.day);
-        final cmp = dayA.compareTo(dayB);
-        return cmp != 0 ? cmp : a.key.compareTo(b.key);
-      });
+          final dayA = DateTime(dateA.year, dateA.month, dateA.day);
+          final dayB = DateTime(dateB.year, dateB.month, dateB.day);
+          final cmp = dayA.compareTo(dayB);
+          return cmp != 0 ? cmp : a.key.compareTo(b.key);
+        });
 
     dbPaperDataGridRows =
         indexedDelivery.asMap().entries.map<DataGridRow>((entry) {

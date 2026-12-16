@@ -4,6 +4,8 @@ import 'package:dongtam/utils/handleError/api_exception.dart';
 import 'package:dongtam/utils/handleError/show_snack_bar.dart';
 import 'package:dongtam/utils/logger/app_logger.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 
 Future<bool> showConfirmDialog({
   required BuildContext context,
@@ -468,6 +470,183 @@ Future<void> showOtpDialog({
             ),
           );
         },
+      );
+    },
+  );
+}
+
+Future<DateTime?> showClosingDateTimePicker(
+  BuildContext context, {
+  DateTime? initialDate,
+}) async {
+  final size = MediaQuery.of(context).size;
+  final DateTime initial = initialDate ?? DateTime.now();
+  DateTime tempDate = DateTime(initial.year, initial.month, initial.day);
+  TimeOfDay tempTime = TimeOfDay(hour: initial.hour, minute: initial.minute);
+
+  return showDialog<DateTime>(
+    context: context,
+    builder: (BuildContext context) {
+      return Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          width: 580,
+          child: StatefulBuilder(
+            builder: (context, dialogSetState) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    "Chọn Ngày & Giờ",
+                    style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: SizedBox(
+                          height: 280,
+                          child: CalendarDatePicker(
+                            initialDate: tempDate,
+                            firstDate: DateTime(2020),
+                            lastDate: DateTime(2030),
+                            onDateChanged: (date) {
+                              dialogSetState(() {
+                                tempDate = date;
+                              });
+                            },
+                          ),
+                        ),
+                      ),
+                      const VerticalDivider(width: 20, thickness: 1),
+                      Expanded(
+                        flex: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 30),
+                            Text(
+                              "Giờ chốt kho:",
+                              style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w500),
+                            ),
+                            const SizedBox(height: 8),
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                final time = await showTimePicker(
+                                  context: context,
+                                  initialTime: tempTime,
+                                  builder: (context, child) {
+                                    return Theme(
+                                      data: Theme.of(context).copyWith(
+                                        timePickerTheme: TimePickerTheme.of(context).copyWith(
+                                          backgroundColor: Colors.white,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(16),
+                                          ),
+                                        ),
+                                        colorScheme: Theme.of(
+                                          context,
+                                        ).colorScheme.copyWith(surface: Colors.white),
+                                      ),
+                                      child: Center(
+                                        child: ConstrainedBox(
+                                          constraints: BoxConstraints(
+                                            maxWidth: size.width * 0.3,
+                                            maxHeight: size.height * 0.8,
+                                          ),
+                                          child: Material(
+                                            color: Colors.transparent,
+                                            borderRadius: BorderRadius.circular(16),
+                                            clipBehavior: Clip.antiAlias,
+                                            child: child!,
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                );
+                                if (time != null) {
+                                  dialogSetState(() {
+                                    tempTime = time;
+                                  });
+                                }
+                              },
+                              icon: const Icon(Icons.access_time, size: 18),
+                              label: Text(tempTime.format(context)),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size.fromHeight(45),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            Text(
+                              "Đã chọn:\n${DateFormat('dd/MM/yyyy').format(tempDate)} ${tempTime.format(context)}",
+                              style: GoogleFonts.inter(
+                                color: Colors.blue.shade700,
+                                fontSize: 14,
+                                height: 1.4,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text(
+                          "Hủy",
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black54,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: () {
+                          final finalDateTime = DateTime(
+                            tempDate.year,
+                            tempDate.month,
+                            tempDate.day,
+                            tempTime.hour,
+                            tempTime.minute,
+                          );
+                          Navigator.pop(context, finalDateTime);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red,
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        child: const Text(
+                          "Xác nhận",
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
       );
     },
   );
