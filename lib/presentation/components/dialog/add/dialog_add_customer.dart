@@ -1,6 +1,7 @@
 import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/customer/customer_model.dart";
 import "package:dongtam/data/models/customer/customer_payment_model.dart";
+import "package:dongtam/data/models/order/order_model.dart";
 import "package:dongtam/data/models/user/user_user_model.dart";
 import "package:dongtam/presentation/components/dialog/debt/dialog_customer_credit_request.dart";
 import "package:dongtam/service/customer_service.dart";
@@ -11,6 +12,7 @@ import "package:dongtam/presentation/components/shared/cardForm/format_key_value
 import "package:dongtam/presentation/components/shared/other/base_validate_input.dart";
 import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
 import "package:dongtam/presentation/components/shared/other/resizable_dialog.dart";
+import "package:dongtam/utils/helper/helper_model.dart";
 import "package:dongtam/utils/helper/reponsive/reponsive_dialog.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
 import "package:dongtam/utils/handleError/show_snack_bar.dart";
@@ -88,6 +90,13 @@ class _CustomerDialogState extends State<CustomerDialog> {
   final _debtLimitController = TextEditingController();
   final _closingDaysController = TextEditingController();
   final _paymentTermDaysController = TextEditingController();
+  final _legalRepresentativeController = TextEditingController();
+  final _invoiceRateController = TextEditingController();
+  final _reasonController = TextEditingController();
+
+  bool hasCredit = false;
+  bool _hasManualCreditToggle = false;
+  bool isAllowedToSell = true;
 
   @override
   void initState() {
@@ -98,10 +107,25 @@ class _CustomerDialogState extends State<CustomerDialog> {
     } else {
       _debtLimitController.text = "0";
       _paymentTermDaysController.text = "0";
+      _invoiceRateController.text = "0";
     }
+
+    _debtLimitController.addListener(_syncAutoHasCredit);
+    _paymentTermDaysController.addListener(_syncAutoHasCredit);
 
     futureUserSales = CustomerService().getUserSales();
     getPhoneCustomer();
+  }
+
+  void _syncAutoHasCredit() {
+    if (_hasManualCreditToggle || userController.role.value != "admin") return;
+    final limit = toDouble(_debtLimitController.text);
+    final termDays = int.tryParse(_paymentTermDaysController.trimmed) ?? 0;
+    final isNonDaily = paymentType != "Theo ngày" && paymentType != "daily";
+    final configured = limit > 0 || termDays > 0 || isNonDaily;
+    if (hasCredit != configured && mounted) {
+      setState(() => hasCredit = configured);
+    }
   }
 
   //create value of customer to update
@@ -119,16 +143,22 @@ class _CustomerDialogState extends State<CustomerDialog> {
     _phoneController.text = customer.phone;
     _contactPersonController.text = customer.contactPerson ?? "";
     _customerSourceController.text = customer.customerSource;
+    _legalRepresentativeController.text = customer.legalRepresentative ?? "";
+    final rate = customer.invoiceRate ?? 0;
+    _invoiceRateController.text = rate % 1 == 0 ? rate.toInt().toString() : rate.toString();
     cskhSelected = customer.cskh;
     selectedUserId = customer.userId;
 
     //=====================PAYMENT=======================
-    _debtLimitController.text = payment?.debtLimit?.toString() ?? "0";
+    _debtLimitController.text = OrderModel.formatCurrency(payment?.debtLimit ?? 0);
     _closingDaysController.text =
         (payment?.closingDays != null && payment!.closingDays!.isNotEmpty)
             ? payment.closingDays!.join(", ")
             : "";
     _paymentTermDaysController.text = payment?.paymentTermDays.toString() ?? "0";
+    hasCredit = payment?.hasCredit ?? false;
+    isAllowedToSell = payment?.isAllowedToSell ?? true;
+    _reasonController.text = payment?.reason ?? "";
 
     //dropdown
     typeRating = customer.rateCustomer ?? "";
@@ -259,11 +289,13 @@ class _CustomerDialogState extends State<CustomerDialog> {
       final payment = CustomerPaymentModel(
         cusPaymentId: widget.customer?.payment?.cusPaymentId ?? 0,
         customerId: widget.customer?.customerId ?? "",
-        debtLimit: double.tryParse(_debtLimitController.trimmed) ?? 0,
+        debtLimit: toDouble(_debtLimitController.text),
         paymentType: paymentTypeConvert,
         closingDays: closingDays,
         paymentTermDays: int.tryParse(_paymentTermDaysController.trimmed) ?? 0,
-        hasCredit: widget.customer?.payment?.hasCredit ?? false,
+        hasCredit: hasCredit,
+        isAllowedToSell: isAllowedToSell,
+        reason: isAllowedToSell ? null : _reasonController.superClean,
       );
 
       final newCustomer = CustomerModel(
@@ -276,6 +308,8 @@ class _CustomerDialogState extends State<CustomerDialog> {
         mst: _mstController.trimmed,
         phone: _phoneController.trimmed,
         rateCustomer: typeRating,
+        legalRepresentative: _legalRepresentativeController.superClean,
+        invoiceRate: double.tryParse(_invoiceRateController.trimmed) ?? 0,
         contactPerson: _contactPersonController.superClean,
         customerSource: _customerSourceController.trimmed,
         cskh: cskhSelected ?? "",
@@ -323,7 +357,8 @@ class _CustomerDialogState extends State<CustomerDialog> {
           case "INVALID_PAYMENT_TERM":
           case "INVALID_PAYMENT_TYPE":
           case "INVALID_CLOSING_DAYS":
-            showSnackBarError(context, e.message ?? "Cấu hình thanh toán không hợp lệ");
+          case "INVALID_INVOICE_RATE":
+            showSnackBarError(context, e.message ?? "Dữ liệu không hợp lệ");
             break;
           default:
             showSnackBarError(context, e.message ?? "Có lỗi xảy ra, vui lòng thử lại");
@@ -350,6 +385,8 @@ class _CustomerDialogState extends State<CustomerDialog> {
 
   @override
   void dispose() {
+    _debtLimitController.removeListener(_syncAutoHasCredit);
+    _paymentTermDaysController.removeListener(_syncAutoHasCredit);
     super.dispose();
     _idController.dispose();
     _nameController.dispose();
@@ -364,6 +401,9 @@ class _CustomerDialogState extends State<CustomerDialog> {
     _customerSourceController.dispose();
     _closingDaysController.dispose();
     _paymentTermDaysController.dispose();
+    _legalRepresentativeController.dispose();
+    _invoiceRateController.dispose();
+    _reasonController.dispose();
   }
 
   @override
@@ -549,17 +589,43 @@ class _CustomerDialogState extends State<CustomerDialog> {
           },
         ),
       },
+      {
+        "leftKey": "Người Đại Diện PL",
+        "leftValue": ValidationHelper.customerInput(
+          label: "Người Đại Diện Pháp Luật",
+          controller: _legalRepresentativeController,
+          icon: Icons.badge_outlined,
+          isRequired: false,
+        ),
+        "rightKey": "Tỷ Lệ Xuất HĐ (%)",
+        "rightValue": ValidationHelper.customerInput(
+          label: "Tỷ Lệ Xuất Hóa Đơn (%)",
+          controller: _invoiceRateController,
+          icon: Icons.percent,
+          isRequired: false,
+        ),
+      },
     ];
 
     final List<Map<String, dynamic>> otherInfoRows = [
       {
         "leftKey": "Hạn Mức Công Nợ",
-        "leftValue": ValidationHelper.customerInput(
+        "leftValue": BaseValidateInput(
           label: "Hạn Mức Công Nợ",
           controller: _debtLimitController,
           icon: Icons.money,
-          isRequired: canEditDebtLimit,
           readOnly: !canEditDebtLimit,
+          isNumberOnly: true,
+          validator: (value) {
+            if (!canEditDebtLimit) return null;
+            if (value == null || value.trim().isEmpty) {
+              return "Không được để trống";
+            }
+            if (toDouble(value) < 0) {
+              return "Hạn mức phải >= 0";
+            }
+            return null;
+          },
         ),
 
         "rightKey": "Ngày Chốt Công Nợ",
@@ -593,6 +659,8 @@ class _CustomerDialogState extends State<CustomerDialog> {
             label:
                 currentPaymentCode == "custom_days"
                     ? "Ngày Chốt (VD: 15, 30)"
+                    : currentPaymentCode == "monthly"
+                    ? "Ngày Chốt (31 = cuối tháng)"
                     : "Ngày Chốt Công Nợ",
             controller: _closingDaysController,
             icon: Icons.calendar_today,
@@ -624,6 +692,7 @@ class _CustomerDialogState extends State<CustomerDialog> {
                     _closingDaysController.clear();
                   }
                 });
+                _syncAutoHasCredit();
               },
             ),
           ),
@@ -635,6 +704,60 @@ class _CustomerDialogState extends State<CustomerDialog> {
           icon: Icons.calendar_today,
           isRequired: canEditDebtLimit,
           readOnly: !canEditDebtLimit,
+        ),
+      },
+      {
+        "leftKey": "Trạng Thái Công Nợ",
+        "leftValue": _buildStatusToggle(
+          value: hasCredit,
+          enabled: canEditDebtLimit,
+          trueLabel: "Đã cấp công nợ",
+          falseLabel: "Khách mới",
+          trueIcon: Icons.verified_outlined,
+          falseIcon: Icons.person_outline,
+          trueColor: const Color(0xFF0369A1),
+          falseColor: const Color(0xFFC2410C),
+          onChanged: (value) {
+            setState(() {
+              _hasManualCreditToggle = true;
+              hasCredit = value;
+            });
+          },
+        ),
+        "rightKey": "Được Phép Bán",
+        "rightValue": _buildStatusToggle(
+          value: isAllowedToSell,
+          enabled: canEditDebtLimit,
+          trueLabel: "Được phép",
+          falseLabel: "Không được phép",
+          trueIcon: Icons.check_circle_outline,
+          falseIcon: Icons.block_outlined,
+          trueColor: Colors.green.shade700,
+          falseColor: Colors.red.shade700,
+          onChanged: (value) {
+            setState(() {
+              isAllowedToSell = value;
+              if (value) {
+                _reasonController.clear();
+              }
+            });
+          },
+        ),
+      },
+      {
+        "leftKey": "Lý Do",
+        "leftValue": BaseValidateInput(
+          label: isAllowedToSell ? "Lý Do (chỉ nhập khi không được phép bán)" : "Lý Do *",
+          controller: _reasonController,
+          icon: Icons.note_alt_outlined,
+          readOnly: !canEditDebtLimit || isAllowedToSell,
+          validator: (value) {
+            if (!canEditDebtLimit || isAllowedToSell) return null;
+            if ((value ?? "").trim().isEmpty) {
+              return "Vui lòng nhập lý do không được phép bán";
+            }
+            return null;
+          },
         ),
       },
     ];
@@ -681,7 +804,9 @@ class _CustomerDialogState extends State<CustomerDialog> {
                         children: [
                           if (!canEditDebtLimit || isEdit)
                             Padding(
-                              padding: EdgeInsets.only(bottom: (canEditDebtLimit || isEdit) ? 10 : 0),
+                              padding: EdgeInsets.only(
+                                bottom: (canEditDebtLimit || isEdit) ? 10 : 0,
+                              ),
                               child: Row(
                                 children: [
                                   if (!canEditDebtLimit) ...[
@@ -758,6 +883,96 @@ class _CustomerDialogState extends State<CustomerDialog> {
                   ),
                 ),
               ),
+    );
+  }
+
+  Widget _buildStatusToggle({
+    required bool value,
+    required bool enabled,
+    required String trueLabel,
+    required String falseLabel,
+    required IconData trueIcon,
+    required IconData falseIcon,
+    required Color trueColor,
+    required Color falseColor,
+    required ValueChanged<bool> onChanged,
+  }) {
+    Widget buildOption({
+      required bool optionValue,
+      required String label,
+      required IconData icon,
+      required Color activeColor,
+    }) {
+      final isSelected = value == optionValue;
+      return Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: enabled ? () => onChanged(optionValue) : null,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: isSelected ? activeColor.withValues(alpha: 0.14) : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: isSelected ? activeColor : Colors.transparent,
+                width: 1.2,
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 16,
+                  color: isSelected ? activeColor : Colors.grey.shade600,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    label,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      color: isSelected ? activeColor : Colors.grey.shade700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Opacity(
+      opacity: enabled ? 1.0 : 0.72,
+      child: Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: Colors.grey.shade100,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: Colors.grey.shade300),
+        ),
+        child: Row(
+          children: [
+            buildOption(
+              optionValue: true,
+              label: trueLabel,
+              icon: trueIcon,
+              activeColor: trueColor,
+            ),
+            const SizedBox(width: 4),
+            buildOption(
+              optionValue: false,
+              label: falseLabel,
+              icon: falseIcon,
+              activeColor: falseColor,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

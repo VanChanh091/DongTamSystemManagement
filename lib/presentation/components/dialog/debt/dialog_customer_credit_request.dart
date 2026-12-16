@@ -216,8 +216,7 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
     }
 
     final debtLimit = toDouble(_debtLimitController.text);
-    final paymentTermDays =
-        paymentCode == "daily" ? 0 : (int.tryParse(_paymentTermDaysController.text.trim()) ?? 0);
+    final paymentTermDays = int.tryParse(_paymentTermDaysController.text.trim()) ?? 0;
     final reason = _reasonController.text.trim();
 
     setState(() => _isLoading = true);
@@ -368,7 +367,6 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
                 iconColor: themeColor,
                 isNumberOnly: true,
                 validator: (val) {
-                  if (isDaily) return null;
                   if (val == null || val.trim().isEmpty) {
                     return "Vui lòng nhập số ngày công nợ (>= 0)";
                   }
@@ -408,7 +406,6 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
                         _paymentTypeLabel = value;
                         if (_paymentTypeCode == "daily") {
                           _closingDaysController.clear();
-                          _paymentTermDaysController.text = "0";
                         }
                       });
                     },
@@ -519,7 +516,12 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
         const Text("", style: TextStyle(fontSize: 13.5)),
         const SizedBox(height: 6),
         BaseValidateInput(
-          label: _paymentTypeCode == "custom_days" ? "Ngày Chốt (VD: 15, 30)" : "Ngày Chốt Công Nợ",
+          label:
+              _paymentTypeCode == "custom_days"
+                  ? "Ngày Chốt (VD: 15, 30)"
+                  : _paymentTypeCode == "monthly"
+                  ? "Ngày Chốt (31 = cuối tháng)"
+                  : "Ngày Chốt Công Nợ",
           controller: _closingDaysController,
           icon: Icons.calendar_today,
           iconColor: themeColor,
@@ -627,9 +629,8 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
     final oldPaymentLabel = _paymentMapping[oldPaymentCode] ?? "Theo ngày";
     final oldClosingText = _formatClosingDaysText(oldPaymentCode, oldClosingDays);
 
-    final isDaily = _paymentTypeCode == "daily";
     final newDebtLimit = toDouble(_debtLimitController.text);
-    final newTermDays = isDaily ? 0 : (int.tryParse(_paymentTermDaysController.text.trim()) ?? 0);
+    final newTermDays = int.tryParse(_paymentTermDaysController.text.trim()) ?? 0;
     final newClosingText = _formatClosingDaysText(
       _paymentTypeCode,
       _parseClosingDays(_paymentTypeCode),

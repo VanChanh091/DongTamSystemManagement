@@ -144,6 +144,14 @@ class ValidationHelper {
           }
         }
 
+        //check ty le xuat hoa don
+        if (label == "Tỷ Lệ Xuất Hóa Đơn (%)" && cleanValue.isNotEmpty) {
+          final parsed = double.tryParse(cleanValue);
+          if (parsed == null || parsed < 0 || parsed > 100) {
+            return "Tỷ lệ xuất hóa đơn phải từ 0 đến 100";
+          }
+        }
+
         return null;
       },
     );

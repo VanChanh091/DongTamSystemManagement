@@ -14,6 +14,7 @@ const List<Map<String, dynamic>> _headerCustomer = [
   //payment
   {"key": "debtLimit", "title": "Hạn Mức"},
   {"key": "debtCurrent", "title": "Hiện Tại"},
+  {"key": "surplusBalance", "title": "Tiền Dư"},
   {"key": "paymentType", "title": "Kiểu Thanh Toán"},
   {"key": "closingDays", "title": "Ngày Chốt"},
   {"key": "paymentTermDays", "title": "Thời Gian"},
@@ -22,9 +23,15 @@ const List<Map<String, dynamic>> _headerCustomer = [
   {"key": "companyAddress", "title": "Địa Chỉ Công Ty"},
   {"key": "shippingAddress", "title": "Địa Chỉ Giao Hàng"},
   {"key": "distanceShip", "title": "Khoảng Cách (Km)"},
+
   {"key": "CSKH", "title": "CSKH"},
+  {"key": "legalRepresentative", "title": "Người Đại Diện PL"},
+  {"key": "invoiceRate", "title": "Tỷ Lệ HĐ (%)"},
   {"key": "customerSource", "title": "Nguồn Khách"},
   {"key": "rateCustomer", "title": "Đánh Giá"},
+  {"key": "hasCredit", "title": "Khách Mới?"},
+  {"key": "isAllowedToSell", "title": "Được Phép Bán?"},
+  {"key": "reason", "title": "Lý Do"},
   {"key": "createdAt", "title": "Ngày Tạo"},
 ];
 
@@ -48,6 +55,7 @@ List<StackedHeaderRow> buildCustomersSHR({
           columnNames: [
             "debtLimit",
             "debtCurrent",
+            "surplusBalance",
             "paymentTermDays",
             "paymentType",
             "closingDays",

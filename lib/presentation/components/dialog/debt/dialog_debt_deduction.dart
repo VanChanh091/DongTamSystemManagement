@@ -11,6 +11,7 @@ import "package:dongtam/service/debt_service.dart";
 import "package:dongtam/service/order_service.dart";
 import "package:dongtam/utils/handleError/api_exception.dart";
 import "package:dongtam/utils/handleError/show_snack_bar.dart";
+import "package:dongtam/utils/helper/customer_search_helper.dart";
 import "package:dongtam/utils/helper/helper_model.dart";
 import "package:dongtam/utils/helper/reponsive/reponsive_dialog.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
@@ -122,6 +123,9 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
   void initState() {
     super.initState();
     _initFormData();
+    if (!isEdit && widget.initialCustomer == null) {
+      CustomerService().getCachedAllCustomers().catchError((_) => <CustomerModel>[]);
+    }
   }
 
   void _initFormData() {
@@ -578,9 +582,8 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
       icon: Symbols.badge,
       iconColor: themeColor,
       suggestionsCallback: (pattern) async {
-        final result = await CustomerService().getCustomers(field: "customerId", keyword: pattern);
-        final customers = result["customers"];
-        return customers is List<CustomerModel> ? customers : [];
+        final customers = await CustomerService().getCachedAllCustomers();
+        return CustomerSearchHelper.search(customers, pattern);
       },
       displayStringForItem: (customer) => customer.customerId,
       itemBuilder:

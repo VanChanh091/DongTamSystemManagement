@@ -54,6 +54,7 @@ class DebtWarningBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isBlockedToSell = payment != null && !payment!.isAllowedToSell;
     final isNewCustomer = payment == null || !payment!.hasCredit;
     final currentDeposit = approvedDeposit ?? 0;
     final effectiveGroupTotal = groupTotalPriceVAT ?? orderPrice ?? 0;
@@ -86,6 +87,18 @@ class DebtWarningBanner extends StatelessWidget {
         "Hạn mức: ${fmt(debtLimit)}";
 
     final banners = <_BannerItem>[
+      // Khách hàng bị khóa quyền bán hàng (ưu tiên cao nhất)
+      _BannerItem(
+        when: isBlockedToSell,
+        bgColor: const Color(0xFFFEF2F2),
+        borderColor: const Color(0xFFEF4444),
+        textColor: const Color(0xFF991B1B),
+        icon: Icons.block_rounded,
+        title: "KHÔNG ĐƯỢC PHÉP BÁN: Khách hàng đang bị tạm ngưng giao dịch",
+        desc:
+            "Khách hàng chưa được Admin cho phép bán hàng. Vui lòng liên hệ Admin để được hỗ trợ.",
+      ),
+
       // Trễ hạn thanh toán (áp dụng cho cả khách mới và khách cũ)
       _BannerItem(
         when: hasOverdueDebt,
@@ -190,10 +203,7 @@ class DebtWarningBanner extends StatelessWidget {
         layoutBuilder: (currentChild, previousChildren) {
           return Stack(
             alignment: Alignment.topCenter,
-            children: [
-              ...previousChildren,
-              if (currentChild != null) currentChild,
-            ],
+            children: [...previousChildren, if (currentChild != null) currentChild],
           );
         },
         transitionBuilder: (child, animation) {

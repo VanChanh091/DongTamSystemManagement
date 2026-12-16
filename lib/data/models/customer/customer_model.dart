@@ -16,6 +16,8 @@ class CustomerModel {
   final String? contactPerson;
   final String customerSource;
   final String? rateCustomer;
+  final String? legalRepresentative;
+  final double? invoiceRate;
   final DateTime? createdAt;
 
   //FK
@@ -39,6 +41,8 @@ class CustomerModel {
     this.contactPerson,
     this.distance,
     this.rateCustomer,
+    this.legalRepresentative,
+    this.invoiceRate,
     this.createdAt,
 
     //FK
@@ -63,6 +67,8 @@ class CustomerModel {
       cskh: json["cskh"] ?? "",
       contactPerson: json["contactPerson"] ?? "",
       rateCustomer: json["rateCustomer"] ?? "",
+      legalRepresentative: json["legalRepresentative"] ?? "",
+      invoiceRate: toDouble(json["invoiceRate"]),
       customerSource: json["customerSource"] ?? "",
       userId: json["userId"] ?? 0,
       createdAt:
@@ -100,6 +106,8 @@ class CustomerModel {
       "cskh": cskh,
       "contactPerson": contactPerson,
       "rateCustomer": rateCustomer,
+      "legalRepresentative": legalRepresentative,
+      "invoiceRate": invoiceRate,
       "customerSource": customerSource,
       "userId": userId,
       "payment": payment!.toJson(),

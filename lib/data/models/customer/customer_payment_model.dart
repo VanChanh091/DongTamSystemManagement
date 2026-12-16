@@ -10,6 +10,9 @@ class CustomerPaymentModel {
   final List<int>? closingDays;
   final int paymentTermDays;
   final bool hasCredit;
+  final double surplusBalance;
+  final bool isAllowedToSell;
+  final String? reason;
 
   //FK
   final String customerId;
@@ -24,6 +27,9 @@ class CustomerPaymentModel {
     this.closingDays,
     required this.paymentTermDays,
     this.hasCredit = false,
+    this.surplusBalance = 0,
+    this.isAllowedToSell = true,
+    this.reason,
 
     //FK
     required this.customerId,
@@ -40,6 +46,9 @@ class CustomerPaymentModel {
       closingDays: json["closingDays"] != null ? List<int>.from(json["closingDays"]) : null,
       paymentTermDays: json["paymentTermDays"] ?? 0,
       hasCredit: json["hasCredit"] ?? false,
+      surplusBalance: toDouble(json["surplusBalance"]),
+      isAllowedToSell: json["isAllowedToSell"] ?? true,
+      reason: json["reason"],
       customerId: json["customerId"] ?? "",
       customer: json["Customer"] != null ? CustomerModel.fromJson(json["Customer"]) : null,
     );
@@ -52,6 +61,8 @@ class CustomerPaymentModel {
       "closingDays": closingDays,
       "paymentTermDays": paymentTermDays,
       "hasCredit": hasCredit,
+      "isAllowedToSell": isAllowedToSell,
+      "reason": reason,
     };
   }
 }

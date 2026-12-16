@@ -21,6 +21,7 @@ import "package:dongtam/presentation/components/shared/other/auto_complete_field
 import "package:dongtam/presentation/components/shared/cardForm/building_card_form.dart";
 import "package:dongtam/presentation/components/shared/cardForm/format_key_value_card.dart";
 import "package:dongtam/presentation/components/shared/other/debt_warning_banner.dart";
+import "package:dongtam/utils/helper/customer_search_helper.dart";
 import "package:dongtam/utils/helper/orderHelper/paper_structure_helper.dart";
 import "package:dongtam/utils/helper/paste_image_order.dart";
 import "package:dongtam/utils/helper/reponsive/reponsive_dialog.dart";
@@ -274,13 +275,32 @@ class _OrderDialogState extends State<OrderDialog> {
     chongThamChecked.value = box?.chongTham ?? false;
     dongGhim1ManhChecked.value = box?.dongGhim1Manh ?? false;
     dongGhim2ManhChecked.value = box?.dongGhim2Manh ?? false;
+
+    if (selectedOrder.customerId.trim().isNotEmpty) {
+      _refreshSelectedCustomerDetails(selectedOrder.customerId);
+    }
+  }
+
+  Future<void> _refreshSelectedCustomerDetails(String customerId) async {
+    try {
+      final detailed = await CustomerService().getCustomerById(customerId);
+      if (detailed != null &&
+          mounted &&
+          customerIdController.text.trim().toUpperCase() == customerId.trim().toUpperCase()) {
+        setState(() {
+          selectedCustomer = detailed;
+          _showDebtBanner = true;
+          _selectedCustomerHasOverdueDebt = detailed.hasOverdueDebt;
+          _selectedCustomerMinDepositRate = detailed.minDepositRate ?? 0.3;
+        });
+      }
+    } catch (_) {}
   }
 
   //fetch all customer for create in dialog
-  Future<void> _fetchAllCustomers() async {
+  Future<void> _fetchAllCustomers({bool forceRefresh = false}) async {
     try {
-      final result = await CustomerService().getCustomers(noPaging: true);
-      allCustomers = result["customers"] as List<CustomerModel>;
+      allCustomers = await CustomerService().getCachedAllCustomers(forceRefresh: forceRefresh);
     } catch (e, s) {
       AppLogger.e("Lỗi khi tải danh sách khách hàng", error: e, stackTrace: s);
     }
@@ -387,6 +407,14 @@ class _OrderDialogState extends State<OrderDialog> {
   }
 
   void submit() async {
+    if (selectedCustomer?.payment?.isAllowedToSell == false) {
+      showSnackBarError(
+        context,
+        "Khách hàng này đang bị tạm ngưng bán hàng, không thể xác nhận đơn!",
+      );
+      return;
+    }
+
     //bắt validate form
     if (!formKey.currentState!.validate()) {
       return;
@@ -594,6 +622,7 @@ class _OrderDialogState extends State<OrderDialog> {
       setState(() {
         switch (e.errorCode) {
           case "PREFIX_CUSTOMER_MISMATCH":
+          case "CUSTOMER_NOT_ALLOWED_TO_SELL":
             showSnackBarError(context, e.message!);
             break;
           default:
@@ -782,15 +811,10 @@ class _OrderDialogState extends State<OrderDialog> {
           labelText: "Mã Khách Hàng",
           icon: Symbols.badge,
           suggestionsCallback: (pattern) async {
-            final result = await CustomerService().getCustomers(
-              field: "customerId",
-              keyword: pattern,
-            );
-            if (result["customers"] != null && result["customers"] is List<CustomerModel>) {
-              return result["customers"] as List<CustomerModel>;
+            if (allCustomers.isEmpty) {
+              await _fetchAllCustomers();
             }
-
-            return [];
+            return CustomerSearchHelper.search(allCustomers, pattern);
           },
           displayStringForItem: (customer) => customer.customerId,
           itemBuilder: (context, customer) {
@@ -802,7 +826,7 @@ class _OrderDialogState extends State<OrderDialog> {
               ),
             );
           },
-          onSelected: (customer) {
+          onSelected: (customer) async {
             setState(() {
               selectedCustomer = customer;
               _showDebtBanner = true;
@@ -812,6 +836,8 @@ class _OrderDialogState extends State<OrderDialog> {
             customerIdController.text = customer.customerId;
             customerNameController.text = customer.customerName;
             customerCompanyController.text = customer.companyName;
+
+            await _refreshSelectedCustomerDetails(customer.customerId);
           },
           onPlusTap: () {
             showDialog(
@@ -820,7 +846,7 @@ class _OrderDialogState extends State<OrderDialog> {
                   (_) => CustomerDialog(
                     customer: null,
                     onCustomerAddOrUpdate: () {
-                      _fetchAllCustomers();
+                      _fetchAllCustomers(forceRefresh: true);
                     },
                   ),
             );
@@ -1192,6 +1218,8 @@ class _OrderDialogState extends State<OrderDialog> {
       ];
     }
 
+    final bool isCustomerBlockedToSell = selectedCustomer?.payment?.isAllowedToSell == false;
+
     return StatefulBuilder(
       builder: (context, state) {
         return ResizableDialog(
@@ -1201,7 +1229,10 @@ class _OrderDialogState extends State<OrderDialog> {
           minHeight: 600,
 
           //btn
-          actions: buildDialogActions(context: context, onConfirm: submit),
+          actions: buildDialogActions(
+            context: context,
+            onConfirm: isCustomerBlockedToSell ? null : submit,
+          ),
 
           //scroll view
           child: Material(
