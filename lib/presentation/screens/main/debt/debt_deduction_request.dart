@@ -3,6 +3,7 @@ import "package:dongtam/data/controller/theme_controller.dart";
 import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/order/order_model.dart";
 import "package:dongtam/data/models/warehouse/debt_deduction_request_model.dart";
+import "package:dongtam/presentation/components/dialog/debt/dialog_customer_surpluses.dart";
 import "package:dongtam/presentation/components/dialog/debt/dialog_debt_deduction.dart";
 import "package:dongtam/presentation/components/headerTable/debt/header_table_debt_deduction.dart";
 import "package:dongtam/presentation/components/shared/animation/animated_button.dart";
@@ -314,7 +315,7 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
                               ],
 
                               // Hủy phiếu cọc
-                              if (isSale || isAccountant || isAdmin) ...[
+                              if (isAccountant || isAdmin) ...[
                                 AnimatedButton(
                                   onPressed:
                                       canCancelDeposit
@@ -323,6 +324,17 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
                                   label: "Hủy Cọc",
                                   icon: Icons.cancel_outlined,
                                   backgroundColor: Colors.orange.shade800,
+                                ),
+                                const SizedBox(width: 8),
+
+                                AnimatedButton(
+                                  onPressed:
+                                      () => _showCustomerSurplusesDialog(
+                                        customerId: selectedDebtDeduction?.customerId,
+                                      ),
+                                  label: "Tiền Dư KH",
+                                  icon: Symbols.account_balance_wallet,
+                                  backgroundColor: Colors.teal.shade700,
                                 ),
                                 const SizedBox(width: 8),
                               ],
@@ -559,7 +571,7 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
       "ORDER_REJECTED_OR_INVALID" => "Đơn hàng không tồn tại hoặc đã bị từ chối/hủy",
       "NO_OUTBOUND_TO_PAY" => "Khách hàng không còn phiếu xuất kho nào cần thanh toán",
       "DEPOSIT_ALREADY_ALLOCATED" =>
-        "Khoản cọc này đã được cấn trừ vào phiếu xuất kho, không thể hủy",
+        "Khoản cọc này đã được sử dụng vào phiếu xuất kho, không thể hủy",
       "INVALID_OTP" => "Mã OTP không hợp lệ hoặc đã hết hạn",
       "FORBIDDEN_ACTION" => e.message ?? "Bạn không có quyền thực hiện thao tác này",
       _ => e.message ?? "Có lỗi xảy ra, vui lòng thử lại",
@@ -721,6 +733,13 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
           ],
         );
       },
+    );
+  }
+
+  void _showCustomerSurplusesDialog({String? customerId}) {
+    showDialog(
+      context: context,
+      builder: (_) => DialogCustomerSurpluses(initialCustomerId: customerId),
     );
   }
 

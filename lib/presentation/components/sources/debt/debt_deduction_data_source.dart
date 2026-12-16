@@ -50,6 +50,8 @@ class DebtDeductionDataSource extends DataGridSource {
 
       if (isReport != true)
         DataGridCell<double>(columnName: "currentDebt", value: debt.currentDebt),
+      if (isReport != true)
+        DataGridCell<double>(columnName: "surplusBalance", value: debt.surplusBalance),
 
       DataGridCell<String>(columnName: "paymentMethod", value: debt.paymentMethod),
       DataGridCell<String>(columnName: "note", value: debt.note ?? ""),
@@ -182,6 +184,9 @@ class DebtDeductionDataSource extends DataGridSource {
                   (numVal == 0 && dataCell.columnName != "currentDebt")
                       ? "-"
                       : OrderModel.formatCurrency(numVal);
+              if (dataCell.columnName == "surplusBalance" && numVal > 0) {
+                textStyle = TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.w600);
+              }
             } else {
               alignment = Alignment.centerLeft;
               displayValue = value?.toString() ?? "";

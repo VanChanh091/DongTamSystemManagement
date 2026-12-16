@@ -9,6 +9,7 @@ class PaymentAllocationModel {
 
   //association
   final int outboundId;
+  final int? surplusId;
   final OutboundHistoryModel? outbound;
 
   PaymentAllocationModel({
@@ -19,6 +20,7 @@ class PaymentAllocationModel {
 
     //association
     required this.outboundId,
+    this.surplusId,
     this.outbound,
   });
 
@@ -31,6 +33,7 @@ class PaymentAllocationModel {
 
       //association
       outboundId: json["outboundId"] ?? 0,
+      surplusId: json["surplusId"] != null ? toInt(json["surplusId"]) : null,
       outbound: json["outbound"] != null ? OutboundHistoryModel.fromJson(json["outbound"]) : null,
     );
   }

@@ -2,6 +2,7 @@ import "dart:io";
 
 import "package:dio/dio.dart";
 import "package:dongtam/data/models/customer/customer_credit_request_model.dart";
+import "package:dongtam/data/models/customer/customer_surplus_model.dart";
 import "package:dongtam/data/models/warehouse/debt_deduction_request_model.dart";
 import "package:dongtam/data/models/warehouse/payment/customer_debt_summary_model.dart";
 import "package:dongtam/data/models/warehouse/payment/payment_allocation_model.dart";
@@ -202,6 +203,23 @@ class DebtService {
       endpoint: "debts/deduction-requests/status",
       queryParameters: {"requestId": requestId},
       body: {"status": status, if (rejectReason != null) "rejectReason": rejectReason},
+    );
+  }
+
+  // =================================SURPLUS=======================================
+  Future<List<CustomerSurplusModel>> getCustomerSurpluses({
+    String? customerId,
+    String? status,
+    String? sourceType,
+  }) async {
+    return HelperService().fetchingData<CustomerSurplusModel>(
+      endpoint: "debts/surpluses",
+      queryParameters: {
+        if (customerId != null && customerId.trim().isNotEmpty) "customerId": customerId.trim(),
+        if (status != null && status.isNotEmpty) "status": status,
+        if (sourceType != null && sourceType.isNotEmpty) "sourceType": sourceType,
+      },
+      fromJson: (json) => CustomerSurplusModel.fromJson(json),
     );
   }
 

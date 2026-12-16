@@ -15,6 +15,7 @@ class DebtDeductionRequestModel {
   final String status;
   final DateTime? createdAt;
   final double currentDebt;
+  final double surplusBalance;
   final String? orderGroupCode;
   final double? groupTotalPriceVAT;
   final int? itemCount;
@@ -40,6 +41,7 @@ class DebtDeductionRequestModel {
     required this.status,
     this.createdAt,
     this.currentDebt = 0,
+    this.surplusBalance = 0,
     this.orderGroupCode,
     this.groupTotalPriceVAT,
     this.itemCount,
@@ -66,6 +68,7 @@ class DebtDeductionRequestModel {
       status: json["status"] ?? "",
       createdAt: json["createdAt"] != null ? DateTime.tryParse(json["createdAt"].toString()) : null,
       currentDebt: toDouble(json["currentDebt"]),
+      surplusBalance: toDouble(json["surplusBalance"]),
       orderGroupCode: json["orderGroupCode"] ?? json["orderId"],
       groupTotalPriceVAT:
           json["groupTotalPriceVAT"] != null ? toDouble(json["groupTotalPriceVAT"]) : null,

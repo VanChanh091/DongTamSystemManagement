@@ -3,6 +3,7 @@ import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/order/order_model.dart";
 import "package:dongtam/data/models/warehouse/payment/customer_debt_summary_model.dart";
 import "package:dongtam/presentation/components/dialog/debt/dialog_closing_debt.dart";
+import "package:dongtam/presentation/components/dialog/debt/dialog_customer_surpluses.dart";
 import "package:dongtam/presentation/components/dialog/debt/dialog_payment_debt.dart";
 import "package:dongtam/presentation/components/dialog/export/dialog_export_debt_customer.dart";
 import "package:dongtam/presentation/components/headerTable/debt/header_table_debt.dart";
@@ -77,6 +78,7 @@ class _DebtCustomerSummaryState extends State<DebtCustomerSummary> {
   bool isSearching = false; //dùng để phân trang cho tìm kiếm
   late bool isManager;
   late bool isAccountant;
+  late bool isSale;
 
   //paging
   int currentPage = 1;
@@ -89,6 +91,7 @@ class _DebtCustomerSummaryState extends State<DebtCustomerSummary> {
 
     isManager = userController.canAccess(roles: ["manager"]);
     isAccountant = userController.canAccess(departments: ["Accountant"], requireDept: true);
+    isSale = userController.canAccess(departments: ["Sale"], requireDept: true);
 
     final now = DateTime.now();
     dayStartController.text =
@@ -400,6 +403,26 @@ class _DebtCustomerSummaryState extends State<DebtCustomerSummary> {
                                       label: "Thanh Toán",
                                       icon: Symbols.payment,
                                       backgroundColor: themeController.buttonColor,
+                                    ),
+                                    const SizedBox(width: 8),
+                                  ],
+
+                                  if (isAccountant ||
+                                      isSale ||
+                                      userController.role.value == "admin") ...[
+                                    AnimatedButton(
+                                      onPressed: () {
+                                        showDialog(
+                                          context: context,
+                                          builder:
+                                              (_) => DialogCustomerSurpluses(
+                                                initialCustomerId: _selectedDebtNotifier.value,
+                                              ),
+                                        );
+                                      },
+                                      label: "Tiền Dư KH",
+                                      icon: Symbols.account_balance_wallet,
+                                      backgroundColor: Colors.teal.shade700,
                                     ),
                                     const SizedBox(width: 8),
                                   ],

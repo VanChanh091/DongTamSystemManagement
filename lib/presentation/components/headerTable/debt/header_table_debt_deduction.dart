@@ -16,6 +16,7 @@ List<GridColumn> buildDebtDeductionColumn({
     {"key": "createdAt", "title": "Ngày Yêu Cầu"},
     {"key": "amountRequested", "title": "Số Tiền Yêu Cầu"},
     if (isReport != true) {"key": "currentDebt", "title": "Công Nợ Hiện Tại"},
+    if (isReport != true) {"key": "surplusBalance", "title": "Tiền Dư KH"},
     {"key": "paymentMethod", "title": "Kiểu Thanh Toán"},
     {"key": "note", "title": "Ghi Chú"},
     {"key": "requestedBy", "title": "Người Yêu Cầu"},

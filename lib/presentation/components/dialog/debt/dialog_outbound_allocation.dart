@@ -473,7 +473,36 @@ class _DialogOutboundAllocationHistoryState extends State<DialogOutboundAllocati
                                             width: 130,
                                             child: Align(
                                               alignment: Alignment.centerLeft,
-                                              child: _buildMethodBadge(item.paymentMethod),
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  _buildMethodBadge(item.paymentMethod),
+                                                  if (item.surplusId != null) ...[
+                                                    const SizedBox(height: 4),
+                                                    Container(
+                                                      padding: const EdgeInsets.symmetric(
+                                                        horizontal: 6,
+                                                        vertical: 2,
+                                                      ),
+                                                      decoration: BoxDecoration(
+                                                        color: Colors.teal.shade50,
+                                                        borderRadius: BorderRadius.circular(4),
+                                                        border: Border.all(
+                                                          color: Colors.teal.shade200,
+                                                        ),
+                                                      ),
+                                                      child: Text(
+                                                        "Từ tiền dư #${item.surplusId}",
+                                                        style: TextStyle(
+                                                          fontSize: 10.5,
+                                                          fontWeight: FontWeight.w600,
+                                                          color: Colors.teal.shade800,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ],
+                                              ),
                                             ),
                                           ),
 
