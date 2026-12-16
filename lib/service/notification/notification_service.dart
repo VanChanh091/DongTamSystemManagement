@@ -23,6 +23,13 @@ class NotificationService {
     );
   }
 
+  Future<bool> confirmAllNotifications({required List<int> notificationIds}) {
+    return HelperService().updateItem(
+      endpoint: "notification/confirm-all",
+      body: {"notificationIds": notificationIds},
+    );
+  }
+
   //===============================ORDER==============================
   Future<bool> requestChangeInfoOrder({
     required int receiverId,

@@ -14,6 +14,7 @@ class NotificationController extends GetxController {
   var notifications = <NotificationModel>[].obs;
   var unreadCount = 0.obs;
   var isLoading = false.obs;
+  var isConfirmingAll = false.obs;
 
   @override
   void onInit() {
@@ -105,6 +106,39 @@ class NotificationController extends GetxController {
       if (context.mounted) {
         showSnackBarError(context, "Không thể xử lý tác vụ, vui lòng thử lại");
       }
+    }
+  }
+
+  // Xác nhận nhanh hàng loạt thông báo (gọi 1 API batch)
+  Future<void> quickConfirmNotifications({
+    required BuildContext context,
+    required List<NotificationModel> targets,
+  }) async {
+    if (isLoading.value || isConfirmingAll.value || targets.isEmpty) return;
+
+    try {
+      isConfirmingAll.value = true;
+      final targetIds = targets.map((n) => n.notificationId).toSet();
+
+      final isSuccess = await NotificationService().confirmAllNotifications(
+        notificationIds: targetIds.toList(),
+      );
+
+      if (isSuccess) {
+        notifications.removeWhere((n) => targetIds.contains(n.notificationId));
+        _updateUnreadCount();
+
+        if (context.mounted) {
+          showSnackBarSuccess(context, "Đã xác nhận nhanh ${targetIds.length} thông báo");
+        }
+      }
+    } catch (e) {
+      AppLogger.e("❌ Lỗi xác nhận nhanh thông báo", error: e);
+      if (context.mounted) {
+        showSnackBarError(context, "Không thể xác nhận nhanh thông báo, vui lòng thử lại");
+      }
+    } finally {
+      isConfirmingAll.value = false;
     }
   }
 
