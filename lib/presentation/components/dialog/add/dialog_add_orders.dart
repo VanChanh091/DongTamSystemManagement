@@ -23,7 +23,7 @@ import "package:dongtam/presentation/components/shared/cardForm/format_key_value
 import "package:dongtam/presentation/components/shared/other/debt_warning_banner.dart";
 import "package:dongtam/utils/helper/customer_search_helper.dart";
 import "package:dongtam/utils/helper/orderHelper/paper_structure_helper.dart";
-import "package:dongtam/utils/helper/paste_image_order.dart";
+import "package:dongtam/utils/helper/image/paste_image_order.dart";
 import "package:dongtam/utils/helper/reponsive/reponsive_dialog.dart";
 import "package:dongtam/presentation/components/shared/other/resizable_dialog.dart";
 import "package:dongtam/utils/logger/app_logger.dart";

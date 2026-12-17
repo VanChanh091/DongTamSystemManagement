@@ -19,7 +19,7 @@ import "package:dongtam/utils/handleError/api_exception.dart";
 import "package:dongtam/utils/extension/extension_helper.dart";
 import "package:dongtam/utils/handleError/show_snack_bar.dart";
 import "package:dongtam/utils/helper/machine_helper.dart";
-import "package:dongtam/utils/helper/paste_image_order.dart";
+import "package:dongtam/utils/helper/image/paste_image_order.dart";
 import "package:dongtam/utils/helper/reponsive/reponsive_dialog.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
 import "package:dongtam/utils/validation/validation_helper.dart";
