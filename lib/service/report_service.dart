@@ -138,6 +138,40 @@ class ReportService {
     );
   }
 
+  // Export Inspection Paper
+  Future<File?> exportExcelInspectionPaper({
+    required DateTime fromDate,
+    required DateTime toDate,
+    String? machine,
+  }) {
+    return _exportExcelBase(
+      endpoint: "/api/report/inspection/export-paper",
+      idKey: "inspecPaperId",
+      filePrefix: "inspection_paper",
+      machine: machine,
+      fromDate: fromDate,
+      toDate: toDate,
+      formatDateOnly: true,
+    );
+  }
+
+  // Export Inspection Box
+  Future<File?> exportExcelInspectionBox({
+    required DateTime fromDate,
+    required DateTime toDate,
+    String? machine,
+  }) {
+    return _exportExcelBase(
+      endpoint: "/api/report/inspection/export-box",
+      idKey: "inspecBoxId",
+      filePrefix: "inspection_box",
+      machine: machine,
+      fromDate: fromDate,
+      toDate: toDate,
+      formatDateOnly: true,
+    );
+  }
+
   //helper func
   Future<File?> _exportExcelBase({
     required String endpoint,
@@ -146,6 +180,7 @@ class ReportService {
     String? machine,
     DateTime? fromDate,
     DateTime? toDate,
+    bool formatDateOnly = false,
   }) async {
     try {
       final token = await SecureStorageService().getToken();
@@ -157,8 +192,14 @@ class ReportService {
 
       // Xử lý điều kiện lọc
       if (fromDate != null && toDate != null) {
-        body["fromDate"] = fromDate.toIso8601String();
-        body["toDate"] = toDate.toIso8601String();
+        body["fromDate"] =
+            formatDateOnly
+                ? DateFormat("yyyy-MM-dd").format(fromDate)
+                : fromDate.toIso8601String();
+        body["toDate"] =
+            formatDateOnly
+                ? DateFormat("yyyy-MM-dd").format(toDate)
+                : toDate.toIso8601String();
       }
 
       final response = await dioService.post(

@@ -1,5 +1,6 @@
 import "package:dongtam/data/controller/theme_controller.dart";
 import "package:dongtam/data/models/qualityControl/qcInspection/qc_inspection_paper_model.dart";
+import "package:dongtam/presentation/components/dialog/export/dialog_export_inspection.dart";
 import "package:dongtam/presentation/components/dialog/qc/dialog_summary_inspec_err.dart";
 import "package:dongtam/presentation/components/headerTable/report/header_table_inspection_paper.dart";
 import "package:dongtam/presentation/components/shared/animation/animated_button.dart";
@@ -15,6 +16,7 @@ import "package:dongtam/utils/helper/skeleton/skeleton_loading.dart";
 import "package:dongtam/utils/storage/sharedPreferences/column_width_table.dart";
 import "package:flutter/material.dart";
 import "package:get/get.dart";
+import "package:material_symbols_icons/material_symbols_icons.dart";
 import "package:syncfusion_flutter_core/theme.dart";
 import "package:syncfusion_flutter_datagrid/datagrid.dart";
 
@@ -281,6 +283,24 @@ class _ReportInspectionPaperState extends State<ReportInspectionPaper> {
                           return Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              AnimatedButton(
+                                onPressed: () {
+                                  showDialog(
+                                    context: context,
+                                    builder:
+                                        (_) => DialogExportInspection(
+                                          type: InspectionType.paper,
+                                          machine: machine,
+                                          machineList: machineList,
+                                        ),
+                                  );
+                                },
+                                label: "Xuất Excel",
+                                icon: Symbols.file_download,
+                                backgroundColor: themeController.buttonColor,
+                              ),
+                              const SizedBox(width: 8),
+
                               AnimatedButton(
                                 onPressed: () async {
                                   showDialog(
