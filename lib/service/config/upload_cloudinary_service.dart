@@ -22,6 +22,7 @@ class UploadCloudinaryService {
     required String folderName,
     required List<int> imageBytes,
     required Function(double) onProgress,
+    String fileName = "order_image.jpg",
   }) async {
     try {
       // --- BƯỚC 1: nén và convert ảnh ---
@@ -57,7 +58,7 @@ class UploadCloudinaryService {
       final String uploadUrl = "https://api.cloudinary.com/v1_1/$cloudName/image/upload";
 
       FormData formData = FormData.fromMap({
-        "file": MultipartFile.fromBytes(compressedBytes, filename: "order_image.jpg"),
+        "file": MultipartFile.fromBytes(compressedBytes, filename: fileName),
         "api_key": sigData['apiKey'],
         "timestamp": sigData['timestamp'],
         "signature": sigData['signature'],
@@ -82,5 +83,40 @@ class UploadCloudinaryService {
       AppLogger.e("Upload error: $e");
       return null;
     }
+  }
+
+  Future<List<Map<String, String>>?> uploadMultipleToCloudinary({
+    required String folderName,
+    required List<Uint8List> imageBytesList,
+    required Function(double) onProgress,
+    String fileNamePrefix = "credit_request_image",
+  }) async {
+    if (imageBytesList.isEmpty) return [];
+
+    final List<Map<String, String>> results = [];
+    final int total = imageBytesList.length;
+
+    for (int i = 0; i < total; i++) {
+      final result = await uploadToCloudinary(
+        folderName: folderName,
+        imageBytes: imageBytesList[i],
+        fileName: "${fileNamePrefix}_${i + 1}.jpg",
+        onProgress: (singleProgress) {
+          final overall = (i + singleProgress) / total;
+          onProgress(overall.clamp(0.0, 1.0));
+        },
+      );
+
+      if (result == null || result["imageUrl"] == null || result["publicId"] == null) {
+        return null;
+      }
+
+      results.add({
+        "imageUrl": result["imageUrl"].toString(),
+        "publicId": result["publicId"].toString(),
+      });
+    }
+
+    return results;
   }
 }

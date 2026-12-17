@@ -252,6 +252,7 @@ class DebtService {
     List<int>? closingDays,
     required int paymentTermDays,
     required String reason,
+    List<Map<String, String>>? images,
   }) async {
     return await HelperService().addItem(
       endpoint: "debts/credit-requests",
@@ -262,6 +263,7 @@ class DebtService {
         "closingDays": closingDays ?? [],
         "paymentTermDays": paymentTermDays,
         "reason": reason,
+        if (images != null && images.isNotEmpty) "images": images,
       },
     );
   }
@@ -273,6 +275,8 @@ class DebtService {
     List<int>? closingDays,
     int? paymentTermDays,
     String? reason,
+    List<Map<String, String>>? images,
+    List<int>? deleteImageIds,
   }) async {
     return await HelperService().updateItem(
       endpoint: "debts/credit-requests",
@@ -283,6 +287,8 @@ class DebtService {
         if (closingDays != null) "closingDays": closingDays,
         if (paymentTermDays != null) "paymentTermDays": paymentTermDays,
         if (reason != null) "reason": reason,
+        if (images != null && images.isNotEmpty) "images": images,
+        if (deleteImageIds != null && deleteImageIds.isNotEmpty) "deleteImageIds": deleteImageIds,
       },
     );
   }

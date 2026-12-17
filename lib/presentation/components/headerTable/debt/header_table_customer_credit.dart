@@ -21,6 +21,7 @@ List<GridColumn> buildCustomerCreditColumn({
     {"key": "requestedBy", "title": "Người Gửi"},
     {"key": "approvedBy", "title": "Người Duyệt"},
     {"key": "status", "title": "Trạng Thái"},
+    {"key": "images", "title": "Hình Ảnh"},
 
     // hidden field
     {"key": "requestId", "title": "", "visible": false},
