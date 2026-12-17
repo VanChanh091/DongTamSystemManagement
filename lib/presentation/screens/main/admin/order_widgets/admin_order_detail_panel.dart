@@ -1,9 +1,11 @@
+import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/order/box_model.dart";
 import "package:dongtam/data/models/order/order_model.dart";
 import "package:dongtam/presentation/components/shared/animation/animated_button.dart";
 import "package:dongtam/presentation/components/shared/other/debt_warning_banner.dart";
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
+import "package:get/get.dart";
 import "package:google_fonts/google_fonts.dart";
 import "package:intl/intl.dart";
 import "package:material_symbols_icons/material_symbols_icons.dart";
@@ -130,7 +132,8 @@ class AdminOrderDetailPanel extends StatelessWidget {
                       ),
                     ),
                   ),
-                  _buildFooter(selectedOrder!),
+                  if (!(Get.isRegistered<UserController>() && Get.find<UserController>().isReadOnly))
+                    _buildFooter(selectedOrder!),
                 ],
               ),
     );

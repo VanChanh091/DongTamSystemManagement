@@ -35,13 +35,38 @@ class UserController extends GetxController {
     }
   }
 
+  bool get isAdmin => role.value == "admin";
+  bool get isAuditor => role.value == "auditor";
+  bool get isReadOnly => isAuditor;
+  bool get canViewAll => isAdmin || isAuditor;
+  bool get canPerformAction => !isReadOnly;
+
   bool hasAnyPermission({required List<String> permissions}) {
-    if (role.value == "admin") return true;
-    return permissions.any((p) => permissions.contains(p));
+    if (isAuditor) return false;
+    if (isAdmin) return true;
+    return permissions.any((p) => this.permissions.contains(p));
   }
 
   bool hasAnyRole({required List<String> roles}) {
     return roles.contains(role.value);
+  }
+
+  /// Kiểm tra quyền xem/hiển thị menu, badge và dữ liệu (auditor được xem toàn bộ như admin)
+  bool canView({
+    List<String>? departments,
+    List<String>? managerDept,
+    List<String>? permissions,
+    List<String>? roles,
+    bool requireDept = false,
+  }) {
+    if (isAuditor) return true;
+    return canAccess(
+      departments: departments,
+      managerDept: managerDept,
+      permissions: permissions,
+      roles: roles,
+      requireDept: requireDept,
+    );
   }
 
   bool canAccess({
@@ -51,10 +76,13 @@ class UserController extends GetxController {
     List<String>? roles,
     bool requireDept = false,
   }) {
+    // Auditor chỉ được xem dữ liệu, không có quyền thực hiện thao tác
+    if (isAuditor) return false;
+
     final isManager = role.value == "manager";
 
     // Admin luôn có toàn quyền
-    if (role.value == "admin") return true;
+    if (isAdmin) return true;
 
     // Kiểm tra giới hạn Role
     if (roles != null && roles.isNotEmpty && !roles.contains(role.value)) {

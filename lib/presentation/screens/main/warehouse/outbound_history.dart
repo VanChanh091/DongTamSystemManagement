@@ -97,7 +97,7 @@ class _OutboundHistoryState extends State<OutboundHistory> {
   int pageSizeSearch = 30;
 
   bool get canViewAllocation =>
-      userController.role.value == "admin" ||
+      userController.canViewAll ||
       userController.role.value == "manager" ||
       userController.hasAnyPermission(permissions: ["accountant", "sale"]);
 

@@ -8,7 +8,7 @@ abstract class SidebarItem {}
 
 bool _canAccessRule(PageRule? rule, UserController userController) {
   if (rule == null) return true;
-  return userController.canAccess(
+  return userController.canView(
     departments: rule.departments,
     managerDept: rule.managerDept,
     permissions: rule.permissions,

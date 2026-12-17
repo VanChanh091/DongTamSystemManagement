@@ -287,8 +287,9 @@ class _InspectionPaperCheckState extends State<InspectionPaperCheck> {
                           return Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              //dialog inspection check
-                              AnimatedButton(
+                              if (!userController.isReadOnly) ...[
+                                //dialog inspection check
+                                AnimatedButton(
                                 onPressed:
                                     selectedPlanningIds.isNotEmpty
                                         ? () async {
@@ -360,6 +361,7 @@ class _InspectionPaperCheckState extends State<InspectionPaperCheck> {
                                 backgroundColor: themeController.buttonColor,
                               ),
                               const SizedBox(width: 8),
+                              ],
 
                               //choose machine
                               buildDropdownItems(

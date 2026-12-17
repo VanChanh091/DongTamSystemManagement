@@ -96,9 +96,10 @@ class _AdminVehicleState extends State<AdminVehicle> {
             const SizedBox(),
 
             //right
-            Row(
-              children: [
-                //add
+            if (!userController.isReadOnly)
+              Row(
+                children: [
+                  //add
                 AnimatedButton(
                   onPressed: () {
                     setState(() {

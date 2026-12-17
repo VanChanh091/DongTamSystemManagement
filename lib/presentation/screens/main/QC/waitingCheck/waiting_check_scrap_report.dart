@@ -269,9 +269,10 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport> {
                       const SizedBox(), const SizedBox(width: 20),
 
                       //right button
-                      Row(
-                        children: [
-                          // allocate
+                      if (!userController.isReadOnly)
+                        Row(
+                          children: [
+                            // allocate
                           AnimatedButton(
                             onPressed: () async {
                               try {
@@ -546,6 +547,7 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport> {
   }
 
   Widget _buildScrapButton({required bool isConfirm}) {
+    if (userController.isReadOnly) return const SizedBox.shrink();
     return AnimatedButton(
       label: isConfirm ? "Xác nhận" : "Từ chối",
       icon: isConfirm ? Icons.fact_check : Icons.close,

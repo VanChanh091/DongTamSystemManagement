@@ -314,35 +314,37 @@ class _DeliveryScheduleState extends State<DeliverySchedule> {
                               const SizedBox(width: 12),
 
                               //export file
-                              AnimatedButton(
-                                onPressed: () async {
-                                  bool confirm = await showConfirmDialog(
-                                    context: context,
-                                    title: "Xuất Lịch Giao Hàng",
-                                    content:
-                                        "Xuất lịch giao hàng cho ngày ${dayStartController.text}?",
-                                    confirmText: "Xác Nhận",
-                                  );
-
-                                  if (confirm) {
-                                    final parsedDate = formatter.parse(dayStartController.text);
-
-                                    final file = await DeliveryService().exportDeliverySchedule(
-                                      deliveryDate: parsedDate,
+                              if (!userController.isReadOnly) ...[
+                                AnimatedButton(
+                                  onPressed: () async {
+                                    bool confirm = await showConfirmDialog(
+                                      context: context,
+                                      title: "Xuất Lịch Giao Hàng",
+                                      content:
+                                          "Xuất lịch giao hàng cho ngày ${dayStartController.text}?",
+                                      confirmText: "Xác Nhận",
                                     );
 
-                                    if (file != null && context.mounted) {
-                                      showSnackBarSuccess(context, "Xuất file thành công");
-                                    } else if (context.mounted) {
-                                      showSnackBarError(context, "Xuất file thất bại");
+                                    if (confirm) {
+                                      final parsedDate = formatter.parse(dayStartController.text);
+
+                                      final file = await DeliveryService().exportDeliverySchedule(
+                                        deliveryDate: parsedDate,
+                                      );
+
+                                      if (file != null && context.mounted) {
+                                        showSnackBarSuccess(context, "Xuất file thành công");
+                                      } else if (context.mounted) {
+                                        showSnackBarError(context, "Xuất file thất bại");
+                                      }
                                     }
-                                  }
-                                },
-                                label: "Xuất File",
-                                icon: Symbols.export_notes,
-                                backgroundColor: themeController.buttonColor,
-                              ),
-                              const SizedBox(width: 8),
+                                  },
+                                  label: "Xuất File",
+                                  icon: Symbols.export_notes,
+                                  backgroundColor: themeController.buttonColor,
+                                ),
+                                const SizedBox(width: 8),
+                              ],
 
                               //outbound
                               if (canOutbound) ...[

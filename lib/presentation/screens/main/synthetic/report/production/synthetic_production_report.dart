@@ -52,7 +52,7 @@ class _SyntheticProductionReportState extends State<SyntheticProductionReport> {
   @override
   void initState() {
     super.initState();
-    isManager = userController.hasAnyRole(roles: ["admin", "manager"]);
+    isManager = userController.hasAnyRole(roles: ["admin", "auditor", "manager"]);
 
     _loadReport();
     _initColumns();

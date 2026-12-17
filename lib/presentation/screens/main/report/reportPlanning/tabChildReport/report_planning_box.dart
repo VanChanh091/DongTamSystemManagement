@@ -1,4 +1,5 @@
 import 'package:dongtam/data/controller/theme_controller.dart';
+import 'package:dongtam/data/controller/user_controller.dart';
 import 'package:dongtam/data/models/report/report_box_model.dart';
 import 'package:dongtam/presentation/components/dialog/export/dialog_export_excel_report.dart';
 import 'package:dongtam/presentation/components/headerTable/report/header_table_report_box.dart';
@@ -334,23 +335,25 @@ class _ReportPlanningBoxState extends State<ReportPlanningBox> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               //export excel
-                              AnimatedButton(
-                                onPressed: () async {
-                                  showDialog(
-                                    context: context,
-                                    builder:
-                                        (_) => DialogSelectExportExcel(
-                                          onPlanningIdsOrRangeDate: () => loadReportBox(),
-                                          machine: machine,
-                                          isBox: true,
-                                        ),
-                                  );
-                                },
-                                label: "Xuất Excel",
-                                icon: Symbols.file_download,
-                                backgroundColor: themeController.buttonColor,
-                              ),
-                              const SizedBox(width: 8),
+                              if (!Get.find<UserController>().isReadOnly) ...[
+                                AnimatedButton(
+                                  onPressed: () async {
+                                    showDialog(
+                                      context: context,
+                                      builder:
+                                          (_) => DialogSelectExportExcel(
+                                            onPlanningIdsOrRangeDate: () => loadReportBox(),
+                                            machine: machine,
+                                            isBox: true,
+                                          ),
+                                    );
+                                  },
+                                  label: "Xuất Excel",
+                                  icon: Symbols.file_download,
+                                  backgroundColor: themeController.buttonColor,
+                                ),
+                                const SizedBox(width: 8),
+                              ],
 
                               //choose machine
                               buildDropdownItems(

@@ -154,6 +154,7 @@ class _ScrapReportPaperState extends State<ScrapReportPaper> {
             Expanded(flex: 2, child: const SizedBox()),
 
             //right button
+            if (!userController.isReadOnly)
             Expanded(
               flex: 3,
               child: Row(

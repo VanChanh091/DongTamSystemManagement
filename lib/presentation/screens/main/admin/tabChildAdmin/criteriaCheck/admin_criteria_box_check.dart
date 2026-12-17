@@ -139,10 +139,11 @@ class _AdminCriteriaBoxCheckState extends State<AdminCriteriaBoxCheck> {
             ),
 
             //right
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                // update
+            if (!userController.isReadOnly)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  // update
                 AnimatedButton(
                   onPressed: () async {
                     // CASE ADD: row mới (draft, chưa có id)

@@ -116,7 +116,7 @@ class OrderDataSource extends DataGridSource {
 
       DataGridCell<String>(columnName: "orderIdCustomer", value: order.orderIdCustomer ?? ""),
 
-      ...userController.hasAnyRole(roles: ["admin", "manager"])
+      ...userController.hasAnyRole(roles: ["admin", "auditor", "manager"])
           ? [
             DataGridCell(
               columnName: "staffOrder",

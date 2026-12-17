@@ -272,9 +272,10 @@ class _InventoryWipState extends State<InventoryWip> {
                           const SizedBox(width: 20),
 
                           // Right Buttons
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
+                          if (!userController.isReadOnly)
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
                               AnimatedButton(
                                 onPressed: () {
                                   showDialog(

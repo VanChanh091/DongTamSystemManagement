@@ -20,6 +20,9 @@ class ButtonPreviewOutboundPdf extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final userController = Get.find<UserController>();
+    if (userController.isReadOnly) {
+      return const SizedBox.shrink();
+    }
     final themeController = Get.find<ThemeController>();
 
     final bool canAction = userController.hasAnyPermission(permissions: ["accountant", "sale"]);

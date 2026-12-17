@@ -29,7 +29,7 @@ class AdminWaveCrestState extends State<AdminWaveCrest> {
   void initState() {
     super.initState();
 
-    if (userController.hasAnyRole(roles: ["admin"])) {
+    if (userController.canViewAll) {
       loadWaveCrest();
     } else {
       futureAdminWaveCrest = Future.error("NO_PERMISSION");
@@ -69,7 +69,7 @@ class AdminWaveCrestState extends State<AdminWaveCrest> {
       ),
       floatingActionButton: Obx(
         () =>
-            isAccept
+            userController.canViewAll
                 ? FloatingActionButton(
                   onPressed: loadWaveCrest,
                   backgroundColor: themeController.buttonColor.value,

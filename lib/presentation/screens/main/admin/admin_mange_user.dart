@@ -107,12 +107,13 @@ class _AdminMangeUserState extends State<AdminMangeUser> {
             Expanded(flex: 1, child: const SizedBox()),
 
             //right button
-            Expanded(
-              flex: 1,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  //permission/role
+            if (!userController.isReadOnly)
+              Expanded(
+                flex: 1,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    //permission/role
                   AnimatedButton(
                     onPressed:
                         selectedUserIds.isNotEmpty

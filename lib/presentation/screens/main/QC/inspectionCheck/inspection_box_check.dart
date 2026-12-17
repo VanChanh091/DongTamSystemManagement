@@ -218,8 +218,9 @@ class _InspectionBoxCheckState extends State<InspectionBoxCheck> {
                       const SizedBox(), const SizedBox(width: 20),
 
                       //right button
-                      ValueListenableBuilder(
-                        valueListenable: _selectedPlanningBoxIdsNotifier,
+                      if (!userController.isReadOnly)
+                        ValueListenableBuilder(
+                          valueListenable: _selectedPlanningBoxIdsNotifier,
                         builder: (context, selectedPlanningBoxIds, _) {
                           return Row(
                             mainAxisSize: MainAxisSize.min,

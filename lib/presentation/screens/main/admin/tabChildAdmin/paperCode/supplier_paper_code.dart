@@ -186,10 +186,11 @@ class _SupplierPaperCodeState extends State<SupplierPaperCode> {
                       const SizedBox(), const SizedBox(width: 20),
 
                       //right button
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          // Button Add
+                      if (!Get.find<UserController>().isReadOnly)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            // Button Add
                           AnimatedButton(
                             onPressed: () {
                               showDialog(

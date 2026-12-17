@@ -1,11 +1,13 @@
 import "dart:io";
 
 import "package:dio/dio.dart";
+import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/utils/handleError/api_exception.dart";
 import "package:dongtam/utils/handleError/dio_client.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
 import "package:dongtam/utils/storage/secure_storage_service.dart";
 import "package:file_picker/file_picker.dart";
+import "package:get/get.dart" hide FormData, MultipartFile;
 
 class HelperService {
   final Dio dioService = DioClient().dio;
@@ -267,6 +269,10 @@ class HelperService {
     required String fileNamePrefix,
     DateTime? dateTime,
   }) async {
+    if (Get.isRegistered<UserController>() && Get.find<UserController>().isReadOnly) {
+      AppLogger.w("Blocked saveExcelFile for read-only role");
+      return null;
+    }
     try {
       // Cho người dùng chọn thư mục lưu
       final dirPath = await FilePicker.platform.getDirectoryPath();
@@ -289,6 +295,10 @@ class HelperService {
 
   //import file
   Future<bool> importFile({required String endpoint, required String filePath}) async {
+    if (Get.isRegistered<UserController>() && Get.find<UserController>().isReadOnly) {
+      AppLogger.w("Blocked importFile for read-only role");
+      return false;
+    }
     try {
       FormData formData = FormData.fromMap({
         "file": await MultipartFile.fromFile(filePath, filename: filePath.split("/").last),
