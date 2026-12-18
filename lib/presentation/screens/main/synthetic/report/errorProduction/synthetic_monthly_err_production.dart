@@ -282,27 +282,6 @@ class _SyntheticMonthlyErrProductionState extends State<SyntheticMonthlyErrProdu
                           return Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              //dropdown type: giấy tấm / thùng carton
-                              // buildDropdownItems(
-                              //   value: selectedType == "paper" ? "Giấy Tấm" : "Thùng Carton",
-                              //   items: const ["Giấy Tấm", "Thùng Carton"],
-                              //   width: 160,
-                              //   onChanged: (val) {
-                              //     if (val != null) {
-                              //       final newType = val == "Giấy Tấm" ? "paper" : "box";
-                              //       if (newType != selectedType) {
-                              //         setState(() {
-                              //           selectedType = newType;
-                              //           selectedMachine = "Tất cả";
-                              //         });
-                              //         _loadMachines();
-                              //         _loadReport();
-                              //       }
-                              //     }
-                              //   },
-                              // ),
-                              // const SizedBox(width: 12),
-
                               // Dropdown machine
                               buildDropdownItems(
                                 value:

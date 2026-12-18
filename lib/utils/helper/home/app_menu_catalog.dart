@@ -248,7 +248,7 @@ class AppMenuCatalog {
       _leaf(Icons.article, "Sản Xuất Giấy Tấm", page: ProductionQueuePaper, rule: rule);
 
   LeafMenuConfig planningBox([PageRule? rule]) =>
-      _leaf(Icons.view_in_ar, "Sản Xuất Thùng", page: ProductionQueueBox, rule: rule);
+      _leaf(Icons.view_in_ar, "Sản Xuất Công Đoạn 2", page: ProductionQueueBox, rule: rule);
 
   LeafMenuConfig planningStop([PageRule? rule]) => _leaf(
     Icons.queue,
