@@ -69,7 +69,6 @@ class DebtWarningBanner extends StatelessWidget {
     final projectedDebt = debtCurrent + pendingOutbound + (orderPrice ?? 0);
     final isExceeded = !isNewCustomer && debtLimit > 0 && projectedDebt > debtLimit;
     final remainingLimit = debtLimit - projectedDebt;
-    final exceededAmount = projectedDebt - debtLimit;
 
     final pendingOutboundSuffix =
         pendingOutbound > 0 ? "  |  Đơn đã duyệt chưa xuất: ${fmt(pendingOutbound)}" : "";
@@ -90,7 +89,7 @@ class DebtWarningBanner extends StatelessWidget {
       if (pendingOutbound > 0) "Đơn đã duyệt chưa xuất: ${fmt(pendingOutbound)}",
 
       // Khách cũ có hạn mức công nợ và dự kiến vượt hạn mức
-      if (isExceeded) "Dự kiến vượt HM: ${fmt(exceededAmount)}",
+      if (isExceeded) "Dự kiến vượt HM: ${fmt(projectedDebt)}",
     ].join("  |  ");
 
     final exceededDesc =
