@@ -10,6 +10,7 @@ const List<Map<String, dynamic>> _headerCustomer = [
   {"key": "customerName", "title": "Tên Khách Hàng"},
   {"key": "phone", "title": "Số Điện Thoại"},
   {"key": "contactPerson", "title": "Người Liên Hệ"},
+  {"key": "email", "title": "Email"},
 
   //payment
   {"key": "debtLimit", "title": "Hạn Mức"},

@@ -12,6 +12,7 @@ class CustomerModel {
   final double? distance;
   final String mst;
   final String phone;
+  final String? email;
   final String cskh;
   final String? contactPerson;
   final String customerSource;
@@ -37,6 +38,7 @@ class CustomerModel {
     required this.customerSource,
     required this.mst,
     required this.phone,
+    this.email,
     required this.cskh,
     this.contactPerson,
     this.distance,
@@ -64,6 +66,7 @@ class CustomerModel {
       distance: toDouble(json["distance"]),
       mst: json["mst"] ?? "",
       phone: json["phone"] ?? "",
+      email: json["email"] ?? "",
       cskh: json["cskh"] ?? "",
       contactPerson: json["contactPerson"] ?? "",
       rateCustomer: json["rateCustomer"] ?? "",
@@ -103,6 +106,7 @@ class CustomerModel {
       "distance": distance,
       "mst": mst,
       "phone": phone,
+      "email": email,
       "cskh": cskh,
       "contactPerson": contactPerson,
       "rateCustomer": rateCustomer,

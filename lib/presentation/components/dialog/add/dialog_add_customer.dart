@@ -48,6 +48,7 @@ class _CustomerDialogState extends State<CustomerDialog> {
   final _distanceController = TextEditingController();
   final _mstController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
   final _contactPersonController = TextEditingController();
   final _customerSourceController = TextEditingController();
 
@@ -141,6 +142,7 @@ class _CustomerDialogState extends State<CustomerDialog> {
     _distanceController.text = customer.distance?.toString() ?? "0";
     _mstController.text = customer.mst;
     _phoneController.text = customer.phone;
+    _emailController.text = customer.email ?? "";
     _contactPersonController.text = customer.contactPerson ?? "";
     _customerSourceController.text = customer.customerSource;
     _legalRepresentativeController.text = customer.legalRepresentative ?? "";
@@ -307,6 +309,7 @@ class _CustomerDialogState extends State<CustomerDialog> {
         distance: double.tryParse(_distanceController.trimmed) ?? 0,
         mst: _mstController.trimmed,
         phone: _phoneController.trimmed,
+        email: _emailController.trimmed,
         rateCustomer: typeRating,
         legalRepresentative: _legalRepresentativeController.superClean,
         invoiceRate: double.tryParse(_invoiceRateController.trimmed) ?? 0,
@@ -358,6 +361,7 @@ class _CustomerDialogState extends State<CustomerDialog> {
           case "INVALID_PAYMENT_TYPE":
           case "INVALID_CLOSING_DAYS":
           case "INVALID_INVOICE_RATE":
+          case "INVALID_EMAIL":
             showSnackBarError(context, e.message ?? "Dữ liệu không hợp lệ");
             break;
           default:
@@ -396,6 +400,7 @@ class _CustomerDialogState extends State<CustomerDialog> {
     _distanceController.dispose();
     _mstController.dispose();
     _phoneController.dispose();
+    _emailController.dispose();
     _contactPersonController.dispose();
     _debtLimitController.dispose();
     _customerSourceController.dispose();
@@ -603,6 +608,22 @@ class _CustomerDialogState extends State<CustomerDialog> {
           controller: _invoiceRateController,
           icon: Icons.percent,
           isRequired: false,
+        ),
+      },
+      {
+        "leftKey": "Email",
+        "leftValue": BaseValidateInput(
+          label: "Email",
+          controller: _emailController,
+          icon: Icons.email_outlined,
+          validator: (value) {
+            final clean = (value ?? "").trim();
+            if (clean.isEmpty) return null;
+            if (!RegExp(r"^[^\s@]+@[^\s@]+\.[^\s@]+$").hasMatch(clean)) {
+              return "Email không hợp lệ";
+            }
+            return null;
+          },
         ),
       },
     ];

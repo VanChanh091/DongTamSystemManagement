@@ -1,4 +1,5 @@
 import "dart:io";
+import "dart:typed_data";
 
 import "package:dio/dio.dart";
 import "package:dongtam/data/controller/user_controller.dart";
@@ -289,6 +290,29 @@ class HelperService {
       return file;
     } catch (e) {
       AppLogger.e("Error saving file: $e");
+      return null;
+    }
+  }
+
+  /// Lưu dữ liệu byte PDF có sẵn trong RAM xuống ổ cứng máy tính
+  Future<File?> savePdfBytesToFile({
+    required Uint8List bytes,
+    required String defaultFileName,
+  }) async {
+    if (Get.isRegistered<UserController>() && Get.find<UserController>().isReadOnly) {
+      AppLogger.w("Blocked savePdfBytesToFile for read-only role");
+      return null;
+    }
+    try {
+      final dirPath = await FilePicker.platform.getDirectoryPath();
+      if (dirPath == null) return null;
+
+      final file = File("$dirPath/$defaultFileName");
+      await file.writeAsBytes(bytes, flush: true);
+      AppLogger.i("Đã lưu file PDF tại: ${file.path}");
+      return file;
+    } catch (e, s) {
+      AppLogger.e("Lỗi lưu file PDF", error: e, stackTrace: s);
       return null;
     }
   }

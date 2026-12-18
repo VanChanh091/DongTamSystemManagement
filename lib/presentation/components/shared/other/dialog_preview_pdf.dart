@@ -1,24 +1,55 @@
 import "dart:typed_data";
 import "package:dongtam/data/controller/theme_controller.dart";
-import "package:dongtam/data/models/warehouse/outbound/outbound_history_model.dart";
-import "package:dongtam/service/warehouse_service.dart";
 import "package:dongtam/utils/handleError/show_snack_bar.dart";
+import "package:dongtam/utils/helper/helper_service.dart";
 import "package:flutter/material.dart";
 import "package:get/get.dart";
 import "package:material_symbols_icons/symbols.dart";
 import "package:printing/printing.dart";
 
-class DialogPreviewOutboundPdf extends StatefulWidget {
-  final OutboundHistoryModel outbound;
-  final bool hasMoney;
-
-  const DialogPreviewOutboundPdf({super.key, required this.outbound, required this.hasMoney});
-
-  @override
-  State<DialogPreviewOutboundPdf> createState() => _DialogPreviewOutboundPdfState();
+Future<void> showPreviewPdfDialog({
+  required BuildContext context,
+  required String title,
+  required String fileName,
+  required Future<Uint8List?> Function() fetchPdf,
+  String loadingMessage = "Đang tải tài liệu PDF...",
+  String errorMessage = "Không thể tải nội dung tài liệu PDF",
+}) {
+  return showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder:
+        (_) => DialogPreviewPdf(
+          title: title,
+          fileName: fileName,
+          fetchPdf: fetchPdf,
+          loadingMessage: loadingMessage,
+          errorMessage: errorMessage,
+        ),
+  );
 }
 
-class _DialogPreviewOutboundPdfState extends State<DialogPreviewOutboundPdf> {
+class DialogPreviewPdf extends StatefulWidget {
+  final String title;
+  final String fileName;
+  final Future<Uint8List?> Function() fetchPdf;
+  final String loadingMessage;
+  final String errorMessage;
+
+  const DialogPreviewPdf({
+    super.key,
+    required this.title,
+    required this.fileName,
+    required this.fetchPdf,
+    this.loadingMessage = "Đang tải tài liệu PDF...",
+    this.errorMessage = "Không thể tải nội dung tài liệu PDF",
+  });
+
+  @override
+  State<DialogPreviewPdf> createState() => _DialogPreviewPdfState();
+}
+
+class _DialogPreviewPdfState extends State<DialogPreviewPdf> {
   final themeController = Get.find<ThemeController>();
 
   Uint8List? _pdfBytes;
@@ -38,10 +69,7 @@ class _DialogPreviewOutboundPdfState extends State<DialogPreviewOutboundPdf> {
       _errorMessage = null;
     });
 
-    final bytes = await WarehouseService().getOutboundPdfBytes(
-      outboundId: widget.outbound.outboundId,
-      hasMoney: widget.hasMoney,
-    );
+    final bytes = await widget.fetchPdf();
 
     if (mounted) {
       setState(() {
@@ -49,27 +77,21 @@ class _DialogPreviewOutboundPdfState extends State<DialogPreviewOutboundPdf> {
         if (bytes != null) {
           _pdfBytes = bytes;
         } else {
-          _errorMessage = "Không thể tải nội dung phiếu xuất kho";
+          _errorMessage = widget.errorMessage;
         }
       });
     }
   }
 
-  // Tải file về máy
   Future<void> _downloadFile() async {
     if (_pdfBytes == null) return;
-
-    final slipCode =
-        widget.outbound.outboundSlipCode.isNotEmpty
-            ? widget.outbound.outboundSlipCode
-            : "PXK_${widget.outbound.outboundId}";
 
     setState(() => _isDownloading = true);
 
     try {
-      final file = await WarehouseService().savePdfBytesToFile(
+      final file = await HelperService().savePdfBytesToFile(
         bytes: _pdfBytes!,
-        defaultFileName: "$slipCode.pdf",
+        defaultFileName: widget.fileName,
       );
 
       if (mounted && file != null) {
@@ -86,25 +108,18 @@ class _DialogPreviewOutboundPdfState extends State<DialogPreviewOutboundPdf> {
     }
   }
 
-  // In tài liệu
-  Future<void> _printPdf(String slipCode) async {
+  Future<void> _printPdf() async {
     if (_pdfBytes == null) return;
-    await Printing.layoutPdf(onLayout: (format) => _pdfBytes!, name: "$slipCode.pdf");
+    await Printing.layoutPdf(onLayout: (format) => _pdfBytes!, name: widget.fileName);
   }
 
-  // Chia sẻ tài liệu
-  Future<void> _sharePdf(String slipCode) async {
+  Future<void> _sharePdf() async {
     if (_pdfBytes == null) return;
-    await Printing.sharePdf(bytes: _pdfBytes!, filename: "$slipCode.pdf");
+    await Printing.sharePdf(bytes: _pdfBytes!, filename: widget.fileName);
   }
 
   @override
   Widget build(BuildContext context) {
-    final slipCode =
-        widget.outbound.outboundSlipCode.isNotEmpty
-            ? widget.outbound.outboundSlipCode
-            : "#PXK-${widget.outbound.outboundId}";
-
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
 
@@ -140,7 +155,7 @@ class _DialogPreviewOutboundPdfState extends State<DialogPreviewOutboundPdf> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      "Bản Xem Trước ($slipCode)",
+                      widget.title,
                       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -168,7 +183,7 @@ class _DialogPreviewOutboundPdfState extends State<DialogPreviewOutboundPdf> {
 
                   // Nút In
                   IconButton(
-                    onPressed: _pdfBytes != null ? () => _printPdf(slipCode) : null,
+                    onPressed: _pdfBytes != null ? _printPdf : null,
                     icon: const Icon(Icons.print_outlined, size: 20),
                     tooltip: "In",
                     splashRadius: 18,
@@ -176,7 +191,7 @@ class _DialogPreviewOutboundPdfState extends State<DialogPreviewOutboundPdf> {
 
                   // Nút Share
                   IconButton(
-                    onPressed: _pdfBytes != null ? () => _sharePdf(slipCode) : null,
+                    onPressed: _pdfBytes != null ? _sharePdf : null,
                     icon: const Icon(Icons.share_outlined, size: 20),
                     tooltip: "Chia sẻ",
                     splashRadius: 18,
@@ -198,17 +213,17 @@ class _DialogPreviewOutboundPdfState extends State<DialogPreviewOutboundPdf> {
             Flexible(
               child:
                   _isLoading
-                      ? const Center(
+                      ? Center(
                         child: Padding(
-                          padding: EdgeInsets.symmetric(vertical: 40),
+                          padding: const EdgeInsets.symmetric(vertical: 40),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              CircularProgressIndicator(strokeWidth: 3),
-                              SizedBox(height: 16),
+                              const CircularProgressIndicator(strokeWidth: 3),
+                              const SizedBox(height: 16),
                               Text(
-                                "Đang tải dữ liệu phiếu xuất kho...",
-                                style: TextStyle(color: Colors.grey),
+                                widget.loadingMessage,
+                                style: const TextStyle(color: Colors.grey),
                               ),
                             ],
                           ),
@@ -242,12 +257,12 @@ class _DialogPreviewOutboundPdfState extends State<DialogPreviewOutboundPdf> {
                         child: PdfPreview(
                           build: (format) => _pdfBytes!,
                           dpi: 200,
-                          useActions: false, // ẨN HOÀN TOÀN THANH FOOTER DƯỚI CÙNG
+                          useActions: false,
                           canChangeOrientation: false,
                           canChangePageFormat: false,
                           canDebug: false,
                           maxPageWidth: 800,
-                          pdfFileName: "$slipCode.pdf",
+                          pdfFileName: widget.fileName,
                           previewPageMargin: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 12,

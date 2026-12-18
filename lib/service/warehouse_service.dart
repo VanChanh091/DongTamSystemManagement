@@ -219,25 +219,6 @@ class WarehouseService {
     }
   }
 
-  /// Lưu dữ liệu byte PDF có sẵn trong RAM xuống ổ cứng máy tính (không gọi lại server)
-  Future<File?> savePdfBytesToFile({
-    required Uint8List bytes,
-    required String defaultFileName,
-  }) async {
-    try {
-      final dirPath = await FilePicker.platform.getDirectoryPath();
-      if (dirPath == null) return null;
-
-      final file = File("$dirPath/$defaultFileName");
-      await file.writeAsBytes(bytes, flush: true);
-      AppLogger.i("Đã lưu file PDF tại: ${file.path}");
-      return file;
-    } catch (e, s) {
-      AppLogger.e("Lỗi lưu file PDF", error: e, stackTrace: s);
-      return null;
-    }
-  }
-
   Future<File?> exportFilePDFOutbound({required int outboundId, required bool hasMoney}) async {
     try {
       final token = await SecureStorageService().getToken();

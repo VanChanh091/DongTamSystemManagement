@@ -1,8 +1,9 @@
 import "package:dongtam/data/controller/theme_controller.dart";
 import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/warehouse/outbound/outbound_history_model.dart";
-import "package:dongtam/presentation/components/dialog/warehouse/dialog_preview_outbound_pdf.dart";
 import "package:dongtam/presentation/components/shared/animation/animated_button.dart";
+import "package:dongtam/presentation/components/shared/other/dialog_preview_pdf.dart";
+import "package:dongtam/service/warehouse_service.dart";
 import "package:flutter/material.dart";
 import "package:get/get.dart";
 import "package:material_symbols_icons/symbols.dart";
@@ -40,10 +41,27 @@ class ButtonPreviewOutboundPdf extends StatelessWidget {
       onSelected: (value) {
         if (!isEnabled) return;
         final bool hasMoney = (value == "hasMoney");
-        showDialog(
+        final outbound = selectedOutbound!;
+        final slipCode =
+            outbound.outboundSlipCode.isNotEmpty
+                ? outbound.outboundSlipCode
+                : "#PXK-${outbound.outboundId}";
+        final fileNameCode =
+            outbound.outboundSlipCode.isNotEmpty
+                ? outbound.outboundSlipCode
+                : "PXK_${outbound.outboundId}";
+
+        showPreviewPdfDialog(
           context: context,
-          barrierDismissible: false,
-          builder: (_) => DialogPreviewOutboundPdf(outbound: selectedOutbound!, hasMoney: hasMoney),
+          title: "Bản Xem Trước ($slipCode)",
+          fileName: "$fileNameCode.pdf",
+          loadingMessage: "Đang tải dữ liệu phiếu xuất kho...",
+          errorMessage: "Không thể tải nội dung phiếu xuất kho",
+          fetchPdf:
+              () => WarehouseService().getOutboundPdfBytes(
+                outboundId: outbound.outboundId,
+                hasMoney: hasMoney,
+              ),
         );
       },
       itemBuilder:
