@@ -156,6 +156,7 @@ class _AdminMachinePaperState extends State<AdminMachinePaper> {
             Expanded(flex: 2, child: const SizedBox()),
 
             //right button
+            if (!Get.find<UserController>().isReadOnly)
             Expanded(
               flex: 3,
               child: Row(

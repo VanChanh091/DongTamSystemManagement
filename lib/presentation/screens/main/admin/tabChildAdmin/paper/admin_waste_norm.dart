@@ -32,7 +32,7 @@ class _AdminWasteNormState extends State<AdminWasteNorm> {
   void initState() {
     super.initState();
 
-    if (userController.hasAnyRole(roles: ["admin"])) {
+    if (userController.canViewAll) {
       loadWasteNorm();
     } else {
       futureAdminWasteNorm = Future.error("NO_PERMISSION");
@@ -72,7 +72,7 @@ class _AdminWasteNormState extends State<AdminWasteNorm> {
       ),
       floatingActionButton: Obx(
         () =>
-            isAdmin
+            userController.canViewAll
                 ? FloatingActionButton(
                   onPressed: loadWasteNorm,
                   backgroundColor: themeController.buttonColor.value,

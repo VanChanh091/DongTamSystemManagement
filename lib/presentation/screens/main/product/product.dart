@@ -258,18 +258,20 @@ class _ProductPageState extends State<ProductPage> {
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
                               //export excel
-                              AnimatedButton(
-                                onPressed: () async {
-                                  showDialog(
-                                    context: context,
-                                    builder: (_) => DialogExportCusOrProd(isProduct: true),
-                                  );
-                                },
-                                label: "Xuất Excel",
-                                icon: Symbols.file_download,
-                                backgroundColor: themeController.buttonColor,
-                              ),
-                              const SizedBox(width: 8),
+                              if (!userController.isReadOnly) ...[
+                                AnimatedButton(
+                                  onPressed: () async {
+                                    showDialog(
+                                      context: context,
+                                      builder: (_) => DialogExportCusOrProd(isProduct: true),
+                                    );
+                                  },
+                                  label: "Xuất Excel",
+                                  icon: Symbols.file_download,
+                                  backgroundColor: themeController.buttonColor,
+                                ),
+                                const SizedBox(width: 8),
+                              ],
 
                               if (isSale) ...[
                                 //add

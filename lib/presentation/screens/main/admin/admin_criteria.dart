@@ -146,10 +146,11 @@ class _AdminVehicleState extends State<AdminCriteria> {
             ),
 
             //right
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                //add
+            if (!userController.isReadOnly)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  //add
                 AnimatedButton(
                   onPressed: () {
                     setState(() {

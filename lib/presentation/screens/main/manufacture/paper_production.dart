@@ -407,7 +407,7 @@ class _PaperProductionState extends State<PaperProduction> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       //left button
-                      if (userController.role.value == "admin" || isManagerProd || !permissionCheck)
+                      if (userController.canViewAll || isManagerProd || !permissionCheck)
                         LeftButtonSearch(
                           selectedType: searchType,
                           types: const ["Tất cả", "Mã Đơn Hàng", "Tên Khách Hàng", "Khổ Cấp Giấy"],
@@ -458,8 +458,9 @@ class _PaperProductionState extends State<PaperProduction> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
-                                //report production
-                                AnimatedButton(
+                                if (!userController.isReadOnly) ...[
+                                  //report production
+                                  AnimatedButton(
                                   onPressed:
                                       isProduction
                                           ? () async {
@@ -571,6 +572,7 @@ class _PaperProductionState extends State<PaperProduction> {
                                   backgroundColor: themeController.buttonColor,
                                 ),
                                 const SizedBox(width: 8),
+                                ],
 
                                 //choose machine
                                 buildDropdownItems(
@@ -602,7 +604,8 @@ class _PaperProductionState extends State<PaperProduction> {
                                 const SizedBox(width: 8),
 
                                 //popup menu
-                                PopupMenuButton(
+                                if (!userController.isReadOnly)
+                                  PopupMenuButton(
                                   icon: const Icon(Icons.more_vert, color: Colors.black),
                                   color: Colors.white,
                                   onSelected: (value) async {

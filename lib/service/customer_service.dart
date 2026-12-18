@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:dongtam/data/models/customer/customer_model.dart';
 import 'package:dongtam/data/models/user/user_user_model.dart';
@@ -168,6 +169,30 @@ class CustomerService {
       }
     } catch (e, s) {
       AppLogger.e("failed to export customer", error: e, stackTrace: s);
+      return null;
+    }
+  }
+
+  /// Lấy dữ liệu byte PDF phiếu thông tin khách hàng để hiển thị Preview
+  Future<Uint8List?> getCustomerPdfBytes({required String customerId}) async {
+    try {
+      final token = await SecureStorageService().getToken();
+
+      final response = await dioService.post(
+        "/api/customer/export-pdf",
+        data: {"customerId": customerId},
+        options: Options(
+          headers: {"Authorization": "Bearer $token", "Content-Type": "application/json"},
+          responseType: ResponseType.bytes,
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        return Uint8List.fromList(response.data as List<int>);
+      }
+      return null;
+    } catch (e, s) {
+      AppLogger.e("failed to get customer pdf bytes", error: e, stackTrace: s);
       return null;
     }
   }

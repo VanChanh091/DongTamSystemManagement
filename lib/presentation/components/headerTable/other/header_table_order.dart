@@ -69,7 +69,7 @@ final List<Map<String, dynamic>> _headerOrder = [
   {
     "key": "staffOrder",
     "title": "Nhân Viên",
-    "showIfRole": ["admin", "manager"],
+    "showIfRole": ["admin", "auditor", "manager"],
   },
 
   // Status

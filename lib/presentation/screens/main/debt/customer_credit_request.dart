@@ -352,6 +352,7 @@ class _CustomerCreditRequestScreenState extends State<CustomerCreditRequestScree
         if (_cachedList != requests || _cachedDatasource == null) {
           _cachedList = requests;
           _cachedDatasource = CustomerCreditDataSource(
+            context: context,
             creditRequests: requests,
             currentPage: currentPage,
             pageSize: pageSize,

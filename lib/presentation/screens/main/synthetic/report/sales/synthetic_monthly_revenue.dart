@@ -61,7 +61,7 @@ class _SyntheticMonthlyRevenueState extends State<SyntheticMonthlyRevenue> {
   @override
   void initState() {
     super.initState();
-    isManager = userController.canAccess(roles: ["manager"]);
+    isManager = userController.canView(roles: ["manager"]);
 
     final now = DateTime.now();
     selectedMonth = now.month;

@@ -98,10 +98,11 @@ class _AdminCriteriaPaperCheckState extends State<AdminCriteriaPaperCheck> {
             const SizedBox(width: 10),
 
             //right
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                //add
+            if (!userController.isReadOnly)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  //add
                 AnimatedButton(
                   onPressed: () {
                     setState(() {

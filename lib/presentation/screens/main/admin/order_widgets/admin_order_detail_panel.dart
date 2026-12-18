@@ -1,28 +1,39 @@
+import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/order/box_model.dart";
 import "package:dongtam/data/models/order/order_model.dart";
 import "package:dongtam/presentation/components/shared/animation/animated_button.dart";
 import "package:dongtam/presentation/components/shared/other/debt_warning_banner.dart";
 import "package:flutter/material.dart";
 import "package:flutter/services.dart";
+import "package:get/get.dart";
 import "package:google_fonts/google_fonts.dart";
 import "package:intl/intl.dart";
 import "package:material_symbols_icons/material_symbols_icons.dart";
 
+/// Cặp nhãn - giá trị hiển thị trong một ô thông số
+class _SpecPair {
+  final String label;
+  final String value;
+
+  const _SpecPair({required this.label, required this.value});
+}
+
 /// Mô hình dữ liệu cho một ô thông số
 class _SpecItem {
   final IconData icon;
-  final String label;
-  final String value;
+  final List<_SpecPair> pairs;
   final Color? iconColor;
   final Color? valueColor;
 
-  const _SpecItem({
+  _SpecItem({
     required this.icon,
-    required this.label,
-    required this.value,
+    required String label,
+    required String value,
     this.iconColor,
     this.valueColor,
-  });
+  }) : pairs = [_SpecPair(label: label, value: value)];
+
+  const _SpecItem.multi({required this.icon, required this.pairs, this.iconColor, this.valueColor});
 }
 
 class AdminOrderDetailPanel extends StatelessWidget {
@@ -112,17 +123,23 @@ class AdminOrderDetailPanel extends StatelessWidget {
                             const SizedBox(height: 10),
                             _buildBoxSection(selectedOrder!, selectedOrder!.box!),
                           ],
+                          if (selectedOrder!.orderImage != null &&
+                              selectedOrder!.orderImage?.imageUrl.isNotEmpty == true) ...[
+                            const SizedBox(height: 10),
+                            _buildOrderImageSection(selectedOrder!),
+                          ],
                         ],
                       ),
                     ),
                   ),
-                  _buildFooter(selectedOrder!),
+                  if (!(Get.isRegistered<UserController>() && Get.find<UserController>().isReadOnly))
+                    _buildFooter(selectedOrder!),
                 ],
               ),
     );
   }
 
-  /// Dựng vùng footer cố định ở đáy gồm thẻ nhập OTP (nếu đã xin duyệt) và thanh nút thao tác.
+  /// Build the footer section with action buttons and OTP input
   Widget _buildFooter(OrderModel order) {
     return Container(
       width: double.infinity,
@@ -428,8 +445,15 @@ class AdminOrderDetailPanel extends StatelessWidget {
     final isSizeDiff = order.paperSizeCustomer != order.paperSizeManufacture;
     final isLengthDiff = order.lengthPaperCustomer != order.lengthPaperManufacture;
 
+    // specification fields
     final specItems = <_SpecItem>[
-      _SpecItem(icon: Icons.category_outlined, label: "Loại sản phẩm", value: typeProduct),
+      _SpecItem.multi(
+        icon: Icons.category_outlined,
+        pairs: [
+          _SpecPair(label: "Mã SP", value: _safeText(order.product?.productId ?? "--")),
+          _SpecPair(label: "Loại sản phẩm", value: typeProduct),
+        ],
+      ),
       _SpecItem(
         icon: Icons.inventory_2_outlined,
         label: "Tên sản phẩm",
@@ -444,18 +468,12 @@ class AdminOrderDetailPanel extends StatelessWidget {
         iconColor: Colors.redAccent,
         valueColor: Colors.redAccent,
       ),
-      _SpecItem(
+      _SpecItem.multi(
         icon: Symbols.package_2,
-        label: "Quy cách thùng • Cấn lằn",
-        value: "${_safeText(order.QC_box)} • ${_safeText(order.canLan)}",
-      ),
-      _SpecItem(
-        icon: Icons.straighten_outlined,
-        label: "Khổ (TT / SX)",
-        value:
-            "${OrderModel.formatCurrency(order.paperSizeCustomer)} / ${OrderModel.formatCurrency(order.paperSizeManufacture)} cm",
-        iconColor: isSizeDiff ? Colors.orange.shade700 : null,
-        valueColor: isSizeDiff ? Colors.orange.shade800 : null,
+        pairs: [
+          _SpecPair(label: "QC thùng", value: _safeText(order.QC_box)),
+          _SpecPair(label: "Cấn lằn", value: _safeText(order.canLan)),
+        ],
       ),
       _SpecItem(
         icon: Icons.swap_horiz_rounded,
@@ -466,10 +484,22 @@ class AdminOrderDetailPanel extends StatelessWidget {
         valueColor: isLengthDiff ? Colors.orange.shade800 : null,
       ),
       _SpecItem(
-        icon: Icons.grid_view_rounded,
-        label: "Số con • Diện tích",
+        icon: Icons.straighten_outlined,
+        label: "Khổ (TT / SX)",
         value:
-            "${OrderModel.formatCurrency(order.numberChild)} Con • ${OrderModel.formatCurrency(order.acreage ?? 0)} m²",
+            "${OrderModel.formatCurrency(order.paperSizeCustomer)} / ${OrderModel.formatCurrency(order.paperSizeManufacture)} cm",
+        iconColor: isSizeDiff ? Colors.orange.shade700 : null,
+        valueColor: isSizeDiff ? Colors.orange.shade800 : null,
+      ),
+      _SpecItem.multi(
+        icon: Icons.grid_view_rounded,
+        pairs: [
+          _SpecPair(label: "Số con", value: "${OrderModel.formatCurrency(order.numberChild)} Con"),
+          _SpecPair(
+            label: "Diện tích",
+            value: "${OrderModel.formatCurrency(order.acreage ?? 0)} m²",
+          ),
+        ],
       ),
       _SpecItem(
         icon: Icons.content_cut_rounded,
@@ -490,34 +520,45 @@ class AdminOrderDetailPanel extends StatelessWidget {
       ),
     ];
 
-    final pricePart =
-        !order.isBox
-            ? "${OrderModel.formatCurrency(order.price)} VNĐ/${order.dvt == "M2" ? "m²" : order.dvt} • ĐG: "
-            : "";
+    final unitLabel = order.dvt == "M2" ? "Tấm" : order.dvt;
+    final areaUnitLabel = order.dvt == "M2" ? "m²" : order.dvt;
 
+    // finance fields
     final financeItems = <_SpecItem>[
-      _SpecItem(
+      _SpecItem.multi(
         icon: Icons.payments_outlined,
-        label: !order.isBox ? "Giá • Đơn giá" : "Đơn giá",
-        value:
-            "$pricePart${OrderModel.formatCurrency(order.pricePaper ?? 0)} VNĐ/${order.dvt == "M2" ? "Tấm" : order.dvt}",
+        pairs: [
+          if (!order.isBox)
+            _SpecPair(
+              label: "Giá",
+              value: "${OrderModel.formatCurrency(order.price)} VNĐ/$areaUnitLabel",
+            ),
+          _SpecPair(
+            label: "Đơn giá",
+            value: "${OrderModel.formatCurrency(order.pricePaper ?? 0)} VNĐ/$unitLabel",
+          ),
+        ],
         iconColor: Colors.redAccent,
         valueColor: Colors.redAccent,
       ),
-      _SpecItem(
+      _SpecItem.multi(
         icon: Icons.scale_outlined,
-        label: "ĐVT • VAT",
-        value: "${order.dvt} • ${order.vat ?? 0}%",
+        pairs: [
+          _SpecPair(label: "ĐVT", value: order.dvt),
+          _SpecPair(label: "VAT", value: "${order.vat ?? 0}%"),
+        ],
         iconColor: Colors.redAccent,
         valueColor: Colors.redAccent,
       ),
-      _SpecItem(
+      _SpecItem.multi(
         icon: Icons.trending_up_rounded,
-        label: "Chiết khấu • Lợi nhuận",
-        value:
-            "${OrderModel.formatCurrency(order.discount ?? 0)} đ • ${OrderModel.formatCurrency(order.profit)} đ",
-        iconColor: Colors.green.shade700,
-        valueColor: Colors.green.shade800,
+        pairs: [
+          _SpecPair(
+            label: "Chiết khấu",
+            value: "${OrderModel.formatCurrency(order.discount ?? 0)} đ",
+          ),
+          _SpecPair(label: "Lợi nhuận", value: "${OrderModel.formatCurrency(order.profit)} đ"),
+        ],
       ),
     ];
 
@@ -573,6 +614,12 @@ class AdminOrderDetailPanel extends StatelessWidget {
                                 color: Colors.blueGrey.shade900,
                               ),
                             ),
+                            if (order.orderIdCustomer != null && order.orderIdCustomer!.isNotEmpty)
+                              _buildBadgeChip(
+                                label: "PO: ${order.orderIdCustomer}",
+                                bgColor: Colors.blueGrey.shade50,
+                                textColor: Colors.blueGrey.shade800,
+                              ),
                             if (order.isFSC)
                               _buildBadgeChip(
                                 label: "FSC",
@@ -721,84 +768,78 @@ class AdminOrderDetailPanel extends StatelessWidget {
             ],
           ),
         ),
-
-        // Ảnh đơn hàng
-        if (order.orderImage != null && order.orderImage?.imageUrl.isNotEmpty == true) ...[
-          const SizedBox(height: 10),
-          _buildDetailCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildSectionHeader(
-                  icon: Icons.image_outlined,
-                  iconColor: Colors.blueGrey.shade700,
-                  title: "Ảnh đơn hàng",
-                ),
-                Container(
-                  width: double.infinity,
-                  constraints: const BoxConstraints(maxHeight: 400),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey.shade200),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.network(
-                      order.orderImage?.imageUrl ?? "",
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stackTrace) {
-                        return SizedBox(
-                          height: 180,
-                          child: Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.broken_image_outlined,
-                                  color: Colors.red.shade400,
-                                  size: 32,
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  "Lỗi tải ảnh đơn hàng",
-                                  style: TextStyle(color: Colors.red.shade600),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ],
     );
   }
 
-  /// Build the box information card, (including spec info & image)
-  Widget _buildBoxSection(OrderModel order, BoxModel box) {
-    final productImage = order.product?.productImage ?? "";
+  /// Build the order image card
+  Widget _buildOrderImageSection(OrderModel order) {
+    return _buildDetailCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionHeader(
+            icon: Icons.image_outlined,
+            iconColor: Colors.blueGrey.shade700,
+            title: "Ảnh đơn hàng",
+          ),
+          Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(maxHeight: 400),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                order.orderImage?.imageUrl ?? "",
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) {
+                  return SizedBox(
+                    height: 180,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.broken_image_outlined,
+                            color: Colors.red.shade400,
+                            size: 32,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            "Lỗi tải ảnh đơn hàng",
+                            style: TextStyle(color: Colors.red.shade600),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
+  /// Build the box information card
+  Widget _buildBoxSection(OrderModel order, BoxModel box) {
     final boxItems = <_SpecItem>[
       _SpecItem(
         icon: Icons.print_outlined,
-        label: "In (Trước / Sau)",
+        label: "In Theo Mặt (Trước / Sau)",
         value: "${box.inMatTruoc ?? 0} / ${box.inMatSau ?? 0}",
       ),
-      _SpecItem(
+      _SpecItem.multi(
         icon: Icons.inventory_outlined,
-        label: "Đóng gói • Mã khuôn",
-        value: "${_safeText(box.dongGoi)} • ${_safeText(box.maKhuon)}",
-      ),
-      _SpecItem(
-        icon: Icons.sticky_note_2_outlined,
-        label: "HD đặc biệt",
-        value: _safeText(order.instructSpecial, fallback: "Không có"),
+        pairs: [
+          _SpecPair(label: "Đóng gói", value: _safeText(box.dongGoi)),
+          _SpecPair(label: "Mã khuôn", value: _safeText(box.maKhuon)),
+        ],
       ),
     ];
 
@@ -823,141 +864,60 @@ class AdminOrderDetailPanel extends StatelessWidget {
             iconColor: Colors.orange.shade700,
             title: "Thông tin làm thùng",
           ),
+          _buildSpecGrid(boxItems, columns: 2),
+          const SizedBox(height: 10),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // LEFT SIDE - INFO
-              Expanded(
-                flex: 2,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildSpecGrid(boxItems, columns: 2),
-                    const SizedBox(height: 10),
-                    Row(
+              Icon(Icons.tune_rounded, size: 16, color: Colors.blueGrey.shade700),
+              const SizedBox(width: 6),
+              Text(
+                "Các yêu cầu khác",
+                style: GoogleFonts.inter(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  color: Colors.blueGrey.shade800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children:
+                boolFields.map((field) {
+                  final enabled = field["value"] as bool;
+                  final label = field["label"] as String;
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: enabled ? Colors.green.shade50 : Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: enabled ? Colors.green.shade200 : Colors.grey.shade300,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.tune_rounded, size: 16, color: Colors.blueGrey.shade700),
-                        const SizedBox(width: 6),
+                        Icon(
+                          enabled ? Icons.check_circle_rounded : Icons.remove_circle_outline,
+                          size: 15,
+                          color: enabled ? Colors.green.shade700 : Colors.grey.shade500,
+                        ),
+                        const SizedBox(width: 5),
                         Text(
-                          "Các yêu cầu tùy chỉnh",
+                          label,
                           style: GoogleFonts.inter(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14,
-                            color: Colors.blueGrey.shade800,
+                            fontSize: 13,
+                            fontWeight: enabled ? FontWeight.w600 : FontWeight.w500,
+                            color: enabled ? Colors.green.shade900 : Colors.grey.shade600,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children:
-                          boolFields.map((field) {
-                            final enabled = field["value"] as bool;
-                            final label = field["label"] as String;
-                            return Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: enabled ? Colors.green.shade50 : Colors.grey.shade100,
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: enabled ? Colors.green.shade200 : Colors.grey.shade300,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    enabled
-                                        ? Icons.check_circle_rounded
-                                        : Icons.remove_circle_outline,
-                                    size: 15,
-                                    color: enabled ? Colors.green.shade700 : Colors.grey.shade500,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    label,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 13,
-                                      fontWeight: enabled ? FontWeight.w600 : FontWeight.w500,
-                                      color: enabled ? Colors.green.shade900 : Colors.grey.shade600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }).toList(),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 16),
-
-              // RIGHT SIDE - IMAGE
-              Expanded(
-                flex: 1,
-                child: Container(
-                  height: 240,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey.shade200),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child:
-                        productImage.isNotEmpty
-                            ? Image.network(
-                              productImage,
-                              fit: BoxFit.contain,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Center(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.broken_image_outlined,
-                                        size: 30,
-                                        color: Colors.grey.shade400,
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        "Lỗi ảnh",
-                                        style: GoogleFonts.inter(
-                                          fontSize: 14,
-                                          color: Colors.grey.shade600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
-                            )
-                            : Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.inventory_2_outlined,
-                                    size: 32,
-                                    color: Colors.grey.shade400,
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    "Không có hình",
-                                    style: GoogleFonts.inter(
-                                      fontSize: 14,
-                                      color: Colors.grey.shade600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                  ),
-                ),
-              ),
-            ],
+                  );
+                }).toList(),
           ),
         ],
       ),
@@ -1020,7 +980,7 @@ class AdminOrderDetailPanel extends StatelessWidget {
     );
   }
 
-  /// Build a circular badge chip to display status or additional information (FSC, Water-resistant, Staff).
+  /// Build a circular badge chip to display status or additional information.
   Widget _buildBadgeChip({
     required String label,
     IconData? icon,
@@ -1132,22 +1092,33 @@ class AdminOrderDetailPanel extends StatelessWidget {
             child: Text.rich(
               TextSpan(
                 children: [
-                  TextSpan(
-                    text: "${item.label}: ",
-                    style: GoogleFonts.inter(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.blueGrey.shade600,
+                  for (int i = 0; i < item.pairs.length; i++) ...[
+                    if (i > 0)
+                      TextSpan(
+                        text: " • ",
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.blueGrey.shade400,
+                        ),
+                      ),
+                    TextSpan(
+                      text: "${item.pairs[i].label}: ",
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.blueGrey.shade600,
+                      ),
                     ),
-                  ),
-                  TextSpan(
-                    text: item.value,
-                    style: GoogleFonts.inter(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: item.valueColor ?? Colors.blueGrey.shade900,
+                    TextSpan(
+                      text: item.pairs[i].value,
+                      style: GoogleFonts.inter(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: item.valueColor ?? Colors.blueGrey.shade900,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
               softWrap: true,

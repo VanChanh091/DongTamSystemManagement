@@ -35,7 +35,7 @@ class _AdminFluteRatioState extends State<AdminFluteRatio> {
   void initState() {
     super.initState();
 
-    if (userController.hasAnyRole(roles: ["admin"])) {
+    if (userController.canViewAll) {
       loadFluteRatio();
     } else {
       futureFluteRatio = Future.error("NO_PERMISSION");
@@ -77,7 +77,7 @@ class _AdminFluteRatioState extends State<AdminFluteRatio> {
       ),
       floatingActionButton: Obx(
         () =>
-            isAccept
+            userController.canViewAll
                 ? FloatingActionButton(
                   onPressed: loadFluteRatio,
                   backgroundColor: themeController.buttonColor.value,

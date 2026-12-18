@@ -357,41 +357,43 @@ class _ProductionQueueBoxState extends State<ProductionQueueBox> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   // nút lên xuống
-                                  rowMoveButtons(
-                                    enabled: hasSelection,
-                                    onMoveUp: () {
-                                      _cachedDatasource!.moveRowUp(selectedPlanningBoxIds);
-                                    },
-                                    onMoveDown: () {
-                                      _cachedDatasource!.moveRowDown(selectedPlanningBoxIds);
-                                    },
-                                  ),
-                                  const SizedBox(width: 8),
+                                  if (!userController.isReadOnly) ...[
+                                    rowMoveButtons(
+                                      enabled: hasSelection,
+                                      onMoveUp: () {
+                                        _cachedDatasource!.moveRowUp(selectedPlanningBoxIds);
+                                      },
+                                      onMoveDown: () {
+                                        _cachedDatasource!.moveRowDown(selectedPlanningBoxIds);
+                                      },
+                                    ),
+                                    const SizedBox(width: 8),
 
-                                  // save
-                                  ValueListenableBuilder(
-                                    valueListenable: _isSavingNotifier,
-                                    builder: (context, isSaving, _) {
-                                      return SavePlanning(
-                                        isLoading: isLoading,
-                                        dayStartController: dayStartController,
-                                        timeStartController: timeStartController,
-                                        totalTimeWorkingController: totalTimeWorkingController,
-                                        getRows: () => _cachedDatasource!.rows,
-                                        idColumn: "planningBoxId",
-                                        isBox: true,
-                                        backgroundColor: themeController.buttonColor,
-                                        machine: machine,
-                                        onSuccess: () {
-                                          loadPlanning(clearSelection: true);
-                                          unsavedChangeController.resetUnsavedChanges();
-                                        },
-                                        onStartLoading: () => _isSavingNotifier.value = true,
-                                        onEndLoading: () => _isSavingNotifier.value = false,
-                                      );
-                                    },
-                                  ),
-                                  const SizedBox(width: 8),
+                                    // save
+                                    ValueListenableBuilder(
+                                      valueListenable: _isSavingNotifier,
+                                      builder: (context, isSaving, _) {
+                                        return SavePlanning(
+                                          isLoading: isLoading,
+                                          dayStartController: dayStartController,
+                                          timeStartController: timeStartController,
+                                          totalTimeWorkingController: totalTimeWorkingController,
+                                          getRows: () => _cachedDatasource!.rows,
+                                          idColumn: "planningBoxId",
+                                          isBox: true,
+                                          backgroundColor: themeController.buttonColor,
+                                          machine: machine,
+                                          onSuccess: () {
+                                            loadPlanning(clearSelection: true);
+                                            unsavedChangeController.resetUnsavedChanges();
+                                          },
+                                          onStartLoading: () => _isSavingNotifier.value = true,
+                                          onEndLoading: () => _isSavingNotifier.value = false,
+                                        );
+                                      },
+                                    ),
+                                    const SizedBox(width: 8),
+                                  ],
 
                                   //group/unGroup
                                   AnimatedButton(
@@ -407,21 +409,23 @@ class _ProductionQueueBoxState extends State<ProductionQueueBox> {
                                   const SizedBox(width: 8),
 
                                   //confirm complete
-                                  confirmCompleteButton(
-                                    context: context,
-                                    selectedIds: selectedPlanningBoxIds,
-                                    onConfirmComplete: (ids) async {
-                                      return await PlanningService().confirmCompletePlanning(
-                                        ids: ids,
-                                        machine: machine,
-                                        isBox: true,
-                                        action: "CONFIRM_COMPLETE",
-                                      );
-                                    },
-                                    backgroundColor: themeController.buttonColor,
-                                    onReload: () => loadPlanning(clearSelection: true),
-                                  ),
-                                  const SizedBox(width: 8),
+                                  if (!userController.isReadOnly) ...[
+                                    confirmCompleteButton(
+                                      context: context,
+                                      selectedIds: selectedPlanningBoxIds,
+                                      onConfirmComplete: (ids) async {
+                                        return await PlanningService().confirmCompletePlanning(
+                                          ids: ids,
+                                          machine: machine,
+                                          isBox: true,
+                                          action: "CONFIRM_COMPLETE",
+                                        );
+                                      },
+                                      backgroundColor: themeController.buttonColor,
+                                      onReload: () => loadPlanning(clearSelection: true),
+                                    ),
+                                    const SizedBox(width: 8),
+                                  ],
 
                                   //change machine
                                   buildDropdownItems(
@@ -453,7 +457,8 @@ class _ProductionQueueBoxState extends State<ProductionQueueBox> {
                                   const SizedBox(width: 8),
 
                                   //popup menu
-                                  PopupMenuButton<String>(
+                                  if (!userController.isReadOnly)
+                                    PopupMenuButton<String>(
                                     icon: const Icon(Icons.more_vert, color: Colors.black),
                                     color: Colors.white,
                                     onSelected: (value) async {

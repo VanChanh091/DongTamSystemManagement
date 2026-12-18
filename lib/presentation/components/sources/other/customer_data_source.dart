@@ -38,6 +38,7 @@ class CustomerDatasource extends DataGridSource {
       DataGridCell<String>(columnName: "customerName", value: customer.customerName),
       DataGridCell<String>(columnName: "phone", value: customer.phone),
       DataGridCell<String?>(columnName: "contactPerson", value: customer.contactPerson),
+      DataGridCell<String?>(columnName: "email", value: customer.email),
 
       buildCurrencyCell("debtLimit", payment?.debtLimit ?? 0),
       buildCurrencyCell("debtCurrent", payment?.debtCurrent ?? 0),

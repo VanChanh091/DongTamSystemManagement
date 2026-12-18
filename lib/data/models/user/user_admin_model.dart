@@ -30,6 +30,7 @@ class UserAdminModel {
   }
 
   static String formatRole({required String role}) {
+    if (role == "auditor") return "Kiểm tra";
     switch (role) {
       case "admin":
         return "Quản trị";

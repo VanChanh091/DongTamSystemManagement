@@ -21,6 +21,7 @@ class DialogPermissionRole extends StatefulWidget {
 
 class _DialogPermissionRoleState extends State<DialogPermissionRole> {
   Map<String, String> rolesMap = {
+    "auditor": "Kiểm tra",
     "admin": "Quản trị viên",
     "manager": "Quản lý",
     "user": "Người dùng",

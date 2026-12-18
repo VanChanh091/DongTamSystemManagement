@@ -29,7 +29,7 @@ class _AdminMachineBoxState extends State<AdminMachineBox> {
   void initState() {
     super.initState();
 
-    if (userController.hasAnyRole(roles: ["admin"])) {
+    if (userController.canViewAll) {
       loadMachine();
     } else {
       futureAdminMachine = Future.error("NO_PERMISSION");
@@ -69,7 +69,7 @@ class _AdminMachineBoxState extends State<AdminMachineBox> {
       ),
       floatingActionButton: Obx(
         () =>
-            isAccept
+            userController.canViewAll
                 ? FloatingActionButton(
                   onPressed: loadMachine,
                   backgroundColor: themeController.buttonColor.value,

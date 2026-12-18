@@ -1,6 +1,7 @@
 import "package:dongtam/constant/notification_type.dart";
 import "package:dongtam/constant/request_type.dart";
 import "package:dongtam/data/controller/notification_controller.dart";
+import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/notification/notification_model.dart";
 import "package:dongtam/data/models/order/order_model.dart";
 import "package:flutter/material.dart";
@@ -39,37 +40,38 @@ void showNotificationDialog(NotificationController controller) {
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const Spacer(),
-                Obx(() {
-                  final confirmable = controller.notifications.where(_isQuickConfirmable).toList();
-                  final isBusy = controller.isLoading.value || controller.isConfirmingAll.value;
-                  final canConfirm = !isBusy && confirmable.isNotEmpty;
+                if (!(Get.isRegistered<UserController>() && Get.find<UserController>().isReadOnly))
+                  Obx(() {
+                    final confirmable = controller.notifications.where(_isQuickConfirmable).toList();
+                    final isBusy = controller.isLoading.value || controller.isConfirmingAll.value;
+                    final canConfirm = !isBusy && confirmable.isNotEmpty;
 
-                  return IconButton(
-                    icon:
-                        controller.isConfirmingAll.value
-                            ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.green),
-                            )
-                            : Icon(
-                              Icons.done_all,
-                              color: canConfirm ? Colors.green.shade700 : Colors.black26,
-                              size: 20,
-                            ),
-                    onPressed:
-                        canConfirm
-                            ? () => controller.quickConfirmNotifications(
-                              context: dialogContext,
-                              targets: confirmable,
-                            )
-                            : null,
-                    tooltip:
-                        confirmable.isNotEmpty
-                            ? "Xác nhận nhanh (${confirmable.length} thông báo)"
-                            : "",
-                  );
-                }),
+                    return IconButton(
+                      icon:
+                          controller.isConfirmingAll.value
+                              ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.green),
+                              )
+                              : Icon(
+                                Icons.done_all,
+                                color: canConfirm ? Colors.green.shade700 : Colors.black26,
+                                size: 20,
+                              ),
+                      onPressed:
+                          canConfirm
+                              ? () => controller.quickConfirmNotifications(
+                                context: dialogContext,
+                                targets: confirmable,
+                              )
+                              : null,
+                      tooltip:
+                          confirmable.isNotEmpty
+                              ? "Xác nhận nhanh (${confirmable.length} thông báo)"
+                              : "",
+                    );
+                  }),
                 Obx(
                   () => IconButton(
                     icon:
@@ -280,13 +282,15 @@ Widget _buildNotificationCard(BuildContext context, dynamic notif, dynamic contr
                   : null,
         ),
 
-        const SizedBox(height: 14),
-        buildNotificationActionButtons(
-          context: context,
-          payload: payload,
-          notif: notif,
-          controller: controller,
-        ),
+        if (!(Get.isRegistered<UserController>() && Get.find<UserController>().isReadOnly)) ...[
+          const SizedBox(height: 14),
+          buildNotificationActionButtons(
+            context: context,
+            payload: payload,
+            notif: notif,
+            controller: controller,
+          ),
+        ],
       ],
     ),
   );

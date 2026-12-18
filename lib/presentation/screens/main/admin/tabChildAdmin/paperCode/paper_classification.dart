@@ -194,10 +194,11 @@ class _PaperClassificationState extends State<PaperClassification> {
                       const SizedBox(), const SizedBox(width: 20),
 
                       //right button
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          // Button Thêm
+                      if (!Get.find<UserController>().isReadOnly)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            // Button Thêm
                           AnimatedButton(
                             onPressed: () {
                               showDialog(

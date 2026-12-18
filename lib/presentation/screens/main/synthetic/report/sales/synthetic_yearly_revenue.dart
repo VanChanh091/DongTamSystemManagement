@@ -75,7 +75,7 @@ class _SyntheticYearlyRevenueState extends State<SyntheticYearlyRevenue>
   @override
   void initState() {
     super.initState();
-    isManager = userController.canAccess(roles: ["manager"]);
+    isManager = userController.canView(roles: ["manager"]);
 
     final now = DateTime.now();
     fromYear = now.year;

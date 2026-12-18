@@ -1,5 +1,8 @@
+import "dart:typed_data";
+
 import "package:dongtam/data/controller/badges_controller.dart";
 import "package:dongtam/data/controller/theme_controller.dart";
+import "package:dongtam/data/controller/upload_process_controller.dart";
 import "package:dongtam/data/models/customer/customer_credit_request_model.dart";
 import "package:dongtam/data/models/customer/customer_model.dart";
 import "package:dongtam/data/models/order/order_model.dart";
@@ -9,11 +12,13 @@ import "package:dongtam/presentation/components/shared/other/auto_complete_field
 import "package:dongtam/presentation/components/shared/other/base_validate_input.dart";
 import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
 import "package:dongtam/presentation/components/shared/other/resizable_dialog.dart";
+import "package:dongtam/service/config/upload_cloudinary_service.dart";
 import "package:dongtam/service/customer_service.dart";
 import "package:dongtam/service/debt_service.dart";
 import "package:dongtam/utils/handleError/api_exception.dart";
 import "package:dongtam/utils/handleError/show_snack_bar.dart";
 import "package:dongtam/utils/helper/helper_model.dart";
+import "package:dongtam/utils/helper/image/paste_multi_images.dart";
 import "package:dongtam/utils/helper/reponsive/reponsive_dialog.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
 import "package:dongtam/utils/validation/validation_helper.dart";
@@ -76,6 +81,10 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
   CustomerModel? _selectedCustomer;
   bool _isLoading = false;
 
+  final List<CustomerCreditImageModel> _existingImages = [];
+  final List<Uint8List> _pickedImages = [];
+  final List<int> _deletedImageIds = [];
+
   bool get isEdit => widget.creditRequest != null;
 
   String get _paymentTypeCode =>
@@ -108,6 +117,9 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
       _reasonController.text = item.reason;
       _paymentTypeLabel = _paymentMapping[item.proposedPaymentType] ?? "Theo ngày";
       _applyClosingDaysToInputs(item.proposedPaymentType, item.proposedClosingDays);
+      _existingImages
+        ..clear()
+        ..addAll(item.images);
     } else if (widget.initialCustomer != null) {
       _applyCustomerDefaults(widget.initialCustomer!);
     } else {
@@ -218,12 +230,42 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
     final debtLimit = toDouble(_debtLimitController.text);
     final paymentTermDays = int.tryParse(_paymentTermDaysController.text.trim()) ?? 0;
     final reason = _reasonController.text.trim();
+    final uploadCtrl = Get.find<UploadProcessController>();
 
     setState(() => _isLoading = true);
     if (!mounted) return;
-    showLoadingDialog(context, message: isEdit ? "Đang cập nhật..." : "Đang gửi yêu cầu...");
 
     try {
+      uploadCtrl.isUploading.value = true;
+      uploadCtrl.updateProgress(0.1, "Đang xử lý...");
+
+      List<Map<String, String>> uploadedImages = [];
+      if (_pickedImages.isNotEmpty) {
+        final total = _pickedImages.length;
+        final result = await UploadCloudinaryService().uploadMultipleToCloudinary(
+          folderName: "customer_credits",
+          imageBytesList: List<Uint8List>.from(_pickedImages),
+          onProgress: (p) {
+            final totalProgress = 0.1 + (p * 0.7);
+            uploadCtrl.updateProgress(totalProgress, "Đang tải $total ảnh lên hệ thống...");
+          },
+        );
+
+        if (result == null) {
+          uploadCtrl.isUploading.value = false;
+          if (mounted) {
+            setState(() => _isLoading = false);
+            showSnackBarError(context, "Tải ảnh lên thất bại, vui lòng thử lại");
+          }
+          return;
+        }
+        uploadedImages = result;
+      } else {
+        uploadCtrl.updateProgress(0.8, "Đang gửi yêu cầu...");
+      }
+
+      uploadCtrl.updateProgress(0.85, isEdit ? "Đang cập nhật..." : "Đang lưu yêu cầu...");
+
       final success =
           isEdit
               ? await DebtService().updateCreditRequest(
@@ -233,6 +275,8 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
                 closingDays: closingDays,
                 paymentTermDays: paymentTermDays,
                 reason: reason,
+                images: uploadedImages,
+                deleteImageIds: _deletedImageIds,
               )
               : await DebtService().createCreditRequest(
                 customerId: customerId,
@@ -241,30 +285,37 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
                 closingDays: closingDays,
                 paymentTermDays: paymentTermDays,
                 reason: reason,
+                images: uploadedImages,
               );
 
-      if (!mounted) return;
-      Navigator.pop(context); // đóng loading
+      if (!mounted) {
+        uploadCtrl.isUploading.value = false;
+        return;
+      }
+
       if (success) {
-        showSnackBarSuccess(
-          context,
+        uploadCtrl.updateProgress(1.0, "Đã lưu xong!");
+        await Future.delayed(const Duration(milliseconds: 500));
+        uploadCtrl.complete(
           isEdit
               ? "Cập nhật yêu cầu duyệt công nợ thành công!"
               : "Đã gửi yêu cầu duyệt công nợ lên Admin!",
         );
         _badgesController.fetchCreditRequests();
         widget.onSuccess();
-        Navigator.of(context).pop();
+        if (mounted) Navigator.of(context).pop();
+      } else {
+        uploadCtrl.isUploading.value = false;
       }
     } on ApiException catch (e) {
+      uploadCtrl.isUploading.value = false;
       if (mounted) {
-        Navigator.pop(context);
         showSnackBarError(context, e.message ?? "Có lỗi xảy ra, vui lòng thử lại");
       }
     } catch (e, s) {
+      uploadCtrl.isUploading.value = false;
       AppLogger.e("Lỗi gửi yêu cầu công nợ", error: e, stackTrace: s);
       if (mounted) {
-        Navigator.pop(context);
         showSnackBarError(context, "Có lỗi xảy ra: $e");
       }
     } finally {
@@ -306,7 +357,10 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(flex: 3, child: _buildFormCard(themeColor)),
+                Expanded(
+                  flex: 3,
+                  child: Column(children: [_buildFormCard(themeColor), _buildImagesCard()]),
+                ),
                 const SizedBox(width: 18),
                 Expanded(flex: 2, child: _buildPreviewColumn()),
               ],
@@ -447,6 +501,38 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
               return "Vui lòng nhập lý do đề xuất";
             }
             return null;
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildImagesCard() {
+    return buildingCard(
+      title: "Hình Ảnh Đính Kèm",
+      children: [
+        PasteMultiImages(
+          existingImages: _existingImages,
+          pickedImages: _pickedImages,
+          onRemoveExisting: (imageId) {
+            setState(() {
+              _existingImages.removeWhere((img) => img.imageId == imageId);
+              if (!_deletedImageIds.contains(imageId)) {
+                _deletedImageIds.add(imageId);
+              }
+            });
+          },
+          onAddImages: (addedBytes) {
+            setState(() {
+              _pickedImages.addAll(addedBytes);
+            });
+          },
+          onRemovePicked: (index) {
+            setState(() {
+              if (index >= 0 && index < _pickedImages.length) {
+                _pickedImages.removeAt(index);
+              }
+            });
           },
         ),
       ],

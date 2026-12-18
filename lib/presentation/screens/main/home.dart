@@ -271,7 +271,7 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildUserBadge() {
     return Obx(() {
-      final isAdmin = userController.role.value == "admin";
+      final isAdmin = userController.isAdmin;
       final fullName = userController.fullName.value.trim();
 
       if (fullName.isEmpty) {

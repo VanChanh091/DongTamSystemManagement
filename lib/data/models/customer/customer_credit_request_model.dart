@@ -2,6 +2,26 @@ import "package:dongtam/data/models/customer/customer_model.dart";
 import "package:dongtam/data/models/user/user_user_model.dart";
 import "package:dongtam/utils/helper/helper_model.dart";
 
+class CustomerCreditImageModel {
+  final int imageId;
+  final String imageUrl;
+  final String publicId;
+
+  CustomerCreditImageModel({
+    required this.imageId,
+    required this.imageUrl,
+    required this.publicId,
+  });
+
+  factory CustomerCreditImageModel.fromJson(Map<String, dynamic> json) {
+    return CustomerCreditImageModel(
+      imageId: toInt(json["imageId"]),
+      imageUrl: json["imageUrl"]?.toString() ?? "",
+      publicId: json["publicId"]?.toString() ?? "",
+    );
+  }
+}
+
 class CustomerCreditRequestModel {
   final int requestId;
   final String customerId;
@@ -30,6 +50,7 @@ class CustomerCreditRequestModel {
 
   final CustomerModel? customer;
   final UserUserModel? user;
+  final List<CustomerCreditImageModel> images;
 
   CustomerCreditRequestModel({
     required this.requestId,
@@ -55,6 +76,7 @@ class CustomerCreditRequestModel {
     this.createdAt,
     this.customer,
     this.user,
+    this.images = const [],
   });
 
   factory CustomerCreditRequestModel.fromJson(Map<String, dynamic> json) {
@@ -90,6 +112,13 @@ class CustomerCreditRequestModel {
           json["createdAt"] != null ? DateTime.tryParse(json["createdAt"].toString()) : null,
       customer: json["Customer"] != null ? CustomerModel.fromJson(json["Customer"]) : null,
       user: json["User"] != null ? UserUserModel.fromJson(json["User"]) : null,
+      images:
+          json["images"] is List
+              ? (json["images"] as List)
+                  .whereType<Map<String, dynamic>>()
+                  .map(CustomerCreditImageModel.fromJson)
+                  .toList()
+              : const [],
     );
   }
 }

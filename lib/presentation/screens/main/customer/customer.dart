@@ -10,6 +10,7 @@ import "package:dongtam/presentation/components/sources/other/customer_data_sour
 import "package:dongtam/service/customer_service.dart";
 import "package:dongtam/presentation/components/shared/animation/animated_button.dart";
 import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
+import "package:dongtam/presentation/components/shared/other/dialog_preview_pdf.dart";
 import "package:dongtam/presentation/components/shared/other/grid_resize_helper.dart";
 import "package:dongtam/presentation/components/shared/other/pagination_controls.dart";
 import "package:dongtam/utils/helper/picker_date_helper.dart";
@@ -347,6 +348,18 @@ class _CustomerPageState extends State<CustomerPage> {
                                 ),
                                 const SizedBox(width: 8),
 
+                                //preview & export pdf
+                                AnimatedButton(
+                                  onPressed:
+                                      hasSelection
+                                          ? () => _handlePreviewCustomerPdf(selectedCustomerId)
+                                          : null,
+                                  label: "Xem & Xuất Phiếu",
+                                  icon: Symbols.receipt_long,
+                                  backgroundColor: themeController.buttonColor,
+                                ),
+                                const SizedBox(width: 8),
+
                                 //delete
                                 AnimatedButton(
                                   onPressed:
@@ -550,6 +563,33 @@ class _CustomerPageState extends State<CustomerPage> {
       );
     } catch (e, s) {
       AppLogger.e("Error in _handleRequestCredit: $e", stackTrace: s);
+      if (mounted) {
+        showSnackBarError(context, "Có lỗi xảy ra, vui lòng thử lại sau");
+      }
+    }
+  }
+
+  Future<void> _handlePreviewCustomerPdf(String customerId) async {
+    try {
+      final customersData = await futureCustomer;
+      final customerList = (customersData["customers"] as List? ?? []).cast<CustomerModel>();
+      final selectedCustomer = customerList.firstWhere(
+        (c) => c.customerId == customerId,
+        orElse: () => throw Exception("Không tìm thấy khách hàng"),
+      );
+
+      if (!mounted) return;
+      showPreviewPdfDialog(
+        context: context,
+        title: "Phiếu Thông Tin Khách Hàng (${selectedCustomer.customerId})",
+        fileName: "Phieu_TTKH_${selectedCustomer.customerId}.pdf",
+        loadingMessage: "Đang tải phiếu thông tin khách hàng...",
+        errorMessage: "Không thể tải phiếu thông tin khách hàng",
+        fetchPdf:
+            () => CustomerService().getCustomerPdfBytes(customerId: selectedCustomer.customerId),
+      );
+    } catch (e, s) {
+      AppLogger.e("Error in _handlePreviewCustomerPdf: $e", stackTrace: s);
       if (mounted) {
         showSnackBarError(context, "Có lỗi xảy ra, vui lòng thử lại sau");
       }

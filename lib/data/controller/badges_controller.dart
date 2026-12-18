@@ -89,14 +89,14 @@ class BadgesController extends GetxController {
     final List<Future<void>> tasks = [];
 
     // badge cho duyệt đơn
-    if (_userController.canAccess(departments: ["Sale"], roles: ["manager"], requireDept: true)) {
+    if (_userController.canView(departments: ["Sale"], roles: ["manager"], requireDept: true)) {
       tasks.add(fetchPendingApprovals());
     } else {
       numberPendingApproval.value = 0;
     }
 
     // badge cho đơn dừng sản xuất và chờ lên kế hoạch
-    if (_userController.canAccess(departments: ["Operation", "Sale"], requireDept: true)) {
+    if (_userController.canView(departments: ["Operation", "Sale"], requireDept: true)) {
       tasks.add(fetchPlanningStop());
       tasks.add(fetchOrderPendingPlanning());
     } else {
@@ -104,14 +104,14 @@ class BadgesController extends GetxController {
       numberOrderPendingPlanning.value = 0;
     }
 
-    if (_userController.canAccess(departments: ["Operation"], requireDept: true)) {
+    if (_userController.canView(departments: ["Operation"], requireDept: true)) {
       tasks.add(fetchDeliveryRequest());
     } else {
       numberDeliveryRequest.value = 0;
     }
 
     // badge cho giấy tấm và thùng chờ kiểm
-    if (_userController.canAccess(
+    if (_userController.canView(
       departments: ["QC", "Sale", "Operation", "Delivery"],
       requireDept: true,
     )) {
@@ -122,14 +122,14 @@ class BadgesController extends GetxController {
       numberBoxWaiting.value = 0;
     }
 
-    if (_userController.canAccess(departments: ["QC"], requireDept: true)) {
+    if (_userController.canView(departments: ["QC"], requireDept: true)) {
       tasks.add(fetchScrapReportWaitingCheck());
     } else {
       numberScrapWaiting.value = 0;
     }
 
     //badge cho chuẩn bị hàng
-    if (_userController.canAccess(
+    if (_userController.canView(
       departments: ["Delivery"],
       permissions: ["delivery"],
       requireDept: true,
@@ -140,7 +140,7 @@ class BadgesController extends GetxController {
     }
 
     // badge cho cấn trừ công nợ
-    if (_userController.canAccess(
+    if (_userController.canView(
       departments: ["Accountant"],
       roles: ["manager"],
       requireDept: true,
@@ -150,9 +150,9 @@ class BadgesController extends GetxController {
       numberDebtDeduction.value = 0;
     }
 
-    // badge cho yêu cầu duyệt công nợ KH (Admin thấy cả pending_admin và pending để tiện theo dõi/test; Sale Manager thấy pending)
-    final isAdmin = _userController.role.value == "admin";
-    final isSaleManager = _userController.canAccess(
+    // badge cho yêu cầu duyệt công nợ KH (Admin/Auditor thấy cả pending_admin và pending; Sale Manager thấy pending)
+    final isAdmin = _userController.canViewAll;
+    final isSaleManager = _userController.canView(
       departments: ["Sale"],
       roles: ["manager"],
       requireDept: true,
@@ -263,7 +263,7 @@ class BadgesController extends GetxController {
 
   //hàm api để lấy số yêu cầu xin công nợ khách hàng chờ Admin duyệt (và QLKD nếu là Admin)
   Future<void> fetchCreditRequests() async {
-    final isAdmin = _userController.role.value == "admin";
+    final isAdmin = _userController.canViewAll;
     if (isAdmin) {
       await Future.wait([
         fetchBadgeCount(
@@ -275,7 +275,7 @@ class BadgesController extends GetxController {
       return;
     }
 
-    if (_userController.canAccess(departments: ["Sale"], roles: ["manager"], requireDept: true)) {
+    if (_userController.canView(departments: ["Sale"], roles: ["manager"], requireDept: true)) {
       await fetchSaleManagerCreditRequests();
     }
   }

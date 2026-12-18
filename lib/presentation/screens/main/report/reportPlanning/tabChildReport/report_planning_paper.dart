@@ -1,4 +1,5 @@
 import 'package:dongtam/data/controller/theme_controller.dart';
+import 'package:dongtam/data/controller/user_controller.dart';
 import 'package:dongtam/data/models/report/report_paper_model.dart';
 import 'package:dongtam/presentation/components/dialog/export/dialog_export_excel_report.dart';
 import 'package:dongtam/presentation/components/headerTable/report/header_table_report_paper.dart';
@@ -356,22 +357,24 @@ class _ReportPlanningPaperState extends State<ReportPlanningPaper> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               //export excel
-                              AnimatedButton(
-                                onPressed: () async {
-                                  showDialog(
-                                    context: context,
-                                    builder:
-                                        (_) => DialogSelectExportExcel(
-                                          onPlanningIdsOrRangeDate: () => loadReportPaper(),
-                                          machine: machine,
-                                        ),
-                                  );
-                                },
-                                label: "Xuất Excel",
-                                icon: Symbols.file_download,
-                                backgroundColor: themeController.buttonColor,
-                              ),
-                              const SizedBox(width: 8),
+                              if (!Get.find<UserController>().isReadOnly) ...[
+                                AnimatedButton(
+                                  onPressed: () async {
+                                    showDialog(
+                                      context: context,
+                                      builder:
+                                          (_) => DialogSelectExportExcel(
+                                            onPlanningIdsOrRangeDate: () => loadReportPaper(),
+                                            machine: machine,
+                                          ),
+                                    );
+                                  },
+                                  label: "Xuất Excel",
+                                  icon: Symbols.file_download,
+                                  backgroundColor: themeController.buttonColor,
+                                ),
+                                const SizedBox(width: 8),
+                              ],
 
                               //choose machine
                               buildDropdownItems(

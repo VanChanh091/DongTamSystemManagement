@@ -326,18 +326,18 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
                                   backgroundColor: Colors.orange.shade800,
                                 ),
                                 const SizedBox(width: 8),
-
-                                AnimatedButton(
-                                  onPressed:
-                                      () => _showCustomerSurplusesDialog(
-                                        customerId: selectedDebtDeduction?.customerId,
-                                      ),
-                                  label: "Tiền Dư KH",
-                                  icon: Symbols.account_balance_wallet,
-                                  backgroundColor: Colors.teal.shade700,
-                                ),
-                                const SizedBox(width: 8),
                               ],
+
+                              AnimatedButton(
+                                onPressed:
+                                    () => _showCustomerSurplusesDialog(
+                                      customerId: selectedDebtDeduction?.customerId,
+                                    ),
+                                label: "Tiền Dư KH",
+                                icon: Symbols.account_balance_wallet,
+                                backgroundColor: Colors.teal.shade700,
+                              ),
+                              const SizedBox(width: 8),
 
                               // chức năng của sale
                               if (isSale) ...[

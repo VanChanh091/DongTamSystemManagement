@@ -212,18 +212,20 @@ class _ReportDebtDeductionState extends State<ReportDebtDeduction> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               //export excel
-                              AnimatedButton(
-                                onPressed: () async {
-                                  showDialog(
-                                    context: context,
-                                    builder: (_) => DialogExportDebtDeduction(),
-                                  );
-                                },
-                                label: "Xuất Excel",
-                                icon: Symbols.file_download,
-                                backgroundColor: themeController.buttonColor,
-                              ),
-                              const SizedBox(width: 8),
+                              if (!Get.find<UserController>().isReadOnly) ...[
+                                AnimatedButton(
+                                  onPressed: () async {
+                                    showDialog(
+                                      context: context,
+                                      builder: (_) => DialogExportDebtDeduction(),
+                                    );
+                                  },
+                                  label: "Xuất Excel",
+                                  icon: Symbols.file_download,
+                                  backgroundColor: themeController.buttonColor,
+                                ),
+                                const SizedBox(width: 8),
+                              ],
                             ],
                           );
                         },

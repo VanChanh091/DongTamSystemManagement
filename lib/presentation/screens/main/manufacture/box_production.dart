@@ -340,7 +340,7 @@ class _BoxPrintingProductionState extends State<BoxProduction> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       //left button
-                      if (userController.role.value == "admin" ||
+                      if (userController.canViewAll ||
                           isManagerProd ||
                           !permissionCheck)
                         LeftButtonSearch(
@@ -395,8 +395,9 @@ class _BoxPrintingProductionState extends State<BoxProduction> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
-                                //report production
-                                AnimatedButton(
+                                if (!userController.isReadOnly) ...[
+                                  //report production
+                                  AnimatedButton(
                                   onPressed:
                                       isProduction
                                           ? () async {
@@ -559,6 +560,7 @@ class _BoxPrintingProductionState extends State<BoxProduction> {
                                   backgroundColor: themeController.buttonColor,
                                 ),
                                 const SizedBox(width: 8),
+                                ],
 
                                 //choose machine
                                 buildDropdownItems(
@@ -582,7 +584,8 @@ class _BoxPrintingProductionState extends State<BoxProduction> {
                                 const SizedBox(width: 8),
 
                                 //popupmenu
-                                PopupMenuButton(
+                                if (!userController.isReadOnly)
+                                  PopupMenuButton(
                                   icon: const Icon(Icons.more_vert, color: Colors.black),
                                   color: Colors.white,
                                   onSelected: (value) async {

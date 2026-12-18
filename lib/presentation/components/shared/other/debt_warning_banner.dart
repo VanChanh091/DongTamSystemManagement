@@ -55,6 +55,7 @@ class DebtWarningBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isBlockedToSell = payment != null && !payment!.isAllowedToSell;
+    final blockReason = (payment?.reason ?? "").trim();
     final isNewCustomer = payment == null || !payment!.hasCredit;
     final currentDeposit = approvedDeposit ?? 0;
     final effectiveGroupTotal = groupTotalPriceVAT ?? orderPrice ?? 0;
@@ -74,11 +75,20 @@ class DebtWarningBanner extends StatelessWidget {
     final orderInfo = orderPrice != null ? " + Đơn này (${fmt(orderPrice!)})" : "";
 
     final overdueDesc = [
+      // Khách cũ có hạn mức công nợ
       if (debtLimit > 0) "Nợ hiện tại: ${fmt(debtCurrent, unit: false)} / ${fmt(debtLimit)}",
+
+      // Khách cũ không giới hạn hạn mức công nợ
       if (debtLimit == 0 && debtCurrent > 0) "Nợ hiện tại: ${fmt(debtCurrent)}",
+
+      // Khách mới chưa có công nợ
       if (isNewCustomer && orderPrice != null)
         "Cọc đơn này: ${fmt(currentDeposit, unit: false)} / ${fmt(requiredDeposit)} ($depositPercent%)",
+
+      // Khách mới chưa có công nợ và chưa truyền orderPrice
       if (pendingOutbound > 0) "Đơn đã duyệt chưa xuất: ${fmt(pendingOutbound)}",
+
+      // Khách cũ có hạn mức công nợ và dự kiến vượt hạn mức
       if (isExceeded) "Dự kiến vượt HM: ${fmt(projectedDebt)}",
     ].join("  |  ");
 
@@ -96,7 +106,9 @@ class DebtWarningBanner extends StatelessWidget {
         icon: Icons.block_rounded,
         title: "KHÔNG ĐƯỢC PHÉP BÁN: Khách hàng đang bị tạm ngưng giao dịch",
         desc:
-            "Khách hàng chưa được Admin cho phép bán hàng. Vui lòng liên hệ Admin để được hỗ trợ.",
+            blockReason.isNotEmpty
+                ? "Lý do: $blockReason  |  Vui lòng liên hệ Admin để được hỗ trợ."
+                : "Khách hàng chưa được Admin cho phép bán hàng. Vui lòng liên hệ Admin để được hỗ trợ.",
       ),
 
       // Trễ hạn thanh toán (áp dụng cho cả khách mới và khách cũ)
