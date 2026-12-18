@@ -13,6 +13,10 @@ final List<Map<String, dynamic>> _machineBoxColumns = [
   },
 
   {"key": "customerName", "title": "Tên Khách Hàng"},
+  {"key": "productId", "title": "Mã Sản Phẩm"},
+  {"key": "productName", "title": "Tên Sản Phẩm"},
+  {"key": "maKhuon", "title": "Mã Khuôn"},
+
   {"key": "structure", "title": "Kết Cấu Đặt Hàng"},
   {"key": "isFSC", "title": "Đơn FSC"},
   {"key": "QC_box", "title": "QC Thùng"},
@@ -136,7 +140,6 @@ List<StackedHeaderRow> buildInspectBoxSHR({
     ),
   ];
 }
-
 
 List<StackedHeaderRow> buildMachineBoxSHR({
   required ThemeController themeController,
