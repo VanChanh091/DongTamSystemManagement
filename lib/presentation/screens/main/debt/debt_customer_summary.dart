@@ -13,11 +13,10 @@ import "package:dongtam/presentation/components/shared/other/pagination_controls
 import "package:dongtam/presentation/components/shared/planning/widgets_planning.dart";
 import "package:dongtam/presentation/components/shared/other/slider_zoom.dart";
 import "package:dongtam/presentation/components/sources/debt/debt_customer_data_source.dart";
-import "package:dongtam/service/customer_service.dart";
+import "package:dongtam/utils/helper/sales_user_helper.dart";
 import "package:dongtam/service/debt_service.dart";
 import "package:dongtam/presentation/components/shared/other/grid_resize_helper.dart";
 import "package:dongtam/utils/helper/skeleton/skeleton_loading.dart";
-import "package:dongtam/utils/logger/app_logger.dart";
 import "package:dongtam/utils/storage/sharedPreferences/column_width_table.dart";
 import "package:flutter/material.dart";
 import "package:get/get.dart";
@@ -110,47 +109,13 @@ class _DebtCustomerSummaryState extends State<DebtCustomerSummary> {
     });
   }
 
-  String _getShortName(String fullName) {
-    // Tách chuỗi theo khoảng trắng
-    final parts = fullName.trim().split(RegExp(r"\s+"));
-
-    // Nếu tên chỉ có 1 hoặc 2 từ thì giữ nguyên
-    if (parts.length <= 2) {
-      return fullName.trim();
-    }
-
-    // Lấy 2 từ cuối cùng và ghép lại
-    return parts.sublist(parts.length - 2).join(" ");
-  }
-
   Future<void> _loadSalesUsers() async {
-    try {
-      final users = await CustomerService().getUserSales();
-
-      if (mounted) {
-        setState(() {
-          final Map<String, String?> newMap = {"Tất cả": null};
-          final List<String> newItems = ["Tất cả"];
-
-          for (final user in users) {
-            final name = user.fullName?.trim();
-            if (name != null && name.isNotEmpty) {
-              final shortName = _getShortName(name);
-
-              // Nếu tên chưa có trong danh sách thì mới thêm vào
-              if (!newMap.containsKey(shortName)) {
-                newItems.add(shortName);
-                newMap[shortName] = user.userId.toString();
-              }
-            }
-          }
-
-          salesUserMap = newMap;
-          salesUserItems = newItems;
-        });
-      }
-    } catch (e, s) {
-      AppLogger.e("Lỗi tải danh sách nhân viên sale: $e", error: e, stackTrace: s);
+    final result = await fetchSalesUserDropdownData();
+    if (mounted && result != null) {
+      setState(() {
+        salesUserMap = result.userIdMap;
+        salesUserItems = result.items;
+      });
     }
   }
 
@@ -216,23 +181,23 @@ class _DebtCustomerSummaryState extends State<DebtCustomerSummary> {
         child: Stack(
           children: [
             Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // title & buttons
-                  Container(padding: const EdgeInsets.all(12), child: _buildHeaderBar()),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // title & buttons
+                Container(padding: const EdgeInsets.all(12), child: _buildHeaderBar()),
 
-                  //table & pagination
-                  Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: _buildTableSection(),
+                //table & pagination
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(8),
                     ),
+                    child: _buildTableSection(),
                   ),
-                ],
-              ),
+                ),
+              ],
+            ),
 
             //slider zoom
             ValueListenableBuilder<double>(
@@ -435,6 +400,8 @@ class _DebtCustomerSummaryState extends State<DebtCustomerSummary> {
                                               : salesUserItems.first,
                                       items: salesUserItems,
                                       width: 160,
+                                      itemLabelBuilder:
+                                          (item) => item == "Tất cả" ? "NV: Tất cả" : item,
                                       onChanged: (value) {
                                         if (value != null && value != selectedSalesUser) {
                                           setState(() {
@@ -612,157 +579,159 @@ class _DebtCustomerSummaryState extends State<DebtCustomerSummary> {
                 //table
                 Expanded(
                   child: StatefulBuilder(
-                builder: (context, localSetState) {
-                  return SfDataGridTheme(
-                    data: SfDataGridThemeData(selectionColor: Colors.blue.withValues(alpha: 0.3)),
-                    child: Column(
-                      children: [
-                        Expanded(
-                          flex: 2,
-                          child: SfDataGrid(
-                            source: _cachedDatasource!,
-                            isScrollbarAlwaysShown: true,
-                            columnWidthMode: ColumnWidthMode.auto,
-                            selectionMode: SelectionMode.single,
-                            headerRowHeight: (30 * zoom).clamp(24.0, 60.0),
-                            rowHeight: (40 * zoom).clamp(24.0, 60.0),
-                            columns: ColumnWidthTable.applySavedWidths(
-                              columns: columnsDebt,
-                              widths: columnWidthsDebt,
-                              zoom: zoom,
-                            ),
-                            stackedHeaderRows: buildDebtCustomerSHR(
-                              themeController: themeController,
-                              zoom: zoom,
-                            ),
+                    builder: (context, localSetState) {
+                      return SfDataGridTheme(
+                        data: SfDataGridThemeData(
+                          selectionColor: Colors.blue.withValues(alpha: 0.3),
+                        ),
+                        child: Column(
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: SfDataGrid(
+                                source: _cachedDatasource!,
+                                isScrollbarAlwaysShown: true,
+                                columnWidthMode: ColumnWidthMode.auto,
+                                selectionMode: SelectionMode.single,
+                                headerRowHeight: (30 * zoom).clamp(24.0, 60.0),
+                                rowHeight: (40 * zoom).clamp(24.0, 60.0),
+                                columns: ColumnWidthTable.applySavedWidths(
+                                  columns: columnsDebt,
+                                  widths: columnWidthsDebt,
+                                  zoom: zoom,
+                                ),
+                                stackedHeaderRows: buildDebtCustomerSHR(
+                                  themeController: themeController,
+                                  zoom: zoom,
+                                ),
 
-                            //table summary
-                            tableSummaryRows: [
-                              GridTableSummaryRow(
-                                showSummaryInRow: false,
-                                title: "Tổng",
-                                position: GridTableSummaryRowPosition.bottom,
-                                columns: [
-                                  // Nợ trong hạn
-                                  const GridSummaryColumn(
-                                    name: "notDueDebt",
-                                    columnName: "notDueDebt",
-                                    summaryType: GridSummaryType.sum,
-                                  ),
-                                  const GridSummaryColumn(
-                                    name: "currentPeriodDebt",
-                                    columnName: "currentPeriodDebt",
-                                    summaryType: GridSummaryType.sum,
-                                  ),
-                                  const GridSummaryColumn(
-                                    name: "closedDebt",
-                                    columnName: "closedDebt",
-                                    summaryType: GridSummaryType.sum,
-                                  ),
-                                  const GridSummaryColumn(
-                                    name: "dueIn1_3",
-                                    columnName: "dueIn1_3",
-                                    summaryType: GridSummaryType.sum,
-                                  ),
-                                  // Nợ quá hạn
-                                  const GridSummaryColumn(
-                                    name: "overdue1_30",
-                                    columnName: "overdue1_30",
-                                    summaryType: GridSummaryType.sum,
-                                  ),
-                                  const GridSummaryColumn(
-                                    name: "overdue31_60",
-                                    columnName: "overdue31_60",
-                                    summaryType: GridSummaryType.sum,
-                                  ),
-                                  const GridSummaryColumn(
-                                    name: "overdue61_90",
-                                    columnName: "overdue61_90",
-                                    summaryType: GridSummaryType.sum,
-                                  ),
-                                  const GridSummaryColumn(
-                                    name: "overdue91_120",
-                                    columnName: "overdue91_120",
-                                    summaryType: GridSummaryType.sum,
-                                  ),
-                                  const GridSummaryColumn(
-                                    name: "overdueOver120",
-                                    columnName: "overdueOver120",
-                                    summaryType: GridSummaryType.sum,
-                                  ),
-                                  const GridSummaryColumn(
-                                    name: "dueDebt",
-                                    columnName: "dueDebt",
-                                    summaryType: GridSummaryType.sum,
+                                //table summary
+                                tableSummaryRows: [
+                                  GridTableSummaryRow(
+                                    showSummaryInRow: false,
+                                    title: "Tổng",
+                                    position: GridTableSummaryRowPosition.bottom,
+                                    columns: [
+                                      // Nợ trong hạn
+                                      const GridSummaryColumn(
+                                        name: "notDueDebt",
+                                        columnName: "notDueDebt",
+                                        summaryType: GridSummaryType.sum,
+                                      ),
+                                      const GridSummaryColumn(
+                                        name: "currentPeriodDebt",
+                                        columnName: "currentPeriodDebt",
+                                        summaryType: GridSummaryType.sum,
+                                      ),
+                                      const GridSummaryColumn(
+                                        name: "closedDebt",
+                                        columnName: "closedDebt",
+                                        summaryType: GridSummaryType.sum,
+                                      ),
+                                      const GridSummaryColumn(
+                                        name: "dueIn1_3",
+                                        columnName: "dueIn1_3",
+                                        summaryType: GridSummaryType.sum,
+                                      ),
+                                      // Nợ quá hạn
+                                      const GridSummaryColumn(
+                                        name: "overdue1_30",
+                                        columnName: "overdue1_30",
+                                        summaryType: GridSummaryType.sum,
+                                      ),
+                                      const GridSummaryColumn(
+                                        name: "overdue31_60",
+                                        columnName: "overdue31_60",
+                                        summaryType: GridSummaryType.sum,
+                                      ),
+                                      const GridSummaryColumn(
+                                        name: "overdue61_90",
+                                        columnName: "overdue61_90",
+                                        summaryType: GridSummaryType.sum,
+                                      ),
+                                      const GridSummaryColumn(
+                                        name: "overdue91_120",
+                                        columnName: "overdue91_120",
+                                        summaryType: GridSummaryType.sum,
+                                      ),
+                                      const GridSummaryColumn(
+                                        name: "overdueOver120",
+                                        columnName: "overdueOver120",
+                                        summaryType: GridSummaryType.sum,
+                                      ),
+                                      const GridSummaryColumn(
+                                        name: "dueDebt",
+                                        columnName: "dueDebt",
+                                        summaryType: GridSummaryType.sum,
+                                      ),
+                                    ],
                                   ),
                                 ],
+
+                                //auto resize
+                                allowColumnsResizing: true,
+                                columnResizeMode: ColumnResizeMode.onResize,
+
+                                onColumnResizeStart: GridResizeHelper.onResizeStart,
+                                onColumnResizeUpdate:
+                                    (details) => GridResizeHelper.onResizeUpdate(
+                                      details: details,
+                                      columns: columnsDebt,
+                                      setState: localSetState,
+                                    ),
+                                onColumnResizeEnd:
+                                    (details) => GridResizeHelper.onResizeEnd(
+                                      details: details,
+                                      tableKey: "debtCustomer",
+                                      columnWidths: columnWidthsDebt,
+                                      setState: setState,
+                                    ),
+
+                                onSelectionChanged: (addedRows, removedRows) {
+                                  if (addedRows.isNotEmpty) {
+                                    final selectedRow = addedRows.first;
+                                    final custIdCell = selectedRow.getCells().firstWhere(
+                                      (cell) => cell.columnName == "customerId",
+                                    );
+                                    _selectedDebtNotifier.value = custIdCell.value?.toString();
+                                  } else {
+                                    _selectedDebtNotifier.value = null;
+                                  }
+                                },
                               ),
-                            ],
-
-                            //auto resize
-                            allowColumnsResizing: true,
-                            columnResizeMode: ColumnResizeMode.onResize,
-
-                            onColumnResizeStart: GridResizeHelper.onResizeStart,
-                            onColumnResizeUpdate:
-                                (details) => GridResizeHelper.onResizeUpdate(
-                                  details: details,
-                                  columns: columnsDebt,
-                                  setState: localSetState,
-                                ),
-                            onColumnResizeEnd:
-                                (details) => GridResizeHelper.onResizeEnd(
-                                  details: details,
-                                  tableKey: "debtCustomer",
-                                  columnWidths: columnWidthsDebt,
-                                  setState: setState,
-                                ),
-
-                            onSelectionChanged: (addedRows, removedRows) {
-                              if (addedRows.isNotEmpty) {
-                                final selectedRow = addedRows.first;
-                                final custIdCell = selectedRow.getCells().firstWhere(
-                                  (cell) => cell.columnName == "customerId",
-                                );
-                                _selectedDebtNotifier.value = custIdCell.value?.toString();
-                              } else {
-                                _selectedDebtNotifier.value = null;
-                              }
-                            },
-                          ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
+                      );
+                    },
+                  ),
+                ),
 
-            // Nút chuyển trang
-            PaginationControls(
-              currentPage: currentPg,
-              totalPages: totalPgs,
-              onPrevious: () {
-                setState(() {
-                  currentPage--;
-                  loadDebtCustomer();
-                });
-              },
-              onNext: () {
-                setState(() {
-                  currentPage++;
-                  loadDebtCustomer();
-                });
-              },
-              onJumpToPage: (page) {
-                setState(() {
-                  currentPage = page;
-                  loadDebtCustomer();
-                });
-              },
-            ),
-          ],
-        );
+                // Nút chuyển trang
+                PaginationControls(
+                  currentPage: currentPg,
+                  totalPages: totalPgs,
+                  onPrevious: () {
+                    setState(() {
+                      currentPage--;
+                      loadDebtCustomer();
+                    });
+                  },
+                  onNext: () {
+                    setState(() {
+                      currentPage++;
+                      loadDebtCustomer();
+                    });
+                  },
+                  onJumpToPage: (page) {
+                    setState(() {
+                      currentPage = page;
+                      loadDebtCustomer();
+                    });
+                  },
+                ),
+              ],
+            );
           },
         );
       },

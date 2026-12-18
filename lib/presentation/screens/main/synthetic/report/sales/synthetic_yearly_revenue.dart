@@ -9,11 +9,10 @@ import "package:dongtam/presentation/components/shared/other/pagination_controls
 import "package:dongtam/presentation/components/shared/other/slider_zoom.dart";
 import "package:dongtam/presentation/components/shared/planning/widgets_planning.dart";
 import "package:dongtam/presentation/components/sources/synthetic/report/sales/yearly_revenue_data_source.dart";
-import "package:dongtam/service/customer_service.dart";
+import "package:dongtam/utils/helper/sales_user_helper.dart";
 import "package:dongtam/service/synthetic_service.dart";
 import "package:dongtam/utils/helper/helper_model.dart";
 import "package:dongtam/utils/helper/skeleton/skeleton_loading.dart";
-import "package:dongtam/utils/logger/app_logger.dart";
 import "package:dongtam/utils/storage/sharedPreferences/column_width_table.dart";
 import "package:flutter/material.dart";
 import "package:dongtam/presentation/screens/main/synthetic/report/sales/top_tab_synthetic_revenue.dart";
@@ -101,47 +100,13 @@ class _SyntheticYearlyRevenueState extends State<SyntheticYearlyRevenue>
     });
   }
 
-  String _getShortName(String fullName) {
-    // Tách chuỗi theo khoảng trắng
-    final parts = fullName.trim().split(RegExp(r"\s+"));
-
-    // Nếu tên chỉ có 1 hoặc 2 từ thì giữ nguyên
-    if (parts.length <= 2) {
-      return fullName.trim();
-    }
-
-    // Lấy 2 từ cuối cùng và ghép lại
-    return parts.sublist(parts.length - 2).join(" ");
-  }
-
   Future<void> _loadSalesUsers() async {
-    try {
-      final users = await CustomerService().getUserSales();
-
-      if (mounted) {
-        setState(() {
-          final Map<String, String?> newMap = {"Tất cả": null};
-          final List<String> newItems = ["Tất cả"];
-
-          for (final user in users) {
-            final name = user.fullName?.trim();
-            if (name != null && name.isNotEmpty) {
-              final shortName = _getShortName(name);
-
-              // Nếu tên chưa có trong danh sách thì mới thêm vào
-              if (!newMap.containsKey(shortName)) {
-                newItems.add(shortName);
-                newMap[shortName] = user.userId.toString();
-              }
-            }
-          }
-
-          salesUserMap = newMap;
-          salesUserItems = newItems;
-        });
-      }
-    } catch (e, s) {
-      AppLogger.e("Lỗi tải danh sách nhân viên sale: $e", error: e, stackTrace: s);
+    final result = await fetchSalesUserDropdownData();
+    if (mounted && result != null) {
+      setState(() {
+        salesUserMap = result.userIdMap;
+        salesUserItems = result.items;
+      });
     }
   }
 
@@ -359,6 +324,8 @@ class _SyntheticYearlyRevenueState extends State<SyntheticYearlyRevenue>
                                           : salesUserItems.first,
                                   items: salesUserItems,
                                   width: 160,
+                                  itemLabelBuilder:
+                                      (item) => item == "Tất cả" ? "NV: Tất cả" : item,
                                   onChanged: (value) {
                                     if (value != null && value != selectedSalesUser) {
                                       setState(() {
