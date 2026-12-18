@@ -18,6 +18,7 @@ import "package:dongtam/service/synthetic_service.dart";
 import "package:dongtam/utils/handleError/api_exception.dart";
 import "package:dongtam/utils/handleError/show_snack_bar.dart";
 import "package:dongtam/utils/helper/picker_date_helper.dart";
+import "package:dongtam/utils/helper/sales_user_helper.dart";
 import "package:dongtam/utils/helper/skeleton/skeleton_loading.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
 import "package:dongtam/utils/storage/sharedPreferences/column_width_table.dart";
@@ -80,6 +81,12 @@ class _SyntheticOrderState extends State<SyntheticOrder> {
     "completed": "Hoàn Thành",
   };
 
+  //filter by sales user (dành cho manager trở lên)
+  String selectedSalesUser = "Tất cả";
+  int? selectedSaleUserId;
+  List<String> salesUserItems = ["Tất cả"];
+  Map<String, String?> salesUserMap = {"Tất cả": null};
+
   //text controller
   TextEditingController searchController = TextEditingController();
 
@@ -90,6 +97,8 @@ class _SyntheticOrderState extends State<SyntheticOrder> {
   //flag
   late bool isPlan;
   late bool isAccountant;
+  late bool isManager;
+  late bool isRegularSale;
   bool isSearching = false;
   bool isTextFieldEnabled = false;
   bool _isSelectionChange = false;
@@ -102,8 +111,8 @@ class _SyntheticOrderState extends State<SyntheticOrder> {
   @override
   void initState() {
     super.initState();
-    loadOrders();
 
+    // Check permission
     isPlan = userController.canAccess(
       departments: ["Operation"],
       permissions: ["plan"],
@@ -114,6 +123,31 @@ class _SyntheticOrderState extends State<SyntheticOrder> {
       permissions: ["accountant"],
       requireDept: true,
     );
+    isManager = userController.canView(
+      roles: ["manager"],
+      departments: ["Sale"],
+      requireDept: true,
+    );
+
+    final userDept = userController.department.value.toLowerCase();
+    isRegularSale = userController.role.value == "user" && userDept == "sale";
+    final isSaleManager = userController.role.value == "manager" && userDept == "sale";
+
+    if (isSaleManager) {
+      final ownId = userController.userId.value;
+      final ownName = userController.fullName.value.trim();
+      final ownLabel = ownName.isNotEmpty ? getShortName(ownName) : "Của tôi";
+
+      selectedSaleUserId = ownId;
+      selectedSalesUser = ownLabel;
+      salesUserItems = ["Tất cả", ownLabel];
+      salesUserMap = {"Tất cả": null, ownLabel: ownId.toString()};
+    }
+
+    if (isManager) {
+      _loadSalesUsers();
+    }
+    loadOrders();
 
     columnsOrders = buildSyntheticOrderColumn(
       themeController: themeController,
@@ -135,6 +169,36 @@ class _SyntheticOrderState extends State<SyntheticOrder> {
         columnWidthBoxes = w;
       });
     });
+  }
+
+  Future<void> _loadSalesUsers() async {
+    final result = await fetchSalesUserDropdownData();
+    if (mounted && result != null) {
+      setState(() {
+        final newItems = List<String>.from(result.items);
+        final newMap = Map<String, String?>.from(result.userIdMap);
+
+        if (selectedSaleUserId != null) {
+          final targetIdStr = selectedSaleUserId.toString();
+          final matchedEntry = newMap.entries.where((e) => e.value == targetIdStr).firstOrNull;
+
+          if (matchedEntry != null) {
+            selectedSalesUser = matchedEntry.key;
+          } else {
+            final ownName = userController.fullName.value.trim();
+            final fallbackLabel = ownName.isNotEmpty ? getShortName(ownName) : "Của tôi";
+            if (!newMap.containsKey(fallbackLabel)) {
+              newItems.add(fallbackLabel);
+              newMap[fallbackLabel] = targetIdStr;
+            }
+            selectedSalesUser = fallbackLabel;
+          }
+        }
+
+        salesUserMap = newMap;
+        salesUserItems = newItems;
+      });
+    }
   }
 
   void _fetchData() {
@@ -163,6 +227,7 @@ class _SyntheticOrderState extends State<SyntheticOrder> {
         pageSize: pageSize,
         status: filterType,
         allOrders: filterType,
+        saleUserId: isManager ? selectedSaleUserId : null,
         field: shouldSearch ? selectedField : null,
         keyword: effectiveKeyword,
         startDate: (shouldSearch && isDateSearch) ? startDate : null,
@@ -332,12 +397,12 @@ class _SyntheticOrderState extends State<SyntheticOrder> {
                       //left button
                       LeftButtonSearch(
                         selectedType: searchType,
-                        types: const [
+                        types: [
                           "Tất cả",
                           "Mã Đơn Hàng",
                           "Tên Khách Hàng",
                           "Ngày Nhận Đơn",
-                          "Nhân Viên",
+                          if (!isRegularSale) "Nhân Viên",
                         ],
                         onTypeChanged: (value) {
                           setState(() {
@@ -463,11 +528,44 @@ class _SyntheticOrderState extends State<SyntheticOrder> {
                                   : const SizedBox.shrink(),
                               const SizedBox(width: 8),
 
+                              //filter by sales user for manager
+                              if (isManager) ...[
+                                buildDropdownItems(
+                                  value:
+                                      salesUserItems.contains(selectedSalesUser)
+                                          ? selectedSalesUser
+                                          : salesUserItems.first,
+                                  items: salesUserItems,
+                                  width: 160,
+                                  itemLabelBuilder:
+                                      (item) => item == "Tất cả" ? "NV: Tất cả" : item,
+                                  onChanged: (value) {
+                                    if (value != null && value != selectedSalesUser) {
+                                      setState(() {
+                                        selectedSalesUser = value;
+                                        final rawId = salesUserMap[value];
+                                        selectedSaleUserId =
+                                            rawId != null ? int.tryParse(rawId) : null;
+                                        selectedOrderIds.clear();
+                                        selectedBoxesDetail = [];
+                                        currentPage = 1;
+                                        _fetchData();
+                                      });
+                                    }
+                                  },
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+
                               //filter
                               buildDropdownItems(
                                 value: filterType,
                                 items: const ["all", "accept", "planning", "completed"],
-                                width: 180,
+                                width: 195,
+                                itemLabelBuilder: (value) {
+                                  final label = filterOptions[value] ?? value;
+                                  return label == "Tất cả" ? "Trạng Thái: Tất cả" : label;
+                                },
                                 onChanged:
                                     (value) => {
                                       setState(() {
@@ -478,7 +576,6 @@ class _SyntheticOrderState extends State<SyntheticOrder> {
                                         loadOrders();
                                       }),
                                     },
-                                itemLabelBuilder: (value) => filterOptions[value] ?? value,
                               ),
                               const SizedBox(width: 8),
                             ],
