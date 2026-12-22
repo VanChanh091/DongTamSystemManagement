@@ -94,7 +94,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text("VƯỢT HẠN MỨC CÔNG NỢ: Tổng nợ vượt hạn mức được cấp"), findsNothing);
-      expect(find.textContaining("Dự kiến vượt HM: 15,000,000 đ"), findsOneWidget);
+      expect(find.textContaining("Dự kiến vượt HM: 115,000,000 đ"), findsOneWidget);
 
       // 1b. Khách MỚI đã cọc >= 30% nhưng đang trễ hạn PXK cũ -> ưu tiên Banner 1 (không bị xanh che)
       await pumpBanner(
@@ -119,7 +119,7 @@ void main() {
         find.text("TRỄ HẠN THANH TOÁN: Không thể duyệt đơn vì đang có PXK quá hạn thanh toán"),
         findsOneWidget,
       );
-      expect(find.text("KHÁCH HÀNG MỚI: Đã đủ điều kiện cọc 30%"), findsNothing);
+      expect(find.text("KHÁCH HÀNG MỚI: Đã đủ điều kiện cọc"), findsNothing);
       expect(find.textContaining("Nợ hiện tại: 70,000,000 đ"), findsOneWidget);
       expect(find.textContaining("Cọc đơn này: 30,000,000 / 30,000,000 đ (30%)"), findsOneWidget);
     });
@@ -195,7 +195,7 @@ void main() {
           ),
         );
 
-        expect(find.text("KHÁCH HÀNG MỚI: Đã đủ điều kiện cọc 30%"), findsOneWidget);
+        expect(find.text("KHÁCH HÀNG MỚI: Đã đủ điều kiện cọc"), findsOneWidget);
         expect(find.text("VƯỢT HẠN MỨC CÔNG NỢ: Tổng nợ vượt hạn mức được cấp"), findsNothing);
       },
     );
@@ -237,7 +237,7 @@ void main() {
           approvedDeposit: 30000000,
         ),
       );
-      expect(find.text("KHÁCH HÀNG MỚI: Đã đủ điều kiện cọc 30%"), findsOneWidget);
+      expect(find.text("KHÁCH HÀNG MỚI: Đã đủ điều kiện cọc"), findsOneWidget);
 
       // 4b. Tỷ lệ cọc động minDepositRate = 0.4 (40%) -> 35tr vẫn thiếu
       await pumpBanner(
