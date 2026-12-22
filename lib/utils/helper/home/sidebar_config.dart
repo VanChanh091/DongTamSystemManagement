@@ -77,6 +77,7 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
         c.statRevenue(),
         c.debtCustomer(),
         c.debtDeductionRequest(),
+        c.historyPayment(),
         c.outboundHistory(),
         ...inventoryItems(),
         ...deliveryExecItems(),
@@ -92,16 +93,31 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
       children: [
         c.order(),
         c.adminOrder(const PageRule(roles: ["manager"])),
-        c.debtDeductionRequest(),
-        c.customerCreditRequest(null, true),
         c.registerDelivery(),
         c.customer(),
         c.product(),
         c.statBusinessRevenue(),
-        c.debtCustomer(),
         c.syntheticOrder(),
-        c.outboundHistory(),
-        ...inventoryItems(),
+
+        // debt
+        GroupMenuConfig(
+          icon: Icons.account_balance_wallet,
+          label: "Công Nợ",
+          items: [
+            c.debtCustomer(),
+            c.customerCreditRequest(null, true),
+            c.debtDeductionRequest(),
+            c.historyPayment(),
+          ],
+        ),
+
+        //warehouse
+        GroupMenuConfig(
+          icon: Icons.warehouse,
+          label: "Tồn Kho",
+          items: [c.outboundHistory(), ...inventoryItems()],
+        ),
+
         c.planningStop(),
         waitingCheckGroup(),
 
@@ -131,6 +147,9 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
           label: "Kế Hoạch",
           items: [
             c.order(),
+            c.planDeliveryConfirm(
+              const PageRule(departments: ["Operation"], permissions: ["plan"], requireDept: true),
+            ),
             c.waitingForPlanning(),
             c.planningPaper(),
             c.planningBox(),
@@ -231,6 +250,7 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
           icon: Icons.settings_applications,
           label: "Danh Mục",
           items: [
+            c.adminOrderConfig(),
             c.adminPaper(),
             c.adminBox(),
             c.adminVehicle(),

@@ -294,11 +294,6 @@ class _DeliveryPrepareGoodsState extends State<DeliveryPrepareGoods> {
                                                 lisencePlate: licensePlateController.text,
                                               );
 
-                                          if (context.mounted) {
-                                            showLoadingDialog(context);
-                                            await Future.delayed(const Duration(seconds: 1));
-                                          }
-
                                           if (success) {
                                             if (context.mounted) {
                                               showSnackBarSuccess(
@@ -310,10 +305,6 @@ class _DeliveryPrepareGoodsState extends State<DeliveryPrepareGoods> {
                                             badgesController.fetchPrepareGoods();
 
                                             loadDeliveryPrepareGoods();
-
-                                            if (context.mounted) {
-                                              Navigator.pop(context);
-                                            }
 
                                             return true;
                                           }

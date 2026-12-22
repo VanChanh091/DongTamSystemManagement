@@ -1,12 +1,13 @@
-import 'package:dongtam/presentation/components/shared/animation/animated_button.dart';
-import 'package:dongtam/utils/handleError/api_exception.dart';
-import 'package:dongtam/utils/handleError/show_snack_bar.dart';
-import 'package:dongtam/presentation/components/shared/other/dialog_shared.dart';
-import 'package:dongtam/utils/helper/planning_helper.dart';
-import 'package:dongtam/utils/logger/app_logger.dart';
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-import 'package:material_symbols_icons/material_symbols_icons.dart';
+import "package:dongtam/presentation/components/shared/animation/animated_button.dart";
+import "package:dongtam/utils/handleError/api_exception.dart";
+import "package:dongtam/utils/handleError/show_snack_bar.dart";
+import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
+import "package:dongtam/utils/helper/planning_helper.dart";
+import "package:dongtam/utils/logger/app_logger.dart";
+import "package:flutter/material.dart";
+import "package:flutter/services.dart";
+import "package:get/get.dart";
+import "package:material_symbols_icons/material_symbols_icons.dart";
 
 Widget timeAndDayPlanning({
   required BuildContext context,
@@ -47,8 +48,8 @@ Widget timeAndDayPlanning({
             );
             if (selected != null) {
               dayStartController.text =
-                  "${selected.day.toString().padLeft(2, '0')}/"
-                  "${selected.month.toString().padLeft(2, '0')}/"
+                  "${selected.day.toString().padLeft(2, "0")}/"
+                  "${selected.month.toString().padLeft(2, "0")}/"
                   "${selected.year}";
             }
           },
@@ -82,7 +83,17 @@ Widget buildLabelAndUnderlineInput({
   TextInputType? inputType,
   void Function()? onTap,
   bool readOnly = false,
+  String hintText = "",
+  List<TextInputFormatter>? inputFormatters,
+  ValueChanged<String>? onChanged,
+  ValueChanged<String>? onFieldSubmitted,
+  bool hasError = false,
 }) {
+  final UnderlineInputBorder? errorBorder =
+      hasError
+          ? const UnderlineInputBorder(borderSide: BorderSide(color: Colors.red, width: 1.5))
+          : null;
+
   return Row(
     crossAxisAlignment: CrossAxisAlignment.center,
     children: [
@@ -94,11 +105,16 @@ Widget buildLabelAndUnderlineInput({
           controller: controller,
           keyboardType: inputType ?? TextInputType.text,
           readOnly: readOnly,
+          inputFormatters: inputFormatters,
+          onChanged: onChanged,
+          onFieldSubmitted: onFieldSubmitted,
           decoration: InputDecoration(
             isDense: true,
-            border: UnderlineInputBorder(),
+            border: errorBorder ?? const UnderlineInputBorder(),
+            enabledBorder: errorBorder,
+            focusedBorder: errorBorder,
             contentPadding: const EdgeInsets.symmetric(vertical: 5),
-            hintText: '',
+            hintText: hintText,
           ),
           onTap: onTap,
         ),
@@ -259,7 +275,7 @@ Future<void> runCompletePlanningFlow({
 }) async {
   try {
     if (selectedIds.isEmpty) {
-      showSnackBarError(context, 'Vui lòng chọn kế hoạch cần thao tác');
+      showSnackBarError(context, "Vui lòng chọn kế hoạch cần thao tác");
       return;
     }
 
@@ -290,11 +306,11 @@ Future<void> runCompletePlanningFlow({
     if (context.mounted) Navigator.of(context).pop(); // Đóng loading dialog
 
     final errorText = switch (e.errorCode) {
-      'LACK_QUANTITY' => e.message!,
-      'PLANNING_NOT_REQUESTED' => e.message!,
-      'PLANNING_NO_WASTE' => e.message!,
-      'PLANNING_NOT_PRODUCED' => e.message!,
-      _ => 'Có lỗi xảy ra, vui lòng thử lại',
+      "LACK_QUANTITY" => e.message!,
+      "PLANNING_NOT_REQUESTED" => e.message!,
+      "PLANNING_NO_WASTE" => e.message!,
+      "PLANNING_NOT_PRODUCED" => e.message!,
+      _ => "Có lỗi xảy ra, vui lòng thử lại",
     };
 
     showSnackBarError(context, errorText);
@@ -303,7 +319,7 @@ Future<void> runCompletePlanningFlow({
     AppLogger.e("Error in update status planning: $e", stackTrace: s);
 
     if (context.mounted) {
-      showSnackBarError(context, 'Có lỗi xảy ra, vui lòng thử lại');
+      showSnackBarError(context, "Có lỗi xảy ra, vui lòng thử lại");
     }
   }
 }

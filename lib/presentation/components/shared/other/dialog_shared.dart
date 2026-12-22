@@ -88,6 +88,30 @@ Future<void> showLoadingDialog(BuildContext context, {String message = "Đang x�
   );
 }
 
+Future<T> runWithLoadingDialog<T>({
+  required BuildContext context,
+  required Future<T> Function() task,
+  String message = "Đang xử lý...",
+  Duration minDuration = const Duration(seconds: 1),
+}) async {
+  final navigator = Navigator.of(context, rootNavigator: true);
+  showLoadingDialog(context, message: message);
+  final startedAt = DateTime.now();
+
+  try {
+    final result = await task();
+    final elapsed = DateTime.now().difference(startedAt);
+    if (elapsed < minDuration) {
+      await Future.delayed(minDuration - elapsed);
+    }
+    return result;
+  } finally {
+    if (navigator.mounted && navigator.canPop()) {
+      navigator.pop();
+    }
+  }
+}
+
 Future<void> showDeleteConfirmHelper({
   required BuildContext context,
   required String title,
@@ -111,15 +135,15 @@ Future<void> showDeleteConfirmHelper({
 
   //show deleteing dialog
   if (!context.mounted) return;
-  showLoadingDialog(context, message: loadingMessage);
 
   try {
-    await onDelete();
-    await Future.delayed(const Duration(milliseconds: 600));
+    await runWithLoadingDialog<void>(
+      context: context,
+      message: loadingMessage,
+      task: onDelete,
+    );
 
     if (!context.mounted) return;
-    Navigator.pop(context);
-
     showSnackBarSuccess(context, successMessage);
 
     onSuccess();
@@ -137,10 +161,10 @@ Future<void> showDeleteConfirmHelper({
       _ => "Có lỗi xảy ra, vui lòng thử lại",
     };
 
-    Navigator.pop(context);
+    if (!context.mounted) return;
     showSnackBarError(context, errorText);
   } catch (e, s) {
-    Navigator.pop(context);
+    if (!context.mounted) return;
     AppLogger.e(errorMessage, error: e, stackTrace: s);
     showSnackBarError(context, errorMessage);
   }
@@ -248,15 +272,27 @@ Future<bool?> showInputQtyDialog({
                             setState(() {
                               isLoading = true;
                             });
-                            final success = await onConfirm();
-                            if (context.mounted) {
-                              if (success) {
-                                Navigator.pop(context, true);
-                              } else {
+                            try {
+                              final success = await runWithLoadingDialog<bool>(
+                                context: context,
+                                task: onConfirm,
+                              );
+                              if (context.mounted) {
+                                if (success) {
+                                  Navigator.pop(context, true);
+                                } else {
+                                  setState(() {
+                                    isLoading = false;
+                                  });
+                                }
+                              }
+                            } catch (_) {
+                              if (context.mounted) {
                                 setState(() {
                                   isLoading = false;
                                 });
                               }
+                              rethrow;
                             }
                           }
                         },
@@ -463,8 +499,14 @@ Future<void> showOtpDialog({
               onConfirm: () async {
                 if (formKey.currentState!.validate()) {
                   final otp = int.parse(otpController.text.trim());
-                  Navigator.pop(dialogCtx);
-                  await onConfirm(otp);
+                  await runWithLoadingDialog<void>(
+                    context: dialogCtx,
+                    message: "Đang xác thực OTP...",
+                    task: () async => await onConfirm(otp),
+                  );
+                  if (dialogCtx.mounted) {
+                    Navigator.pop(dialogCtx);
+                  }
                 }
               },
             ),

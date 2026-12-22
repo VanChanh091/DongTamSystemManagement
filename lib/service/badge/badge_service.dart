@@ -36,6 +36,11 @@ class BadgeService {
     return countForBadge("count-pending-planning");
   }
 
+  //order waiting plan confirm delivery date
+  Future<int> countPlanDeliveryConfirm() async {
+    return countForBadge("count-plan-delivery-confirm");
+  }
+
   //planning stop
   Future<int> countPlanningStop() async {
     return countForBadge("count-planning-stop");

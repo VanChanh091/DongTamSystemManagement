@@ -28,18 +28,23 @@ class _DialogExportInventoryWipState extends State<DialogExportInventoryWip> {
   }
 
   void submit() async {
-    try {
-      if (selectedOption.value == "targetDate" && selectedDate == null) {
-        showSnackBarError(context, "Vui lòng chọn ngày xuất dữ liệu");
-        return;
-      }
+    if (selectedOption.value == "targetDate" && selectedDate == null) {
+      showSnackBarError(context, "Vui lòng chọn ngày xuất dữ liệu");
+      return;
+    }
 
-      File? file;
-      if (selectedOption.value == "targetDate") {
-        file = await WarehouseService().exportExcelInventoryWip(targetDate: selectedDate);
-      } else {
-        file = await WarehouseService().exportExcelInventoryWip();
-      }
+    try {
+      final File? file = await runWithLoadingDialog<File?>(
+        context: context,
+        message: "Đang xuất file...",
+        task: () {
+          if (selectedOption.value == "targetDate") {
+            return WarehouseService().exportExcelInventoryWip(targetDate: selectedDate);
+          } else {
+            return WarehouseService().exportExcelInventoryWip();
+          }
+        },
+      );
 
       if (!mounted) return;
       if (file != null) {
@@ -51,7 +56,6 @@ class _DialogExportInventoryWipState extends State<DialogExportInventoryWip> {
       Navigator.of(context).pop(); // Đóng dialog
     } catch (e, s) {
       if (!mounted) return;
-      Navigator.of(context).pop(); // Đóng loading nếu còn
       AppLogger.e("Lỗi khi xuất excel tồn BTP", error: e, stackTrace: s);
       showSnackBarError(context, "Lỗi: Không thể xuất dữ liệu");
     }

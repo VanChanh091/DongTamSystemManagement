@@ -29,7 +29,10 @@ class PaymentAllocationModel {
       allocationId: json["allocationId"] ?? 0,
       amountAllocation: toDouble(json["amountAllocation"]),
       paymentMethod: json["paymentMethod"] ?? "",
-      createdAt: json["createdAt"] != null ? DateTime.tryParse(json["createdAt"].toString()) : null,
+      createdAt:
+          json["createdAt"] != null
+              ? DateTime.tryParse(json["createdAt"].toString())?.toLocal()
+              : null,
 
       //association
       outboundId: json["outboundId"] ?? 0,

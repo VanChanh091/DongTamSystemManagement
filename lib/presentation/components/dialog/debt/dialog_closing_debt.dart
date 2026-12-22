@@ -61,13 +61,18 @@ class _DialogClosingDebtState extends State<DialogClosingDebt> {
     );
 
     if (!confirm) return;
+    if (!mounted) return;
     setState(() => _isLoading = true);
 
     try {
-      final success = await DebtService().handleClosingDebt(
-        targetDate: _selectedDate,
-        isAuto: _mode == ClosingDebtMode.auto,
-        customerId: _mode == ClosingDebtMode.manual ? targetCustId : null,
+      final success = await runWithLoadingDialog<bool>(
+        context: context,
+        task:
+            () => DebtService().handleClosingDebt(
+              targetDate: _selectedDate,
+              isAuto: _mode == ClosingDebtMode.auto,
+              customerId: _mode == ClosingDebtMode.manual ? targetCustId : null,
+            ),
       );
 
       if (success && mounted) {

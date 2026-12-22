@@ -1,3 +1,4 @@
+import 'package:dongtam/data/controller/system_config_controller.dart';
 import 'package:dongtam/data/controller/theme_controller.dart';
 import 'package:dongtam/data/controller/upload_process_controller.dart';
 import 'package:dongtam/presentation/splashScreen/splash_screen_animation.dart';
@@ -31,6 +32,7 @@ void main() async {
   //khởi tạo theme
   Get.put(ThemeController());
   Get.put(UploadProcessController());
+  Get.put(SystemConfigController(), permanent: true);
 
   runApp(const MyApp());
 }

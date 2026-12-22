@@ -19,19 +19,20 @@ class _DialogExportInboundState extends State<DialogExportDebtDeduction> {
   DateTimeRange? selectedRange;
 
   void submit() async {
+    if (selectedRange == null) {
+      showSnackBarError(context, "Vui lòng chọn khoảng thời gian");
+      return;
+    }
+
     try {
-      if (selectedOption.value == "dayApproved") {
-        if (selectedRange == null) {
-          showSnackBarError(context, "Vui lòng chọn khoảng thời gian");
-          return;
-        }
-      }
-
-      File? file;
-
-      file = await DebtService().exportExcelReportDebt(
-        fromDate: selectedRange!.start,
-        toDate: selectedRange!.end,
+      final File? file = await runWithLoadingDialog<File?>(
+        context: context,
+        message: "Đang xuất file...",
+        task:
+            () => DebtService().exportExcelReportDebt(
+              fromDate: selectedRange!.start,
+              toDate: selectedRange!.end,
+            ),
       );
 
       if (!mounted) return;

@@ -142,6 +142,8 @@ class OrderDataSource extends DataGridSource {
 
   String formatStatus(String status) {
     switch (status) {
+      case "waiting_plan_confirm":
+        return "Chờ KH xác nhận ngày giao";
       case "pending":
         return "Chờ Duyệt";
       case "accept":
@@ -276,6 +278,9 @@ class OrderDataSource extends DataGridSource {
       backgroundColor = Colors.blue.withValues(alpha: 0.3);
     } else {
       switch (status) {
+        case "chờ kh xác nhận ngày giao":
+          backgroundColor = Colors.amber.withValues(alpha: 0.25);
+          break;
         case "từ chối":
           backgroundColor = Colors.red.withValues(alpha: 0.4);
           break;

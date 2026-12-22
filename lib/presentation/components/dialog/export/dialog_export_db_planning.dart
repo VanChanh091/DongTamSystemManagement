@@ -80,11 +80,16 @@ class _DialogExportDbPlanningsState extends State<DialogExportDbPlannings> {
 
   void submit() async {
     try {
-      File? file = await SyntheticService().exportExcelSyntheticPlanning(
-        username: selectedOption.value == "username" ? usernameController.text : "",
-        dayStart: selectedOption.value == "dayStart" ? selectedDayStart : null,
-        machine: selectedOption.value == "machine" ? machine : null,
-        // all: selectedOption.value == "all" ? true : false,
+      final File? file = await runWithLoadingDialog<File?>(
+        context: context,
+        message: "Đang xuất file...",
+        task:
+            () => SyntheticService().exportExcelSyntheticPlanning(
+              username: selectedOption.value == "username" ? usernameController.text : "",
+              dayStart: selectedOption.value == "dayStart" ? selectedDayStart : null,
+              machine: selectedOption.value == "machine" ? machine : null,
+              // all: selectedOption.value == "all" ? true : false,
+            ),
       );
 
       if (!mounted) return;

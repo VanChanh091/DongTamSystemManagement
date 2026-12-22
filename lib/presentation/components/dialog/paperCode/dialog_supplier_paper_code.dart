@@ -172,19 +172,18 @@ class _SupplierPaperCodeDialogState extends State<SupplierPaperCodeDialog> {
       return;
     }
 
-    showLoadingDialog(context, message: "Đang lưu dữ liệu...");
-
     try {
       final payload = draftRows.map((e) => e.toJson()).toList();
 
-      bool success = false;
-      if (widget.isEdit) {
-        success = await _service.updateSupplierPaperCode(supplierPaperCodeData: payload);
-      } else {
-        success = await _service.createSupplierPaperCode(supplierPaperCodeData: payload);
-      }
-
-      if (mounted) Navigator.pop(context);
+      final success = await runWithLoadingDialog<bool>(
+        context: context,
+        message: "Đang lưu dữ liệu...",
+        task: () {
+          return widget.isEdit
+              ? _service.updateSupplierPaperCode(supplierPaperCodeData: payload)
+              : _service.createSupplierPaperCode(supplierPaperCodeData: payload);
+        },
+      );
 
       if (success) {
         if (mounted) {
@@ -202,7 +201,6 @@ class _SupplierPaperCodeDialogState extends State<SupplierPaperCodeDialog> {
       }
     } catch (e) {
       if (mounted) {
-        Navigator.pop(context);
         showSnackBarError(context, "Lỗi: ${e.toString()}");
       }
     }

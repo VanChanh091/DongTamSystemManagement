@@ -19,19 +19,22 @@ class _DialogExportOrdersState extends State<DialogExportOrders> {
   DateTimeRange? selectedRange;
 
   void submit() async {
-    try {
-      if (selectedOption.value == "dayReceive") {
-        if (selectedRange == null) {
-          showSnackBarError(context, "Vui lòng chọn khoảng thời gian");
-          return;
-        }
+    if (selectedOption.value == "dayReceive") {
+      if (selectedRange == null) {
+        showSnackBarError(context, "Vui lòng chọn khoảng thời gian");
+        return;
       }
+    }
 
-      File? file;
-
-      file = await SyntheticService().exportExcelOrders(
-        fromDate: selectedRange?.start,
-        toDate: selectedRange?.end,
+    try {
+      final File? file = await runWithLoadingDialog<File?>(
+        context: context,
+        message: "Đang xuất file...",
+        task:
+            () => SyntheticService().exportExcelOrders(
+              fromDate: selectedRange?.start,
+              toDate: selectedRange?.end,
+            ),
       );
 
       if (!mounted) return;

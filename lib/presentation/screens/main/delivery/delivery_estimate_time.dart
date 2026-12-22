@@ -87,6 +87,10 @@ class _DeliveryEstimateTimeState extends State<DeliveryEstimateTime> {
   bool isTextFieldEnabled = false;
   bool _isSelectionChange = false;
 
+  //validate estimate time (hh:mm hoặc h:mm, 0:00 - 23:59)
+  static final RegExp _estimateTimeRegex = RegExp(r"^([01]?[0-9]|2[0-3]):[0-5][0-9]$");
+  String? _estimateTimeError;
+
   //paging
   int currentPage = 1;
   int pageSize = 35;
@@ -130,6 +134,41 @@ class _DeliveryEstimateTimeState extends State<DeliveryEstimateTime> {
     loadPlanningEstimate();
   }
 
+  String? _validateEstimateTime(String rawValue) {
+    final value = rawValue.trim();
+    if (value.isEmpty) {
+      return "Giờ dự kiến không được để trống";
+    }
+    if (!_estimateTimeRegex.hasMatch(value)) {
+      return "Giờ dự kiến không đúng định dạng";
+    }
+    return null;
+  }
+
+  bool _ensureValidEstimateTime({bool showSnackBar = true}) {
+    final error = _validateEstimateTime(estimateTimeController.text);
+    if (error != null) {
+      setState(() {
+        _estimateTimeError = error;
+      });
+      if (showSnackBar) {
+        showSnackBarError(context, error);
+      }
+      return false;
+    }
+
+    final trimmed = estimateTimeController.text.trim();
+    if (estimateTimeController.text != trimmed) {
+      estimateTimeController.text = trimmed;
+    }
+    if (_estimateTimeError != null) {
+      setState(() {
+        _estimateTimeError = null;
+      });
+    }
+    return true;
+  }
+
   void _fetchData() {
     final dayStart = DateFormat("dd/MM/yyyy").parse(dayStartController.text);
 
@@ -144,7 +183,7 @@ class _DeliveryEstimateTimeState extends State<DeliveryEstimateTime> {
         page: currentPage,
         pageSize: pageSize,
         dayStart: dayStart,
-        estimateTime: estimateTimeController.text,
+        estimateTime: estimateTimeController.text.trim(),
         all: allOrders,
         field: shouldSearch ? selectedField : null,
         keyword: shouldSearch ? keyword : null,
@@ -157,20 +196,17 @@ class _DeliveryEstimateTimeState extends State<DeliveryEstimateTime> {
   }
 
   void loadPlanningEstimate() {
+    if (!_ensureValidEstimateTime()) return;
     setState(() => _fetchData());
   }
 
   void searchPlanningEstimate() {
+    if (!_ensureValidEstimateTime()) return;
+
     String keyword = searchController.text.trim().toLowerCase();
 
     if (isTextFieldEnabled && keyword.isEmpty) {
       AppLogger.w("searchPlanningEstimate: search bị bỏ qua vì keyword trống");
-      return;
-    }
-
-    final timeRegex = RegExp(r"^([01]?[0-9]|2[0-3]):[0-5][0-9]$");
-    if (!timeRegex.hasMatch(estimateTimeController.text)) {
-      showSnackBarError(context, "Giờ bắt đầu không đúng định dạng (hh:mm). Ví dụ: 08:00");
       return;
     }
 
@@ -319,12 +355,17 @@ class _DeliveryEstimateTimeState extends State<DeliveryEstimateTime> {
                             selectedType: searchType,
                             types: const ["Tất cả", "Mã Đơn Hàng", "Tên Khách Hàng"],
                             onTypeChanged: (value) {
+                              final shouldReloadAll =
+                                  value == "Tất cả" && searchController.text.isNotEmpty;
+                              if (shouldReloadAll && !_ensureValidEstimateTime()) return;
+
                               setState(() {
                                 searchType = value;
                                 isTextFieldEnabled = value != "Tất cả";
 
-                                if (searchType == "Tất cả" && searchController.text.isNotEmpty) {
+                                if (shouldReloadAll) {
                                   searchController.clear();
+                                  isSearching = false;
                                   currentPage = 1;
                                   _fetchData();
                                 }
@@ -381,14 +422,15 @@ class _DeliveryEstimateTimeState extends State<DeliveryEstimateTime> {
                                   buildDropdownItems(
                                     value: allOrders,
                                     items: const ["false", "true"],
-                                    onChanged:
-                                        (value) => {
-                                          setState(() {
-                                            allOrders = value!;
-                                            selectedPlanningIds.clear();
-                                            loadPlanningEstimate();
-                                          }),
-                                        },
+                                    onChanged: (value) {
+                                      if (value == null) return;
+                                      if (!_ensureValidEstimateTime()) return;
+                                      setState(() {
+                                        allOrders = value;
+                                        selectedPlanningIds.clear();
+                                        _fetchData();
+                                      });
+                                    },
                                     itemLabelBuilder: (value) => filterOptions[value] ?? value,
                                   ),
                                   const SizedBox(width: 4),
@@ -446,8 +488,34 @@ class _DeliveryEstimateTimeState extends State<DeliveryEstimateTime> {
                           buildLabelAndUnderlineInput(
                             label: "Giờ dự kiến:",
                             controller: estimateTimeController,
-                            width: 60,
+                            width: 65,
+                            hintText: "hh:mm",
+                            inputType: TextInputType.datetime,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.allow(RegExp(r"[0-9:]")),
+                              LengthLimitingTextInputFormatter(5),
+                            ],
+                            hasError: _estimateTimeError != null,
+                            onChanged: (value) {
+                              setState(() {
+                                _estimateTimeError = _validateEstimateTime(value);
+                              });
+                            },
+                            onFieldSubmitted: (_) => searchPlanningEstimate(),
                           ),
+                          if (_estimateTimeError != null) ...[
+                            const SizedBox(width: 12),
+                            Icon(Icons.error_outline, color: Colors.red.shade700, size: 18),
+                            const SizedBox(width: 4),
+                            Text(
+                              _estimateTimeError!,
+                              style: TextStyle(
+                                color: Colors.red.shade700,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
                           const SizedBox(width: 32),
                         ],
                       ),
@@ -700,21 +768,24 @@ class _DeliveryEstimateTimeState extends State<DeliveryEstimateTime> {
                   currentPage: currentPg,
                   totalPages: totalPgs,
                   onPrevious: () {
+                    if (!_ensureValidEstimateTime()) return;
                     setState(() {
                       currentPage--;
-                      loadPlanningEstimate();
+                      _fetchData();
                     });
                   },
                   onNext: () {
+                    if (!_ensureValidEstimateTime()) return;
                     setState(() {
                       currentPage++;
-                      loadPlanningEstimate();
+                      _fetchData();
                     });
                   },
                   onJumpToPage: (page) {
+                    if (!_ensureValidEstimateTime()) return;
                     setState(() {
                       currentPage = page;
-                      loadPlanningEstimate();
+                      _fetchData();
                     });
                   },
                 ),

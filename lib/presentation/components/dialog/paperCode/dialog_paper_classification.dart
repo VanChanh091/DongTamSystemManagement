@@ -216,19 +216,18 @@ class _PaperClassificationDialogState extends State<PaperClassificationDialog> {
       return;
     }
 
-    showLoadingDialog(context, message: "Đang lưu dữ liệu...");
-
     try {
       final payload = draftRows.map((e) => e.toJson()).toList();
 
-      bool success = false;
-      if (widget.isEdit) {
-        success = await _service.updatePaperClassification(paperClassificationData: payload);
-      } else {
-        success = await _service.createPaperClassification(paperClassificationData: payload);
-      }
-
-      if (mounted) Navigator.pop(context);
+      final success = await runWithLoadingDialog<bool>(
+        context: context,
+        message: "Đang lưu dữ liệu...",
+        task: () {
+          return widget.isEdit
+              ? _service.updatePaperClassification(paperClassificationData: payload)
+              : _service.createPaperClassification(paperClassificationData: payload);
+        },
+      );
 
       if (success) {
         if (mounted) {
@@ -246,7 +245,6 @@ class _PaperClassificationDialogState extends State<PaperClassificationDialog> {
       }
     } catch (e) {
       if (mounted) {
-        Navigator.pop(context);
         showSnackBarError(context, "Lỗi: ${e.toString()}");
       }
     }

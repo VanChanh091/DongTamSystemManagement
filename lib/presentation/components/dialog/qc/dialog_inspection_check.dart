@@ -452,23 +452,25 @@ class _DialogInspectionCheckState extends State<DialogInspectionCheck> {
     if (!confirm) return;
 
     if (!mounted) return;
-    showLoadingDialog(context);
 
     try {
-      final success =
-          widget.isPaper
-              ? await ManufactureService().handlePutManufacturePaper(
+      final success = await runWithLoadingDialog<bool>(
+        context: context,
+        task: () {
+          return widget.isPaper
+              ? ManufactureService().handlePutManufacturePaper(
                 planningId: [id],
                 action: "CONFIRM_FIX_ERROR",
               )
-              : await ManufactureService().handlePutManufactureBox(
+              : ManufactureService().handlePutManufactureBox(
                 planningBoxId: [id],
                 machine: widget.machine ?? "",
                 action: "CONFIRM_FIX_ERROR",
               );
+        },
+      );
 
       if (!mounted) return;
-      Navigator.of(context).pop(); // Đóng loading dialog
 
       if (success) {
         widget.onSubmit();
@@ -478,7 +480,6 @@ class _DialogInspectionCheckState extends State<DialogInspectionCheck> {
       }
     } on ApiException catch (e) {
       if (!mounted) return;
-      Navigator.of(context).pop(); // Đóng loading dialog
       final errorText = switch (e.errorCode) {
         "PLANNING_ALREADY_REQUESTED" => e.message!,
         "PLANNING_NO_PRODUCED_QUANTITY" => e.message!,
@@ -488,7 +489,6 @@ class _DialogInspectionCheckState extends State<DialogInspectionCheck> {
       showSnackBarError(context, errorText);
     } catch (e, s) {
       if (!mounted) return;
-      Navigator.of(context).pop(); // Đóng loading dialog
       AppLogger.e("Lỗi khi xác nhận sửa lỗi", error: e, stackTrace: s);
       showSnackBarError(context, "Có lỗi xảy ra, vui lòng thử lại sau");
     }

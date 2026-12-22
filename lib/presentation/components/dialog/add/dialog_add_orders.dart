@@ -1,7 +1,9 @@
 import "dart:async";
 import "dart:typed_data";
 import "package:dongtam/data/controller/badges_controller.dart";
+import "package:dongtam/data/controller/system_config_controller.dart";
 import "package:dongtam/data/controller/upload_process_controller.dart";
+import "package:dongtam/data/models/admin/delivery_lead_time_model.dart";
 import "package:dongtam/data/models/order/model_helper/paper_classification_item.dart";
 import "package:dongtam/data/models/customer/customer_model.dart";
 import "package:dongtam/data/models/order/box_model.dart";
@@ -11,10 +13,12 @@ import "package:dongtam/data/models/product/product_model.dart";
 import "package:dongtam/presentation/components/dialog/add/dialog_add_customer.dart";
 import "package:dongtam/presentation/components/dialog/add/dialog_add_product.dart";
 import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
+import "package:dongtam/service/admin/admin_service.dart";
 import "package:dongtam/service/config/upload_cloudinary_service.dart";
 import "package:dongtam/service/customer_service.dart";
 import "package:dongtam/service/order_service.dart";
 import "package:dongtam/service/product_service.dart";
+import "package:dongtam/utils/helper/orderHelper/delivery_lead_time_helper.dart";
 import "package:dongtam/utils/extension/extension_helper.dart";
 import "package:dongtam/utils/handleError/api_exception.dart";
 import "package:dongtam/presentation/components/shared/other/auto_complete_field.dart";
@@ -63,6 +67,10 @@ class _OrderDialogState extends State<OrderDialog> {
   List<CustomerModel> allCustomers = [];
   List<ProductModel> allProducts = [];
   List<PaperClassificationItem> allPapers = [];
+  List<DeliveryLeadTimeModel> _deliveryLeadTimes = [];
+  bool _hasChangedShippingDate = false;
+  DateTime? _rejectedPlanShippingDate;
+  String? _rejectedPlanReason;
   CustomerModel? selectedCustomer;
   bool _showDebtBanner = false;
   bool _selectedCustomerHasOverdueDebt = false;
@@ -165,6 +173,7 @@ class _OrderDialogState extends State<OrderDialog> {
     _fetchAllCustomers();
     _fetchAllProducts();
     _fetchAllPaperCodes();
+    _loadDeliveryLeadTimes();
 
     addListenerForField();
 
@@ -178,6 +187,12 @@ class _OrderDialogState extends State<OrderDialog> {
     final order = widget.order!;
 
     originalOrderId = order.orderId;
+    if (order.status == "reject" && order.latestDeliveryConfirmation?.isRejected == true) {
+      _rejectedPlanShippingDate =
+          order.latestDeliveryConfirmation?.requestedShippingDate ?? order.dateRequestShipping;
+      _rejectedPlanReason =
+          order.latestDeliveryConfirmation?.rejectReason ?? order.rejectReason;
+    }
     _fillFormWithOrder(order);
   }
 
@@ -331,6 +346,44 @@ class _OrderDialogState extends State<OrderDialog> {
     }
   }
 
+  Future<void> _loadDeliveryLeadTimes() async {
+    try {
+      if (Get.isRegistered<SystemConfigController>()) {
+        final configCtrl = Get.find<SystemConfigController>();
+        if (configCtrl.deliveryLeadTimes.isNotEmpty) {
+          if (mounted) {
+            setState(() => _deliveryLeadTimes = List.from(configCtrl.deliveryLeadTimes));
+          }
+          return;
+        }
+        final refreshed = await configCtrl.refreshDeliveryLeadTimes();
+        if (mounted) {
+          setState(() => _deliveryLeadTimes = refreshed);
+        }
+        return;
+      }
+
+      final fetched = await AdminService().getDeliveryLeadTimes();
+      if (mounted) {
+        setState(() => _deliveryLeadTimes = fetched);
+      }
+    } catch (e, s) {
+      AppLogger.e("Lỗi khi tải bảng định mức ngày giao hàng", error: e, stackTrace: s);
+    }
+  }
+
+  DeliveryLeadTimeResult _evaluateCurrentLeadTime({DateTime? referenceNow}) {
+    final now = referenceNow ?? DateTime.now();
+    final layerCount = _countLayersFromForm();
+    return DeliveryLeadTimeHelper.evaluate(
+      layerCount: layerCount,
+      isBox: isBoxChecked.value,
+      baseDate: now,
+      shippingDate: dateShipping,
+      rules: _deliveryLeadTimes,
+    );
+  }
+
   void _onProductIdChanged(String value) {
     _productIdDebounce?.cancel();
     _productIdDebounce = Timer(const Duration(milliseconds: 300), () async {
@@ -453,6 +506,56 @@ class _OrderDialogState extends State<OrderDialog> {
       }
     }
 
+    // Chặn lưu nếu đơn bị Kế hoạch từ chối mà Sale chưa tăng ngày giao hàng
+    if (_rejectedPlanShippingDate != null) {
+      if (dateShipping == null ||
+          !DeliveryLeadTimeHelper.isLaterCalendarDay(dateShipping!, _rejectedPlanShippingDate!)) {
+        showSnackBarError(
+          context,
+          "Đơn hàng đã bị Kế hoạch từ chối ngày giao (${DateFormat("dd/MM/yyyy").format(_rejectedPlanShippingDate!)}). Vui lòng chọn ngày giao muộn hơn!",
+        );
+        return;
+      }
+    }
+
+    // Đồng bộ giờ phút giây tại thời điểm lưu khi tạo mới hoặc vừa chọn lại ngày giao
+    final submitNow = DateTime.now();
+    DateTime effectiveShippingDate = dateShipping ?? submitNow;
+    if (widget.order == null || _hasChangedShippingDate) {
+      effectiveShippingDate = DateTime(
+        effectiveShippingDate.year,
+        effectiveShippingDate.month,
+        effectiveShippingDate.day,
+        submitNow.hour,
+        submitNow.minute,
+        submitNow.second,
+      );
+      dateShipping = effectiveShippingDate;
+    }
+
+    // Kiểm tra định mức ngày giao hàng và cảnh báo xác nhận nếu giao gấp
+    final leadTimeEval = _evaluateCurrentLeadTime(referenceNow: submitNow);
+    if (leadTimeEval.requiresPlanConfirm) {
+      final earliestText =
+          leadTimeEval.earliestValidDate != null
+              ? DateFormat("dd/MM/yyyy").format(leadTimeEval.earliestValidDate!)
+              : "";
+      final boxDetail =
+          leadTimeEval.isBox && leadTimeEval.boxDays > 0
+              ? " (Giấy tấm: ${leadTimeEval.paperDays} ngày + Làm thùng: ${leadTimeEval.boxDays} ngày)"
+              : "";
+      final confirmUrgent = await showConfirmDialog(
+        context: context,
+        title: "⚠️ Cảnh báo ngày giao hàng gấp",
+        content:
+            "Đơn hàng ${leadTimeEval.layerCount} lớp${leadTimeEval.isBox ? ' có làm thùng' : ''} yêu cầu tối thiểu ${leadTimeEval.minRequiredDays} ngày làm việc$boxDetail (không tính Chủ Nhật).\n"
+            "Hiện chỉ có ${leadTimeEval.workingDays} ngày (sớm nhất đạt định mức: $earliestText).\n\n"
+            "Nếu vẫn tiếp tục lên đơn, đơn hàng sẽ được chuyển sang phòng Kế hoạch xác nhận ngày giao trước khi chuyển duyệt. Bạn có chắc muốn tiếp tục?",
+        confirmText: "Vẫn Lên Đơn",
+      );
+      if (!confirmUrgent || !mounted) return;
+    }
+
     try {
       final prefix = orderIdController.text.toUpperCase();
 
@@ -518,7 +621,7 @@ class _OrderDialogState extends State<OrderDialog> {
         discount: double.tryParse(discountController.trimmed) ?? 0.0,
         profit: double.tryParse(profitController.trimmed) ?? 0.0,
 
-        dateRequestShipping: dateShipping ?? DateTime.now(),
+        dateRequestShipping: effectiveShippingDate,
         vat: int.tryParse(vatController.trimmed) ?? 0,
 
         instructSpecial: instructSpecialController.trimmed,
@@ -600,18 +703,29 @@ class _OrderDialogState extends State<OrderDialog> {
       orderJson["isDeleteImage"] = isDeleteImage;
 
       String? orderId;
+      bool requiresPlanConfirm = false;
       if (isAdd) {
         final response = await OrderService().addOrders(orderData: orderJson);
         orderId = response["orderId"];
+        requiresPlanConfirm = response["status"] == "waiting_plan_confirm";
       } else {
         await OrderService().updateOrder(orderId: originalOrderId, orderUpdated: orderJson);
+        requiresPlanConfirm = _evaluateCurrentLeadTime().requiresPlanConfirm;
       }
 
       // Hoàn thành (85% -> 100%)
       uploadCtrl.updateProgress(1.0, "Đã lưu xong!");
       await Future.delayed(const Duration(milliseconds: 800));
 
-      uploadCtrl.complete(isAdd ? "Tạo đơn hàng thành công" : "Cập nhật đơn hàng thành công");
+      final successMessage =
+          requiresPlanConfirm
+              ? (isAdd
+                  ? "Đã tạo đơn hàng và gửi Kế hoạch xác nhận ngày giao"
+                  : "Đã cập nhật đơn hàng và gửi Kế hoạch xác nhận ngày giao")
+              : (isAdd ? "Tạo đơn hàng thành công" : "Cập nhật đơn hàng thành công");
+      uploadCtrl.complete(successMessage);
+      badgesController.fetchPlanDeliveryConfirm();
+      badgesController.fetchPendingApprovals();
       callback?.call(orderId ?? order.orderId);
 
       return true;
@@ -623,10 +737,11 @@ class _OrderDialogState extends State<OrderDialog> {
         switch (e.errorCode) {
           case "PREFIX_CUSTOMER_MISMATCH":
           case "CUSTOMER_NOT_ALLOWED_TO_SELL":
+          case "SHIPPING_DATE_MUST_INCREASE":
             showSnackBarError(context, e.message!);
             break;
           default:
-            showSnackBarError(context, "Có lỗi xảy ra, vui lòng thử lại");
+            showSnackBarError(context, e.message ?? "Có lỗi xảy ra, vui lòng thử lại");
         }
       });
 
@@ -774,11 +889,16 @@ class _OrderDialogState extends State<OrderDialog> {
           icon: Symbols.calendar_month,
           readOnly: true,
           onTap: () async {
-            // firstDate <= initDate <= lastDate
+            final now = DateTime.now();
+            final firstDate = DateTime(now.year, now.month, now.day);
+            final candidateInit = dateShipping ?? firstDate;
+            final initialDate =
+                candidateInit.isBefore(firstDate) ? firstDate : candidateInit;
+
             DateTime? pickedDate = await showDatePicker(
               context: context,
-              initialDate: dateShipping ?? dayReceive,
-              firstDate: dayReceive ?? DateTime.now(),
+              initialDate: initialDate,
+              firstDate: firstDate,
               lastDate: DateTime(2100),
               builder: (BuildContext context, Widget? child) {
                 return Theme(
@@ -795,9 +915,18 @@ class _OrderDialogState extends State<OrderDialog> {
               },
             );
             if (pickedDate != null) {
+              final pickNow = DateTime.now();
               setState(() {
-                dateShipping = pickedDate;
-                dateShippingController.text = DateFormat("dd/MM/yyyy").format(pickedDate);
+                dateShipping = DateTime(
+                  pickedDate.year,
+                  pickedDate.month,
+                  pickedDate.day,
+                  pickNow.hour,
+                  pickNow.minute,
+                  pickNow.second,
+                );
+                _hasChangedShippingDate = true;
+                dateShippingController.text = DateFormat("dd/MM/yyyy").format(dateShipping!);
               });
             }
           },
@@ -1273,6 +1402,12 @@ class _OrderDialogState extends State<OrderDialog> {
                           alwaysShow: _showDebtBanner,
                         ),
 
+                        // Banner cảnh báo định mức ngày giao hàng / Kế hoạch từ chối
+                        ValueListenableBuilder<bool>(
+                          valueListenable: isBoxChecked,
+                          builder: (context, _, _) => _buildDeliveryLeadTimeBanner(),
+                        ),
+
                         //base info
                         buildingCard(
                           title: "📃 Thông Tin Cơ Bản",
@@ -1522,6 +1657,111 @@ class _OrderDialogState extends State<OrderDialog> {
         }
       }
     }
+  }
+
+  Widget _buildDeliveryLeadTimeBanner() {
+    final List<Widget> banners = [];
+
+    if (_rejectedPlanShippingDate != null) {
+      final isStillInvalid =
+          dateShipping == null ||
+          !DeliveryLeadTimeHelper.isLaterCalendarDay(dateShipping!, _rejectedPlanShippingDate!);
+      banners.add(
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFEF2F2),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFEF4444), width: 1.2),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.event_busy_rounded, color: Color(0xFF991B1B), size: 24),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "KẾ HOẠCH TỪ CHỐI NGÀY GIAO HÀNG (${DateFormat("dd/MM/yyyy").format(_rejectedPlanShippingDate!)})",
+                      style: GoogleFonts.inter(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: const Color(0xFF991B1B),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      "${(_rejectedPlanReason ?? '').isNotEmpty ? 'Lý do: $_rejectedPlanReason  |  ' : ''}"
+                      "${isStillInvalid ? 'Bắt buộc chọn ngày giao muộn hơn ngày bị từ chối mới có thể lưu.' : 'Đã chọn ngày giao mới muộn hơn ngày bị từ chối.'}",
+                      style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF7F1D1D)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final eval = _evaluateCurrentLeadTime();
+    if (eval.requiresPlanConfirm) {
+      final earliestStr =
+          eval.earliestValidDate != null
+              ? DateFormat("dd/MM/yyyy").format(eval.earliestValidDate!)
+              : "";
+      final breakdown =
+          eval.isBox && eval.boxDays > 0
+              ? " (Giấy tấm: ${eval.paperDays} ngày + Làm thùng: ${eval.boxDays} ngày)"
+              : "";
+      banners.add(
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFFBEB),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFF59E0B), width: 1.2),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.schedule_rounded, color: Color(0xFF92400E), size: 24),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "CẢNH BÁO NGÀY GIAO HÀNG GẤP: Cần Kế hoạch xác nhận trước khi duyệt đơn",
+                      style: GoogleFonts.inter(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: const Color(0xFF92400E),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      "Giấy ${eval.layerCount} lớp${eval.isBox ? ' + Làm thùng' : ''} cần tối thiểu ${eval.minRequiredDays} ngày$breakdown (không tính CN). "
+                      "Hiện có ${eval.workingDays} ngày — đạt định mức từ: $earliestStr.",
+                      style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF78350F)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (banners.isEmpty) return const SizedBox.shrink();
+    return Column(children: banners);
   }
 
   int _countLayersFromForm() {

@@ -71,7 +71,7 @@ class _ProductPageState extends State<ProductPage> {
   void initState() {
     super.initState();
 
-    isSale = userController.canAccess(departments: ["Sale"], roles: ["manager"], requireDept: true);
+    isSale = userController.canAccess(departments: ["Sale"], requireDept: true);
     loadProduct();
 
     columns = buildProductColumn(themeController: themeController, zoomNotifier: _zoomNotifier);

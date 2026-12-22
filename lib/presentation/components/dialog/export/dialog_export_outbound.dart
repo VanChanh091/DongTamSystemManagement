@@ -22,27 +22,32 @@ class _DialogExportOutboundState extends State<DialogExportOutbound> {
   DateTimeRange? selectedRange;
 
   void submit() async {
+    if (selectedOption.value == "dateOutbound" || selectedOption.value == "paymentAllocation") {
+      if (selectedRange == null) {
+        showSnackBarError(context, "Vui lòng chọn khoảng thời gian");
+        return;
+      }
+    }
+
     try {
-      if (selectedOption.value == "dateOutbound" || selectedOption.value == "paymentAllocation") {
-        if (selectedRange == null) {
-          showSnackBarError(context, "Vui lòng chọn khoảng thời gian");
-          return;
-        }
-      }
-
-      File? file;
-
-      if (selectedOption.value == "dateOutbound") {
-        file = await WarehouseService().exportOutboundDetail(
-          fromDate: selectedRange?.start,
-          toDate: selectedRange?.end,
-        );
-      } else if (selectedOption.value == "paymentAllocation") {
-        file = await DebtService().exportExcelPaymentAllocations(
-          fromDate: selectedRange!.start,
-          toDate: selectedRange!.end,
-        );
-      }
+      final File? file = await runWithLoadingDialog<File?>(
+        context: context,
+        message: "Đang xuất file...",
+        task: () async {
+          if (selectedOption.value == "dateOutbound") {
+            return WarehouseService().exportOutboundDetail(
+              fromDate: selectedRange?.start,
+              toDate: selectedRange?.end,
+            );
+          } else if (selectedOption.value == "paymentAllocation") {
+            return DebtService().exportExcelPaymentAllocations(
+              fromDate: selectedRange!.start,
+              toDate: selectedRange!.end,
+            );
+          }
+          return null;
+        },
+      );
 
       if (!mounted) return;
 

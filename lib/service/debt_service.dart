@@ -88,12 +88,18 @@ class DebtService {
 
   Future<bool> paymentDebtByCustomerId({
     required String customerId,
-    required double amount,
+    double? amount,
     required List<String> outboundSlipCodes,
+    String paymentMethod = "MANUAL",
   }) async {
     return await HelperService().addItem(
       endpoint: "debts/payment",
-      body: {"customerId": customerId, "amount": amount, "outboundSlipCodes": outboundSlipCodes},
+      body: {
+        "customerId": customerId,
+        if (amount != null) "amount": amount,
+        "outboundSlipCodes": outboundSlipCodes,
+        "paymentMethod": paymentMethod,
+      },
     );
   }
 
@@ -113,10 +119,11 @@ class DebtService {
     required int page,
     required int pageSize,
     required List<String> status,
-    String? customerId,
-    String? userId,
     String? requestType,
-    String? orderGroupCode,
+    String? field,
+    String? keyword,
+    DateTime? startDate,
+    DateTime? endDate,
   }) async {
     return HelperService().fetchPaginatedData<DebtDeductionRequestModel>(
       endpoint: "debts/deduction-requests",
@@ -124,10 +131,11 @@ class DebtService {
         "page": page,
         "pageSize": pageSize,
         "status": status,
-        if (customerId != null) "customerId": customerId,
-        if (userId != null) "userId": userId,
         if (requestType != null && requestType.isNotEmpty) "requestType": requestType,
-        if (orderGroupCode != null && orderGroupCode.isNotEmpty) "orderGroupCode": orderGroupCode,
+        if (field != null && field.isNotEmpty) "field": field,
+        if (keyword != null && keyword.trim().isNotEmpty) "keyword": keyword.trim(),
+        if (startDate != null) "startDate": DateFormat("yyyy-MM-dd").format(startDate),
+        if (endDate != null) "endDate": DateFormat("yyyy-MM-dd").format(endDate),
       },
       fromJson: (json) => DebtDeductionRequestModel.fromJson(json),
       dataKey: "debtDeductions",
@@ -220,6 +228,20 @@ class DebtService {
         if (sourceType != null && sourceType.isNotEmpty) "sourceType": sourceType,
       },
       fromJson: (json) => CustomerSurplusModel.fromJson(json),
+    );
+  }
+
+  Future<CustomerAvailableSurplusSummary?> getAvailableSurplusForDeposit({
+    required String customerId,
+    int? excludeRequestId,
+  }) async {
+    return HelperService().fetchSingleData<CustomerAvailableSurplusSummary>(
+      endpoint: "debts/surpluses/deposit-available",
+      queryParameters: {
+        "customerId": customerId.trim(),
+        if (excludeRequestId != null) "excludeRequestId": excludeRequestId,
+      },
+      parser: (json) => CustomerAvailableSurplusSummary.fromJson(json as Map<String, dynamic>),
     );
   }
 

@@ -69,10 +69,14 @@ class _ChangeMachineDialogState extends State<ChangeMachineDialog> {
     }
 
     try {
-      await PlanningService().changeMachinePlanning(
-        newMachine: machine,
-        planningIds: planningIds,
-        action: "CHANGE_MACHINE",
+      await runWithLoadingDialog<void>(
+        context: context,
+        task:
+            () => PlanningService().changeMachinePlanning(
+              newMachine: machine,
+              planningIds: planningIds,
+              action: "CHANGE_MACHINE",
+            ),
       );
 
       if (!mounted) return; // check context

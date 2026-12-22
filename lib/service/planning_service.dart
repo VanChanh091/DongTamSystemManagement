@@ -318,4 +318,27 @@ class PlanningService {
       fromJson: (json) => PaperRequirementLayerModel.fromJson(json),
     );
   }
+
+  //=========================PLAN DELIVERY CONFIRM=========================
+  Future<List<OrderModel>> getOrdersWaitingPlanConfirm() async {
+    return HelperService().fetchingData<OrderModel>(
+      endpoint: "planning/delivery-confirmations",
+      fromJson: (json) => OrderModel.fromJson(json),
+    );
+  }
+
+  Future<bool> handlePlanDeliveryConfirmation({
+    required String orderId,
+    required String action, // "confirm" | "reject"
+    String? rejectReason,
+  }) async {
+    return HelperService().updateItem(
+      endpoint: "planning/delivery-confirmations",
+      queryParameters: {"orderId": orderId},
+      body: {
+        "action": action,
+        if (rejectReason != null) "rejectReason": rejectReason,
+      },
+    );
+  }
 }

@@ -353,36 +353,42 @@ class _DialogSelectExportExcelState extends State<DialogSelectExportExcel> {
   }
 
   void submit() async {
-    try {
-      final currentOption = selectedOption.value;
+    final currentOption = selectedOption.value;
 
-      if (currentOption == null) {
-        showSnackBarError(context, "Vui lòng chọn phương thức xuất báo cáo");
+    if (currentOption == null) {
+      showSnackBarError(context, "Vui lòng chọn phương thức xuất báo cáo");
+      return;
+    }
+
+    if (currentOption == "dateHasMachine" || currentOption == "dateNoMachine") {
+      if (startDateTime == null || endDateTime == null) {
+        showSnackBarError(context, "Vui lòng chọn khoảng thời gian");
         return;
       }
+    }
 
-      if (currentOption == "dateHasMachine" || currentOption == "dateNoMachine") {
-        if (startDateTime == null || endDateTime == null) {
-          showSnackBarError(context, "Vui lòng chọn khoảng thời gian");
-          return;
-        }
-      }
-
+    try {
       final String? machineParam = (currentOption == "dateHasMachine") ? widget.machine : null;
 
-      if (widget.isBox) {
-        await ReportService().exportExcelReportBox(
-          fromDate: startDateTime,
-          toDate: endDateTime,
-          machine: machineParam,
-        );
-      } else {
-        await ReportService().exportExcelReportPaper(
-          fromDate: startDateTime,
-          toDate: endDateTime,
-          machine: machineParam,
-        );
-      }
+      await runWithLoadingDialog(
+        context: context,
+        message: "Đang xuất file...",
+        task: () {
+          if (widget.isBox) {
+            return ReportService().exportExcelReportBox(
+              fromDate: startDateTime,
+              toDate: endDateTime,
+              machine: machineParam,
+            );
+          } else {
+            return ReportService().exportExcelReportPaper(
+              fromDate: startDateTime,
+              toDate: endDateTime,
+              machine: machineParam,
+            );
+          }
+        },
+      );
 
       if (mounted) {
         showSnackBarSuccess(context, "Lưu thành công");

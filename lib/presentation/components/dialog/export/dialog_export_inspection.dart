@@ -53,18 +53,23 @@ class _DialogExportInspectionState extends State<DialogExportInspection> {
     try {
       final String? machineParam = currentOption == "dateHasMachine" ? selectedMachine : null;
 
-      final File? file =
-          widget.type == InspectionType.box
-              ? await ReportService().exportExcelInspectionBox(
+      final File? file = await runWithLoadingDialog<File?>(
+        context: context,
+        message: "Đang xuất file...",
+        task: () {
+          return widget.type == InspectionType.box
+              ? ReportService().exportExcelInspectionBox(
                 fromDate: selectedRange!.start,
                 toDate: selectedRange!.end,
                 machine: machineParam,
               )
-              : await ReportService().exportExcelInspectionPaper(
+              : ReportService().exportExcelInspectionPaper(
                 fromDate: selectedRange!.start,
                 toDate: selectedRange!.end,
                 machine: machineParam,
               );
+        },
+      );
 
       if (!mounted) return;
 

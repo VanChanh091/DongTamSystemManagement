@@ -132,7 +132,8 @@ class AdminOrderDetailPanel extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (!(Get.isRegistered<UserController>() && Get.find<UserController>().isReadOnly))
+                  if (!(Get.isRegistered<UserController>() &&
+                      Get.find<UserController>().isReadOnly))
                     _buildFooter(selectedOrder!),
                 ],
               ),
@@ -528,11 +529,10 @@ class AdminOrderDetailPanel extends StatelessWidget {
       _SpecItem.multi(
         icon: Icons.payments_outlined,
         pairs: [
-          if (!order.isBox)
-            _SpecPair(
-              label: "Giá",
-              value: "${OrderModel.formatCurrency(order.price)} VNĐ/$areaUnitLabel",
-            ),
+          _SpecPair(
+            label: "Giá",
+            value: "${OrderModel.formatCurrency(order.price)} VNĐ/$areaUnitLabel",
+          ),
           _SpecPair(
             label: "Đơn giá",
             value: "${OrderModel.formatCurrency(order.pricePaper ?? 0)} VNĐ/$unitLabel",
@@ -633,6 +633,14 @@ class AdminOrderDetailPanel extends StatelessWidget {
                                 icon: Icons.water_drop_outlined,
                                 bgColor: Colors.teal.shade50,
                                 textColor: Colors.teal.shade700,
+                              ),
+                            if (order.latestDeliveryConfirmation?.isConfirmed == true)
+                              _buildBadgeChip(
+                                label:
+                                    "KH xác nhận giao gấp (${order.latestDeliveryConfirmation?.handledBy ?? ''})",
+                                icon: Icons.verified_outlined,
+                                bgColor: const Color(0xFFECFDF5),
+                                textColor: const Color(0xFF065F46),
                               ),
                           ],
                         ),
@@ -803,11 +811,7 @@ class AdminOrderDetailPanel extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            Icons.broken_image_outlined,
-                            color: Colors.red.shade400,
-                            size: 32,
-                          ),
+                          Icon(Icons.broken_image_outlined, color: Colors.red.shade400, size: 32),
                           const SizedBox(height: 6),
                           Text(
                             "Lỗi tải ảnh đơn hàng",
