@@ -104,7 +104,7 @@ class DebtWarningBanner extends StatelessWidget {
       if (pendingOutbound > 0) "Đơn đã duyệt chưa xuất: ${fmt(pendingOutbound)}",
 
       // Khách cũ có hạn mức công nợ và dự kiến vượt hạn mức
-      if (isExceeded) "Dự kiến vượt HM: ${fmt(projectedDebt)}",
+      if (isExceeded) "Dự kiến vượt HM: ${fmt(projectedDebt - debtLimit)}",
     ].join("  |  ");
 
     final exceededDesc =
@@ -188,7 +188,7 @@ class DebtWarningBanner extends StatelessWidget {
         title: _resolveTitle(
           customTitles,
           "NEW_CUSTOMER_ENOUGH_DEPOSIT",
-          "KHÁCH HÀNG MỚI: Đã đủ điều kiện cọc",
+          "KHÁCH HÀNG MỚI: Đã đủ điều kiện cọc $depositPercent%",
         ),
         desc:
             "Yêu cầu tối thiểu $depositPercent% (Tổng: ${OrderModel.formatCurrency(effectiveGroupTotal)} đ): "
