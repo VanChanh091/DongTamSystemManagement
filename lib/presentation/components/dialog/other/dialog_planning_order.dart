@@ -369,18 +369,14 @@ class _PLanningDialogState extends State<PLanningDialog> {
 
     try {
       AppLogger.i("Lên kế hoạch cho 1 đơn hàng mới: $originalOrderId");
-      await PlanningService().planningOrder(
-        orderId: originalOrderId,
-        orderPlanning: newPlanning.toJson(),
+      await runWithLoadingDialog<void>(
+        context: context,
+        task:
+            () => PlanningService().planningOrder(
+              orderId: originalOrderId,
+              orderPlanning: newPlanning.toJson(),
+            ),
       );
-
-      // Show loading
-      if (!mounted) return;
-      showLoadingDialog(context);
-      await Future.delayed(const Duration(milliseconds: 700));
-
-      if (!mounted) return;
-      Navigator.pop(context); // đóng dialog loading
 
       // Thông báo thành công
       if (!mounted) return;

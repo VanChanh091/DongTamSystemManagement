@@ -354,7 +354,7 @@ class _CustomerPageState extends State<CustomerPage> {
                                       hasSelection
                                           ? () => _handlePreviewCustomerPdf(selectedCustomerId)
                                           : null,
-                                  label: "Xem & Xuất Phiếu",
+                                  label: "Phiếu TTKH",
                                   icon: Symbols.receipt_long,
                                   backgroundColor: themeController.buttonColor,
                                 ),

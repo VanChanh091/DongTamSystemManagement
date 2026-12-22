@@ -53,18 +53,23 @@ class _DialogExportEmployeeState extends State<DialogExportEmployee> {
   }
 
   void submit() async {
-    try {
-      if (selectedOption.value == "joinDate") {
-        if (selectedDate == null) {
-          showSnackBarError(context, "Vui lòng chọn thời gian");
-          return;
-        }
+    if (selectedOption.value == "joinDate") {
+      if (selectedDate == null) {
+        showSnackBarError(context, "Vui lòng chọn thời gian");
+        return;
       }
+    }
 
-      File? file = await EmployeeService().exportExcelEmployee(
-        status: selectedOption.value == "status" ? statusController.text : "",
-        joinDate: selectedOption.value == "joinDate" ? selectedDate : null,
-        all: selectedOption.value == "all" ? true : false,
+    try {
+      final File? file = await runWithLoadingDialog<File?>(
+        context: context,
+        message: "Đang xuất file...",
+        task:
+            () => EmployeeService().exportExcelEmployee(
+              status: selectedOption.value == "status" ? statusController.text : "",
+              joinDate: selectedOption.value == "joinDate" ? selectedDate : null,
+              all: selectedOption.value == "all" ? true : false,
+            ),
       );
 
       if (!mounted) return;

@@ -268,13 +268,13 @@ class _CustomerDialogState extends State<CustomerDialog> {
 
       List<int> closingDays = [];
 
-      if (paymentTypeConvert == 'weekly') {
+      if (paymentTypeConvert == "weekly") {
         final selectedInt =
             closingDaysMapping.entries
-                .firstWhere((e) => e.value == closingDay, orElse: () => const MapEntry(1, 'Thứ 2'))
+                .firstWhere((e) => e.value == closingDay, orElse: () => const MapEntry(1, "Thứ 2"))
                 .key;
         closingDays = [selectedInt];
-      } else if (paymentTypeConvert == 'monthly' || paymentTypeConvert == 'custom_days') {
+      } else if (paymentTypeConvert == "monthly" || paymentTypeConvert == "custom_days") {
         closingDays = ValidationHelper.parseClosingDays(_closingDaysController.trimmed);
       } else {
         closingDays = [];
@@ -935,19 +935,12 @@ class _CustomerDialogState extends State<CustomerDialog> {
             decoration: BoxDecoration(
               color: isSelected ? activeColor.withValues(alpha: 0.14) : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: isSelected ? activeColor : Colors.transparent,
-                width: 1.2,
-              ),
+              border: Border.all(color: isSelected ? activeColor : Colors.transparent, width: 1.2),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  icon,
-                  size: 16,
-                  color: isSelected ? activeColor : Colors.grey.shade600,
-                ),
+                Icon(icon, size: 16, color: isSelected ? activeColor : Colors.grey.shade600),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(

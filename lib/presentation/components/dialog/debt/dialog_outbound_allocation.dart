@@ -492,7 +492,7 @@ class _DialogOutboundAllocationHistoryState extends State<DialogOutboundAllocati
                                                         ),
                                                       ),
                                                       child: Text(
-                                                        "Từ tiền dư #${item.surplusId}",
+                                                        "Từ tiền dư",
                                                         style: TextStyle(
                                                           fontSize: 10.5,
                                                           fontWeight: FontWeight.w600,
@@ -634,6 +634,21 @@ class _DialogOutboundAllocationHistoryState extends State<DialogOutboundAllocati
       fg = const Color(0xFFB45309);
       label = "Thao Tác Tay";
       icon = Symbols.edit_note;
+    } else if (method == "surplus") {
+      bg = const Color(0xFFCCFBF1);
+      fg = const Color(0xFF0F766E);
+      label = "Cọc từ tiền dư";
+      icon = Symbols.account_balance_wallet;
+    } else if (method == "bank_transfer") {
+      bg = const Color(0xFFE0F2FE);
+      fg = const Color(0xFF0369A1);
+      label = "Chuyển khoản";
+      icon = Symbols.account_balance;
+    } else if (method == "cash") {
+      bg = const Color(0xFFDCFCE7);
+      fg = const Color(0xFF15803D);
+      label = "Tiền mặt";
+      icon = Symbols.payments;
     } else {
       bg = const Color(0xFFE0F2FE);
       fg = const Color(0xFF0369A1);

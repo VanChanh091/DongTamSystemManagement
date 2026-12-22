@@ -1,5 +1,7 @@
 import "package:dio/dio.dart";
 import "package:dongtam/data/models/admin/admin_flute_ratio_model.dart";
+import "package:dongtam/data/models/admin/debt_banner_config_model.dart";
+import "package:dongtam/data/models/admin/delivery_lead_time_model.dart";
 import "package:dongtam/data/models/admin/machine/admin_machine_box_model.dart";
 import "package:dongtam/data/models/admin/machine/admin_machine_paper_model.dart";
 import "package:dongtam/data/models/admin/admin_vehicle_model.dart";
@@ -467,6 +469,56 @@ class AdminService {
         if (month != null) "month": month,
         if (closingDay != null) "closingDay": closingDay,
       },
+    );
+  }
+
+  //===============================DEBT BANNER CONFIG==============================
+  Future<List<DebtBannerConfigModel>> getDebtBannerConfigs() async {
+    return HelperService().fetchingData<DebtBannerConfigModel>(
+      endpoint: "admin/debt-banner-configs",
+      fromJson: (json) => DebtBannerConfigModel.fromJson(json),
+    );
+  }
+
+  Future<bool> updateDebtBannerConfigs({
+    required List<DebtBannerConfigModel> configs,
+  }) async {
+    return HelperService().updateItem(
+      endpoint: "admin/debt-banner-configs",
+      body: {"configs": configs.map((c) => c.toJson()).toList()},
+    );
+  }
+
+  //===============================DELIVERY LEAD TIME==============================
+  Future<List<DeliveryLeadTimeModel>> getDeliveryLeadTimes() async {
+    return HelperService().fetchingData<DeliveryLeadTimeModel>(
+      endpoint: "admin/delivery-lead-times",
+      fromJson: (json) => DeliveryLeadTimeModel.fromJson(json),
+    );
+  }
+
+  Future<bool> createDeliveryLeadTime({required Map<String, dynamic> data}) async {
+    return HelperService().addItem(
+      endpoint: "admin/delivery-lead-times",
+      body: data,
+    );
+  }
+
+  Future<bool> updateDeliveryLeadTime({
+    required int leadTimeId,
+    required Map<String, dynamic> data,
+  }) async {
+    return HelperService().updateItem(
+      endpoint: "admin/delivery-lead-times",
+      queryParameters: {"leadTimeId": leadTimeId},
+      body: data,
+    );
+  }
+
+  Future<bool> deleteDeliveryLeadTime({required int leadTimeId}) async {
+    return HelperService().deleteItem(
+      endpoint: "admin/delivery-lead-times",
+      queryParameters: {"leadTimeId": leadTimeId},
     );
   }
 }

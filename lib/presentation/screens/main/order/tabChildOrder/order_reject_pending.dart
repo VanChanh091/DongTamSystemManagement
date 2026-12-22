@@ -283,6 +283,7 @@ class _OrderRejectAndPendingState extends State<OrderRejectAndPending> {
                                                     onSuccess: () {
                                                       setState(() => selectedOrderId = null);
                                                       badgesController.fetchPendingApprovals();
+                                                      badgesController.fetchPlanDeliveryConfirm();
                                                       loadOrders(ownOnly: isSeenOrder);
                                                     },
                                                   );

@@ -1,5 +1,6 @@
 import "package:dongtam/data/controller/theme_controller.dart";
 import "package:dongtam/data/models/customer/customer_model.dart";
+import "package:dongtam/data/models/customer/customer_surplus_model.dart";
 import "package:dongtam/data/models/order/order_model.dart";
 import "package:dongtam/data/models/warehouse/debt_deduction_request_model.dart";
 import "package:dongtam/presentation/components/shared/other/auto_complete_field.dart";
@@ -38,7 +39,8 @@ enum DebtRequestType {
 
 enum PaymentMethodType {
   bankTransfer("bank_transfer", "Chuyển khoản"),
-  cash("cash", "Tiền mặt");
+  cash("cash", "Tiền mặt"),
+  surplus("surplus", "Tiền Dư KH");
 
   final String apiValue;
   final String label;
@@ -86,13 +88,28 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
   PaymentMethodType _paymentMethod = PaymentMethodType.bankTransfer;
 
   List<OrderModel> _customerPendingOrders = [];
+  CustomerAvailableSurplusSummary? _surplusSummary;
   String? _selectedCustomerId;
   String? _selectedOrderId;
   bool _isLoadingOrders = false;
+  bool _isLoadingSurplus = false;
   bool _isLoading = false;
 
   bool get isEdit => widget.debtDeduction != null;
   bool get isDeposit => _requestType == DebtRequestType.orderDeposit;
+  bool get isUsingSurplus => isDeposit && _paymentMethod == PaymentMethodType.surplus;
+
+  List<PaymentMethodType> get _availablePaymentMethods =>
+      isDeposit
+          ? PaymentMethodType.values
+          : const [PaymentMethodType.bankTransfer, PaymentMethodType.cash];
+
+  double get _usableSurplus => _surplusSummary?.usableSurplusForDeposit ?? 0;
+
+  int get _minDepositAmount => (_selectedGroupTotalVat * _effectiveMinDepositRate).round();
+
+  bool get _hasEnoughSurplusForDeposit =>
+      _minDepositAmount > 0 && _usableSurplus >= _minDepositAmount;
 
   OrderModel? get _selectedOrder {
     final targetId =
@@ -146,6 +163,9 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
         _fetchCustomerName(item.customerId);
       }
       _amountController.text = OrderModel.formatCurrency(item.amountRequested);
+      if (isDeposit && item.customerId.isNotEmpty) {
+        _loadAvailableSurplusForCustomer(item.customerId);
+      }
     } else {
       if (widget.initialRequestType == DebtRequestType.orderDeposit.apiValue ||
           widget.initialOrder != null) {
@@ -163,6 +183,9 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
         _customerPendingOrders = [widget.initialOrder!];
       } else if (widget.initialCustomer != null && isDeposit) {
         _loadPendingOrdersForCustomer(widget.initialCustomer!.customerId);
+      }
+      if (widget.initialCustomer != null && isDeposit) {
+        _loadAvailableSurplusForCustomer(widget.initialCustomer!.customerId);
       }
     }
   }
@@ -208,6 +231,35 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
     }
   }
 
+  Future<void> _loadAvailableSurplusForCustomer(String customerId) async {
+    final trimmedId = customerId.trim();
+    if (trimmedId.isEmpty) return;
+    setState(() => _isLoadingSurplus = true);
+
+    try {
+      final summary = await DebtService().getAvailableSurplusForDeposit(
+        customerId: trimmedId,
+        excludeRequestId: isEdit ? widget.debtDeduction?.requestId : null,
+      );
+
+      if (mounted) {
+        if (_customerIdController.text.trim() != trimmedId) return;
+        setState(() {
+          _surplusSummary = summary;
+          _isLoadingSurplus = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        if (_customerIdController.text.trim() != trimmedId) return;
+        setState(() {
+          _surplusSummary = null;
+          _isLoadingSurplus = false;
+        });
+      }
+    }
+  }
+
   Future<void> _submit() async {
     if (_isLoading) return;
 
@@ -222,6 +274,10 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
     }
     if (!isEdit && isDeposit && (_selectedOrderId == null || _selectedOrderId!.isEmpty)) {
       showSnackBarError(context, "Vui lòng chọn mã đơn hàng cần cọc tiền");
+      return;
+    }
+    if (isUsingSurplus && _isLoadingSurplus) {
+      showSnackBarError(context, "Đang kiểm tra tiền dư khả dụng, vui lòng đợi giây lát");
       return;
     }
     if (!_formKey.currentState!.validate()) return;
@@ -352,9 +408,16 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
             onChanged: (value) {
               if (value == null) return;
               final selected = DebtRequestType.values.firstWhere((e) => e.label == value);
-              setState(() => _requestType = selected);
-              if (isDeposit && _customerIdController.text.trim().isNotEmpty) {
-                _loadPendingOrdersForCustomer(_customerIdController.text.trim());
+              setState(() {
+                _requestType = selected;
+                if (!isDeposit && _paymentMethod == PaymentMethodType.surplus) {
+                  _paymentMethod = PaymentMethodType.bankTransfer;
+                }
+              });
+              final currentCustomerId = _customerIdController.text.trim();
+              if (isDeposit && currentCustomerId.isNotEmpty) {
+                _loadPendingOrdersForCustomer(currentCustomerId);
+                _loadAvailableSurplusForCustomer(currentCustomerId);
               }
             },
           ),
@@ -384,6 +447,7 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
         // order field
         if (isDeposit) ...[
           _buildOrderField(themeColor),
+          _buildSurplusInfoCard(),
           _buildDepositQuickFill(),
           const SizedBox(height: 16),
         ],
@@ -396,22 +460,52 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
           isNumberOnly: true,
           validator: (val) {
             if (val == null || val.trim().isEmpty) return "Vui lòng nhập số tiền";
-            if (toDouble(val) <= 0) return "Số tiền nhập vào phải lớn hơn 0";
+            final typed = toDouble(val);
+            if (typed <= 0) return "Số tiền nhập vào phải lớn hơn 0";
+
+            if (isUsingSurplus) {
+              if (_isLoadingSurplus) {
+                return "Đang tải thông tin tiền dư khả dụng...";
+              }
+              final totalVat = _selectedGroupTotalVat;
+              if (totalVat <= 0) {
+                return "Đơn hàng có tổng giá trị 0đ, không thể cọc từ tiền dư";
+              }
+              final minDeposit = _minDepositAmount;
+              final percent = (_effectiveMinDepositRate * 100).round();
+              if (_usableSurplus < minDeposit) {
+                return "Tiền dư khả dụng (${OrderModel.formatCurrency(_usableSurplus)} đ) chưa đủ $percent% (${OrderModel.formatCurrency(minDeposit)} đ)";
+              }
+              if (typed < minDeposit) {
+                return "Số tiền cọc từ tiền dư phải tối thiểu $percent% (${OrderModel.formatCurrency(minDeposit)} đ)";
+              }
+              if (typed > _usableSurplus) {
+                return "Số tiền cọc vượt quá tiền dư khả dụng (${OrderModel.formatCurrency(_usableSurplus)} đ)";
+              }
+              if (typed > totalVat) {
+                return "Số tiền cọc không được vượt quá giá trị đơn hàng (${OrderModel.formatCurrency(totalVat)} đ)";
+              }
+            }
             return null;
           },
         ),
-        if (isDeposit) _buildLowDepositNotice(),
+        if (isDeposit && !isUsingSurplus) _buildLowDepositNotice(),
         const SizedBox(height: 12),
 
         // payment method
         _buildLabeledDropdown(
           label: "Phương Thức Thanh Toán",
           value: _paymentMethod.label,
-          items: PaymentMethodType.values.map((e) => e.label).toList(),
+          items: _availablePaymentMethods.map((e) => e.label).toList(),
           onChanged: (value) {
             if (value == null) return;
-            final selected = PaymentMethodType.values.firstWhere((e) => e.label == value);
+            final selected = _availablePaymentMethods.firstWhere((e) => e.label == value);
             setState(() => _paymentMethod = selected);
+            if (selected == PaymentMethodType.surplus &&
+                _hasEnoughSurplusForDeposit &&
+                toDouble(_amountController.text) <= 0) {
+              _fillSuggestedDeposit(_minDepositAmount);
+            }
           },
         ),
         const SizedBox(height: 18),
@@ -484,6 +578,96 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
     );
   }
 
+  Widget _buildSurplusInfoCard() {
+    if (!isDeposit || _customerIdController.text.trim().isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    if (_isLoadingSurplus) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: const Row(
+            children: [
+              SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+              SizedBox(width: 10),
+              Text(
+                "Đang kiểm tra tiền dư khả dụng của khách hàng...",
+                style: TextStyle(fontSize: 12.5, color: Color(0xFF475569)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final summary = _surplusSummary;
+    if (summary == null || (summary.totalSurplusBalance <= 0 && !isUsingSurplus)) {
+      return const SizedBox.shrink();
+    }
+
+    const bgColor = Color(0xFFF8FAFC);
+    const borderColor = Color(0xFFCBD5E1);
+    const textColor = Color(0xFF334155);
+
+    final breakdownParts = <String>[
+      if (summary.lockedDepositBalance > 0)
+        "Đang khóa cọc đơn khác: ${OrderModel.formatCurrency(summary.lockedDepositBalance)} đ",
+      if (summary.pendingSurplusDeposit > 0)
+        "Đang chờ duyệt cọc: ${OrderModel.formatCurrency(summary.pendingSurplusDeposit)} đ",
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: borderColor),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(top: 2),
+              child: Icon(Symbols.account_balance_wallet, color: textColor, size: 20),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "Tiền dư khả dụng cho cọc: ${OrderModel.formatCurrency(summary.usableSurplusForDeposit)} đ",
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: textColor,
+                    ),
+                  ),
+                  if (breakdownParts.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      "Tổng dư: ${OrderModel.formatCurrency(summary.totalSurplusBalance)} đ • ${breakdownParts.join(" • ")}",
+                      style: TextStyle(fontSize: 12, color: textColor.withValues(alpha: 0.9)),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildDepositQuickFill() {
     final totalVat = _selectedGroupTotalVat;
     final rate = _effectiveMinDepositRate;
@@ -491,6 +675,7 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
     final suggestedMin = (totalVat * rate).round();
 
     if (suggestedMin <= 0) return const SizedBox.shrink();
+    if (isUsingSurplus && !_hasEnoughSurplusForDeposit) return const SizedBox.shrink();
 
     final suggestedStr = OrderModel.formatCurrency(suggestedMin);
 
@@ -509,8 +694,11 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
             const SizedBox(width: 10),
 
             Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     "Cần cọc tối thiểu $percent%: $suggestedStr đ",
@@ -521,25 +709,30 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
                     ),
                   ),
 
-                  ElevatedButton.icon(
-                    onPressed: () => _fillSuggestedDeposit(suggestedMin),
-                    icon: const Icon(Icons.bolt_rounded, size: 16, color: Colors.white),
-                    label: Text(
-                      "Điền $percent%",
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: () => _fillSuggestedDeposit(suggestedMin),
+                        icon: const Icon(Icons.bolt_rounded, size: 16, color: Colors.white),
+                        label: Text(
+                          "Điền $percent%",
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2563EB),
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
                       ),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
+                    ],
                   ),
                 ],
               ),
@@ -601,9 +794,11 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
           _customerNameController.text = customer.customerName;
           _selectedOrderId = null;
           _orderIdController.clear();
+          _surplusSummary = null;
         });
         if (isDeposit) {
           _loadPendingOrdersForCustomer(customer.customerId);
+          _loadAvailableSurplusForCustomer(customer.customerId);
         }
       },
       onChanged: (value) {
@@ -614,6 +809,7 @@ class _DialogDebtDeductionState extends State<DialogDebtDeduction> {
             _customerPendingOrders = [];
             _selectedOrderId = null;
             _orderIdController.clear();
+            _surplusSummary = null;
           });
         }
       },

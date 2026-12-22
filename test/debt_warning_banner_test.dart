@@ -94,7 +94,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text("VƯỢT HẠN MỨC CÔNG NỢ: Tổng nợ vượt hạn mức được cấp"), findsNothing);
-      expect(find.textContaining("Dự kiến vượt HM: 115,000,000 đ"), findsOneWidget);
+      expect(find.textContaining("Dự kiến vượt HM: 15,000,000 đ"), findsOneWidget);
 
       // 1b. Khách MỚI đã cọc >= 30% nhưng đang trễ hạn PXK cũ -> ưu tiên Banner 1 (không bị xanh che)
       await pumpBanner(

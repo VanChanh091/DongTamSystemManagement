@@ -40,6 +40,7 @@ import "package:dongtam/presentation/screens/main/admin/admin_vehicle.dart";
 import "package:dongtam/presentation/screens/main/order/top_tab_order.dart";
 import "package:dongtam/presentation/screens/main/admin/admin_criteria.dart";
 import "package:dongtam/presentation/screens/main/admin/admin_mange_user.dart";
+import "package:dongtam/presentation/screens/main/planning/plan_delivery_confirm.dart";
 import "package:dongtam/presentation/screens/main/planning/planning_stop.dart";
 import "package:dongtam/presentation/screens/main/synthetic/synthetic_order.dart";
 import "package:dongtam/presentation/screens/main/warehouse/outbound_history.dart";
@@ -54,6 +55,7 @@ import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_box
 import "package:dongtam/presentation/screens/main/warehouse/liquidation_inventory.dart";
 import "package:dongtam/presentation/screens/main/delivery/delivery_estimate_time.dart";
 import "package:dongtam/presentation/screens/main/delivery/delivery_prepare_goods.dart";
+import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_order_config.dart";
 import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper.dart";
 import "package:dongtam/presentation/screens/main/QC/waitingCheck/waiting_check_box.dart";
 import "package:dongtam/presentation/screens/main/manufacture/box_production.dart";
@@ -149,6 +151,7 @@ class _HomePageState extends State<HomePage> {
       DeliverySchedule(),
       DeliveryPrepareGoods(),
       WaitingForPlanning(),
+      PlanDeliveryConfirmScreen(),
       PlanningStop(),
       PaperRequirements(),
       SyntheticOrder(),
@@ -158,6 +161,7 @@ class _HomePageState extends State<HomePage> {
       TopTabInspectionCheck(),
       LiquidationInventory(),
       Employee(),
+      TopTabAdminOrderConfig(),
       TopTabAdminPaper(),
       TopTabAdminBox(),
       AdminVehicle(),

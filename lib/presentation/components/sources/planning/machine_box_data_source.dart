@@ -50,6 +50,7 @@ class MachineBoxDatasource extends DataGridSource {
 
     final order = planning.order;
     final customer = order?.customer;
+    final product = order?.product;
     final boxMachineTime = planning.getBoxMachineTimeByMachine(machine);
 
     return [
@@ -67,6 +68,10 @@ class MachineBoxDatasource extends DataGridSource {
       ],
 
       DataGridCell<String>(columnName: "customerName", value: customer?.customerName ?? ""),
+      DataGridCell<String>(columnName: "productId", value: order?.productId ?? ""),
+      DataGridCell<String>(columnName: "productName", value: product?.productName ?? ""),
+      DataGridCell<String>(columnName: "maKhuon", value: product?.maKhuon ?? ""),
+
       DataGridCell<String>(columnName: "structure", value: planning.formatterStructureOrder),
       DataGridCell<bool>(columnName: "isFSC", value: order?.isFSC),
       DataGridCell<String>(columnName: "QC_box", value: order?.QC_box ?? ""),

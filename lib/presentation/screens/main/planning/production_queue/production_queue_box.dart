@@ -105,7 +105,7 @@ class _ProductionQueueBoxState extends State<ProductionQueueBox> {
         "${now.month.toString().padLeft(2, "0")}/"
         "${now.year}";
     timeStartController.text = "6:00";
-    totalTimeWorkingController.text = "16";
+    totalTimeWorkingController.text = "12";
   }
 
   void loadPlanning({bool clearSelection = false}) {
@@ -459,74 +459,77 @@ class _ProductionQueueBoxState extends State<ProductionQueueBox> {
                                   //popup menu
                                   if (!userController.isReadOnly)
                                     PopupMenuButton<String>(
-                                    icon: const Icon(Icons.more_vert, color: Colors.black),
-                                    color: Colors.white,
-                                    onSelected: (value) async {
-                                      if (value == "acceptLack") {
-                                        await handlePlanningAction(
-                                          context: context,
-                                          selectedPlanningIds: selectedPlanningBoxIds,
-                                          planningList: _cachedDatasource!.planning,
-                                          machine: machine,
-                                          status: "complete",
-                                          title: "Xác nhận thiếu số lượng",
-                                          message: "Bạn có chắc muốn chấp nhận thiếu không?",
-                                          successMessage: "Thực thi thành công",
-                                          errorMessage: "Có lỗi xảy ra khi thực thi",
-                                          onSuccess: () => loadPlanning(clearSelection: true),
-                                        );
-                                      }
-                                      if (value == "notify") {
-                                        if (!context.mounted) return;
+                                      icon: const Icon(Icons.more_vert, color: Colors.black),
+                                      color: Colors.white,
+                                      onSelected: (value) async {
+                                        if (value == "acceptLack") {
+                                          await handlePlanningAction(
+                                            context: context,
+                                            selectedPlanningIds: selectedPlanningBoxIds,
+                                            planningList: _cachedDatasource!.planning,
+                                            machine: machine,
+                                            status: "complete",
+                                            title: "Xác nhận thiếu số lượng",
+                                            message: "Bạn có chắc muốn chấp nhận thiếu không?",
+                                            successMessage: "Thực thi thành công",
+                                            errorMessage: "Có lỗi xảy ra khi thực thi",
+                                            onSuccess: () => loadPlanning(clearSelection: true),
+                                          );
+                                        }
+                                        if (value == "notify") {
+                                          if (!context.mounted) return;
 
-                                        bool confirm = await showConfirmDialog(
-                                          context: context,
-                                          title: "Xác Nhận Lịch Sản Xuất",
-                                          content: "Bạn có muốn gửi lịch sản xuất này không?",
-                                          confirmText: "Xác nhận",
-                                          confirmColor: const Color(0xffEA4346),
-                                        );
+                                          bool confirm = await showConfirmDialog(
+                                            context: context,
+                                            title: "Xác Nhận Lịch Sản Xuất",
+                                            content: "Bạn có muốn gửi lịch sản xuất này không?",
+                                            confirmText: "Xác nhận",
+                                            confirmColor: const Color(0xffEA4346),
+                                          );
 
-                                        if (confirm) {
-                                          try {
-                                            final success = await PlanningService()
-                                                .notifyUpdatePlanning(
-                                                  machine: machine,
-                                                  isPaper: false,
+                                          if (confirm) {
+                                            try {
+                                              final success = await PlanningService()
+                                                  .notifyUpdatePlanning(
+                                                    machine: machine,
+                                                    isPaper: false,
+                                                  );
+
+                                              if (!context.mounted) return;
+                                              if (success) {
+                                                showSnackBarSuccess(
+                                                  context,
+                                                  "Gửi lịch sản xuất thành công",
                                                 );
-
-                                            if (!context.mounted) return;
-                                            if (success) {
-                                              showSnackBarSuccess(
+                                              }
+                                            } catch (e) {
+                                              if (!context.mounted) return;
+                                              showSnackBarError(
                                                 context,
-                                                "Gửi lịch sản xuất thành công",
+                                                "Lỗi khi gửi lịch sản xuất",
                                               );
                                             }
-                                          } catch (e) {
-                                            if (!context.mounted) return;
-                                            showSnackBarError(context, "Lỗi khi gửi lịch sản xuất");
                                           }
                                         }
-                                      }
-                                    },
-                                    itemBuilder:
-                                        (BuildContext context) => [
-                                          const PopupMenuItem<String>(
-                                            value: "acceptLack",
-                                            child: ListTile(
-                                              leading: Icon(Icons.approval_outlined),
-                                              title: Text("Chấp Nhận Thiếu SL"),
+                                      },
+                                      itemBuilder:
+                                          (BuildContext context) => [
+                                            const PopupMenuItem<String>(
+                                              value: "acceptLack",
+                                              child: ListTile(
+                                                leading: Icon(Icons.approval_outlined),
+                                                title: Text("Chấp Nhận Thiếu SL"),
+                                              ),
                                             ),
-                                          ),
-                                          const PopupMenuItem<String>(
-                                            value: "notify",
-                                            child: ListTile(
-                                              leading: Icon(Symbols.send),
-                                              title: Text("Xác Nhận Kế Hoạch SX"),
+                                            const PopupMenuItem<String>(
+                                              value: "notify",
+                                              child: ListTile(
+                                                leading: Icon(Symbols.send),
+                                                title: Text("Xác Nhận Kế Hoạch SX"),
+                                              ),
                                             ),
-                                          ),
-                                        ],
-                                  ),
+                                          ],
+                                    ),
                                 ],
                               );
                             },

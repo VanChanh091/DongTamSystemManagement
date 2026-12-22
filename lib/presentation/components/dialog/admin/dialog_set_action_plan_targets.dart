@@ -198,7 +198,11 @@ class _DialogSetActionPlanTargetsState extends State<DialogSetActionPlanTargets>
     });
 
     try {
-      final success = await _adminService.saveYearlyTargets(year: widget.year, targets: targets);
+      final success = await runWithLoadingDialog<bool>(
+        context: context,
+        message: "Đang lưu mục tiêu...",
+        task: () => _adminService.saveYearlyTargets(year: widget.year, targets: targets),
+      );
       if (!mounted) return;
 
       if (success) {
@@ -272,6 +276,7 @@ class _DialogSetActionPlanTargetsState extends State<DialogSetActionPlanTargets>
         actions: buildDialogActions(
           context: context,
           confirmText: "Lưu Mục Tiêu",
+          isLoading: isSaving,
           onConfirm: isSaving ? null : _save,
           fontSize: 15.5,
         ),

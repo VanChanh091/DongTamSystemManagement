@@ -19,19 +19,22 @@ class _DialogExportInboundState extends State<DialogExportInbound> {
   DateTimeRange? selectedRange;
 
   void submit() async {
-    try {
-      if (selectedOption.value == "dateInbound") {
-        if (selectedRange == null) {
-          showSnackBarError(context, "Vui lòng chọn khoảng thời gian");
-          return;
-        }
+    if (selectedOption.value == "dateInbound") {
+      if (selectedRange == null) {
+        showSnackBarError(context, "Vui lòng chọn khoảng thời gian");
+        return;
       }
+    }
 
-      File? file;
-
-      file = await WarehouseService().exportExcelInbounds(
-        fromDate: selectedRange?.start,
-        toDate: selectedRange?.end,
+    try {
+      final File? file = await runWithLoadingDialog<File?>(
+        context: context,
+        message: "Đang xuất file...",
+        task:
+            () => WarehouseService().exportExcelInbounds(
+              fromDate: selectedRange?.start,
+              toDate: selectedRange?.end,
+            ),
       );
 
       if (!mounted) return;

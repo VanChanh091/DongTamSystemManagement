@@ -82,3 +82,32 @@ class CustomerSurplusModel {
     );
   }
 }
+
+class CustomerAvailableSurplusSummary {
+  final String customerId;
+  final double totalSurplusBalance;
+  final double lockedDepositBalance;
+  final double freeSurplusBalance;
+  final double pendingSurplusDeposit;
+  final double usableSurplusForDeposit;
+
+  CustomerAvailableSurplusSummary({
+    required this.customerId,
+    required this.totalSurplusBalance,
+    required this.lockedDepositBalance,
+    required this.freeSurplusBalance,
+    required this.pendingSurplusDeposit,
+    required this.usableSurplusForDeposit,
+  });
+
+  factory CustomerAvailableSurplusSummary.fromJson(Map<String, dynamic> json) {
+    return CustomerAvailableSurplusSummary(
+      customerId: json["customerId"]?.toString() ?? "",
+      totalSurplusBalance: toDouble(json["totalSurplusBalance"]),
+      lockedDepositBalance: toDouble(json["lockedDepositBalance"]),
+      freeSurplusBalance: toDouble(json["freeSurplusBalance"]),
+      pendingSurplusDeposit: toDouble(json["pendingSurplusDeposit"]),
+      usableSurplusForDeposit: toDouble(json["usableSurplusForDeposit"]),
+    );
+  }
+}

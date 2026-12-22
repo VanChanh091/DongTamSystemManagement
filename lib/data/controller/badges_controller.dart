@@ -1,5 +1,6 @@
 import "dart:async";
 import "package:dongtam/data/controller/notification_controller.dart";
+import "package:dongtam/data/controller/system_config_controller.dart";
 import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/service/badge/badge_service.dart";
 import "package:dongtam/socket/socket_service.dart";
@@ -15,6 +16,9 @@ class BadgesController extends GetxController {
 
   //order pending planning
   RxInt numberOrderPendingPlanning = 0.obs;
+
+  //order waiting plan confirm delivery date
+  RxInt numberPlanDeliveryConfirm = 0.obs;
 
   //planning stop
   RxInt numberPlanningStop = 0.obs;
@@ -72,6 +76,12 @@ class BadgesController extends GetxController {
   }
 
   void initializeAfterLogin(int userId) async {
+    final configController =
+        Get.isRegistered<SystemConfigController>()
+            ? Get.find<SystemConfigController>()
+            : Get.put(SystemConfigController(), permanent: true);
+    configController.loadAllConfigs(force: true);
+
     await refreshAllBadges();
     startTimer();
 
@@ -106,8 +116,18 @@ class BadgesController extends GetxController {
 
     if (_userController.canView(departments: ["Operation"], requireDept: true)) {
       tasks.add(fetchDeliveryRequest());
+      if (_userController.canView(
+        departments: ["Operation"],
+        permissions: ["plan"],
+        requireDept: true,
+      )) {
+        tasks.add(fetchPlanDeliveryConfirm());
+      } else {
+        numberPlanDeliveryConfirm.value = 0;
+      }
     } else {
       numberDeliveryRequest.value = 0;
+      numberPlanDeliveryConfirm.value = 0;
     }
 
     // badge cho giấy tấm và thùng chờ kiểm
@@ -215,6 +235,14 @@ class BadgesController extends GetxController {
     );
   }
 
+  // Hàm gọi API để lấy số đơn chờ Kế hoạch xác nhận ngày giao
+  Future<void> fetchPlanDeliveryConfirm() async {
+    await fetchBadgeCount(
+      badgeCount: numberPlanDeliveryConfirm,
+      fetcher: () => BadgeService().countPlanDeliveryConfirm(),
+    );
+  }
+
   // Hàm gọi API để lấy đơn chờ kiểm
   Future<void> fetchPaperWaitingCheck() async {
     await fetchBadgeCount(
@@ -291,6 +319,7 @@ class BadgesController extends GetxController {
   void clearAllBadge() {
     numberPendingApproval.value = 0;
     numberOrderPendingPlanning.value = 0;
+    numberPlanDeliveryConfirm.value = 0;
     numberPlanningStop.value = 0;
     numberPaperWaiting.value = 0;
     numberBoxWaiting.value = 0;

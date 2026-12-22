@@ -210,16 +210,19 @@ class _DialogExportInventoryState extends State<DialogExportInventory> {
   }
 
   void submit() async {
-    try {
-      if (selectedOption.value == 'closingDate') {
-        if (selectedDate == null) {
-          showSnackBarError(context, 'Vui lòng chọn ngày');
-          return;
-        }
+    if (selectedOption.value == 'closingDate') {
+      if (selectedDate == null) {
+        showSnackBarError(context, 'Vui lòng chọn ngày');
+        return;
       }
+    }
 
-      File? file;
-      file = await WarehouseService().exportExcelInventory(targetDate: selectedDate);
+    try {
+      final File? file = await runWithLoadingDialog<File?>(
+        context: context,
+        message: "Đang xuất file...",
+        task: () => WarehouseService().exportExcelInventory(targetDate: selectedDate),
+      );
 
       if (mounted) {
         if (file != null) {

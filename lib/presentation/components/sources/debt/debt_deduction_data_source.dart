@@ -117,6 +117,8 @@ class DebtDeductionDataSource extends DataGridSource {
         return "Tiền mặt";
       case "bank_transfer":
         return "Chuyển khoản";
+      case "surplus":
+        return "Trừ từ tiền dư";
       default:
         return method;
     }

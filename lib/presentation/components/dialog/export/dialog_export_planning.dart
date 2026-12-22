@@ -18,17 +18,22 @@ class _DialogExportPlanningState extends State<DialogExportPlanning> {
   ValueNotifier<String?> selectedOption = ValueNotifier<String?>(null);
 
   void submit() async {
+    final currentOption = selectedOption.value;
+
+    if (currentOption == null) {
+      showSnackBarError(context, "Vui lòng chọn phương thức xuất báo cáo");
+      return;
+    }
+
     try {
-      final currentOption = selectedOption.value;
-
-      if (currentOption == null) {
-        showSnackBarError(context, "Vui lòng chọn phương thức xuất báo cáo");
-        return;
-      }
-
-      await PlanningService().exportPlanningExcel(
-        machine: widget.machine,
-        isAll: currentOption == "all" ? true : false,
+      await runWithLoadingDialog(
+        context: context,
+        message: "Đang xuất file...",
+        task:
+            () => PlanningService().exportPlanningExcel(
+              machine: widget.machine,
+              isAll: currentOption == "all" ? true : false,
+            ),
       );
       if (mounted) {
         showSnackBarSuccess(context, "Lưu thành công");

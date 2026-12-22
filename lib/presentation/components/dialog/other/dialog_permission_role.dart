@@ -1,4 +1,5 @@
 import "package:dongtam/data/models/user/user_admin_model.dart";
+import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
 import "package:dongtam/service/admin/admin_service.dart";
 import "package:dongtam/utils/helper/machine_helper.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
@@ -76,32 +77,33 @@ class _DialogPermissionRoleState extends State<DialogPermissionRole> {
 
   Future<void> submit() async {
     try {
-      bool success = false;
       final option = selectedOption.value;
 
-      if (option == "role") {
-        success = await AdminService().updateInfoUser(userId: originalUserId, newRole: chosenRole);
-      } else if (option == "department") {
-        success = await AdminService().updateInfoUser(
-          userId: originalUserId,
-          newDepartment: chosenDepartment,
-        );
-      } else if (option == "permission") {
-        success = await AdminService().updateInfoUser(
-          userId: originalUserId,
-          permissions: chosenPermissions.toList(),
-        );
-      }
+      final success = await runWithLoadingDialog<bool>(
+        context: context,
+        task: () async {
+          if (option == "role") {
+            return AdminService().updateInfoUser(userId: originalUserId, newRole: chosenRole);
+          } else if (option == "department") {
+            return AdminService().updateInfoUser(
+              userId: originalUserId,
+              newDepartment: chosenDepartment,
+            );
+          } else if (option == "permission") {
+            return AdminService().updateInfoUser(
+              userId: originalUserId,
+              permissions: chosenPermissions.toList(),
+            );
+          }
+          return false;
+        },
+      );
 
       if (success) {
         if (mounted) {
           showSnackBarSuccess(context, "Cập nhật thành công!");
-          await Future.delayed(const Duration(milliseconds: 500));
-
-          if (mounted) {
-            widget.onPermissionOrRole();
-            Navigator.of(context).pop();
-          }
+          widget.onPermissionOrRole();
+          Navigator.of(context).pop();
         }
       }
     } catch (e, s) {

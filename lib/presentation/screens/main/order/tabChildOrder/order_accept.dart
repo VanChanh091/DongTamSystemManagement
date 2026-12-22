@@ -4,6 +4,7 @@ import "package:dongtam/data/models/order/order_model.dart";
 import "package:dongtam/presentation/components/dialog/notification/dialog_order_notification.dart";
 import "package:dongtam/presentation/components/headerTable/other/header_table_order.dart";
 import "package:dongtam/presentation/components/shared/other/left_button_search.dart";
+import "package:dongtam/presentation/components/shared/planning/widgets_planning.dart";
 import "package:dongtam/presentation/components/shared/other/slider_zoom.dart";
 import "package:dongtam/presentation/components/sources/other/order_data_source.dart";
 import "package:dongtam/service/order_service.dart";
@@ -49,7 +50,16 @@ class _OrderAcceptAndPlanningState extends State<OrderAccept> {
 
   //datasource and cache
   List<OrderModel>? _cachedOrders;
+  String? _cachedPlanningFilter;
   OrderDataSource? _cachedDatasource;
+
+  //filter planning status
+  String planningFilter = "unplanned";
+  final Map<String, String> planningFilterOptions = {
+    "unplanned": "Chưa xếp",
+    "partial": "Xếp 1 phần",
+    "all": "Tất cả",
+  };
 
   //text controller
   final searchController = TextEditingController();
@@ -133,6 +143,16 @@ class _OrderAcceptAndPlanningState extends State<OrderAccept> {
       _cachedDatasource!.zoom = clamped;
       _cachedDatasource!.notifyListeners();
     }
+  }
+
+  List<OrderModel> _applyPlanningFilter(List<OrderModel> orders) {
+    if (planningFilter == "unplanned") {
+      return orders.where((o) => o.planningPaper == null || o.planningPaper!.isEmpty).toList();
+    }
+    if (planningFilter == "partial") {
+      return orders.where((o) => o.planningPaper != null && o.planningPaper!.isNotEmpty).toList();
+    }
+    return orders;
   }
 
   @override
@@ -305,6 +325,21 @@ class _OrderAcceptAndPlanningState extends State<OrderAccept> {
                                     backgroundColor: themeController.buttonColor,
                                   )
                                   : const SizedBox.shrink(),
+
+                              if (isSale) const SizedBox(width: 8),
+
+                              buildDropdownItems(
+                                value: planningFilter,
+                                items: const ["unplanned", "partial", "all"],
+                                onChanged: (value) {
+                                  if (value == null) return;
+                                  setState(() {
+                                    planningFilter = value;
+                                    _selectedOrderIdNotifier.value = null;
+                                  });
+                                },
+                                itemLabelBuilder: (value) => planningFilterOptions[value] ?? value,
+                              ),
                               const SizedBox(width: 4),
                             ],
                           );
@@ -335,7 +370,7 @@ class _OrderAcceptAndPlanningState extends State<OrderAccept> {
           );
         } else if (snapshot.hasError) {
           return Center(child: Text("Lỗi: ${snapshot.error}"));
-        } else if (!snapshot.hasData || snapshot.data!["orders"].isEmpty) {
+        } else if (!snapshot.hasData) {
           return Container(
             color: themeController.backgroundColor.value,
             child: Center(
@@ -348,10 +383,26 @@ class _OrderAcceptAndPlanningState extends State<OrderAccept> {
         }
 
         final data = snapshot.data!;
-        final orders = data["orders"] as List<OrderModel>;
+        final rawOrders = data["orders"] as List<OrderModel>;
+        final orders = _applyPlanningFilter(rawOrders);
 
-        if (_cachedOrders == null || _cachedOrders != orders) {
-          _cachedOrders = orders;
+        if (orders.isEmpty) {
+          return Container(
+            color: themeController.backgroundColor.value,
+            child: Center(
+              child: Text(
+                "Không có đơn hàng nào",
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22),
+              ),
+            ),
+          );
+        }
+
+        if (_cachedOrders == null ||
+            _cachedOrders != rawOrders ||
+            _cachedPlanningFilter != planningFilter) {
+          _cachedOrders = rawOrders;
+          _cachedPlanningFilter = planningFilter;
           _cachedDatasource = OrderDataSource(
             context: context,
             orders: orders,

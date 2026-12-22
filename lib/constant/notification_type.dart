@@ -32,6 +32,11 @@ enum NotificationType {
   // 6. Trình Admin duyệt đơn vượt hạn mức
   orderEscalateAdmin("ORDER_ESCALATE_ADMIN"),
 
+  // 7. Kế hoạch xác nhận ngày giao hàng gấp
+  orderDeliveryConfirmRequest("ORDER_DELIVERY_CONFIRM_REQUEST"),
+  orderDeliveryConfirmApproved("ORDER_DELIVERY_CONFIRM_APPROVED"),
+  orderDeliveryConfirmRejected("ORDER_DELIVERY_CONFIRM_REJECTED"),
+
   // Mặc định
   unknown("UNKNOWN");
 
@@ -65,11 +70,18 @@ enum NotificationType {
       this == creditLimitApproved ||
       this == creditLimitRejected;
 
+  /// Kiểm tra thông báo xác nhận ngày giao hàng từ Kế hoạch
+  bool get isPlanDeliveryConfirm =>
+      this == orderDeliveryConfirmRequest ||
+      this == orderDeliveryConfirmApproved ||
+      this == orderDeliveryConfirmRejected;
+
   /// Kiểm tra thông báo duyệt
   bool get isApproved =>
       this == debtDeductionApproved ||
       this == orderDepositApproved ||
       this == creditLimitApproved ||
+      this == orderDeliveryConfirmApproved ||
       this == orderConfirm;
 
   /// Kiểm tra thông báo từ chối
@@ -77,5 +89,6 @@ enum NotificationType {
       this == debtDeductionRejected ||
       this == orderDepositRejected ||
       this == creditLimitRejected ||
+      this == orderDeliveryConfirmRejected ||
       this == orderReject;
 }

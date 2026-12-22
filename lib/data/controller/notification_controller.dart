@@ -58,9 +58,14 @@ class NotificationController extends GetxController {
         notifications.insert(0, newNotif);
         _updateUnreadCount();
 
-        if (NotificationType.fromString(newNotif.type).isCreditLimit &&
-            Get.isRegistered<BadgesController>()) {
+        final notifType = NotificationType.fromString(newNotif.type);
+        if (notifType.isCreditLimit && Get.isRegistered<BadgesController>()) {
           Get.find<BadgesController>().fetchCreditRequests();
+        }
+        if (notifType.isPlanDeliveryConfirm && Get.isRegistered<BadgesController>()) {
+          final badges = Get.find<BadgesController>();
+          badges.fetchPlanDeliveryConfirm();
+          badges.fetchPendingApprovals();
         }
 
         showNotificationBanner(title: "Bạn có thông báo mới", message: newNotif.title);

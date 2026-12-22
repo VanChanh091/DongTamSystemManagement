@@ -2,6 +2,7 @@ import "package:dongtam/data/models/customer/customer_model.dart";
 import "package:dongtam/data/models/order/box_model.dart";
 import "package:dongtam/data/models/order/model_helper/paper_structure_result.dart";
 import "package:dongtam/data/models/order/order_images.dart";
+import "package:dongtam/data/models/order/order_delivery_confirmation_model.dart";
 import "package:dongtam/data/models/planning/planning_box_model.dart";
 import "package:dongtam/data/models/planning/planning_paper_model.dart";
 import "package:dongtam/data/models/product/product_model.dart";
@@ -45,6 +46,7 @@ class OrderModel {
   final ProductModel? product;
   final BoxModel? box;
   final OrderImageModel? orderImage;
+  final OrderDeliveryConfirmationModel? latestDeliveryConfirmation;
   final UserUserModel? user;
   final List<PlanningPaperModel>? planningPaper;
   final List<PlanningBoxModel>? planningBox;
@@ -117,6 +119,7 @@ class OrderModel {
     this.planningBox,
     this.Inventory,
     this.orderImage,
+    this.latestDeliveryConfirmation,
   });
 
   //format number
@@ -194,7 +197,7 @@ class OrderModel {
       productId: json["productId"] ?? "",
       dayReceiveOrder:
           json["dayReceiveOrder"] != null && json["dayReceiveOrder"].toString().isNotEmpty
-              ? DateTime.tryParse(json["dayReceiveOrder"].toString())
+              ? DateTime.tryParse(json["dayReceiveOrder"].toString())?.toLocal()
               : null,
       flute: json["flute"] ?? "",
       QC_box: json["QC_box"] ?? "",
@@ -232,7 +235,7 @@ class OrderModel {
       volume: toDouble(json["volume"]),
       dateRequestShipping:
           json["dateRequestShipping"] != null && json["dateRequestShipping"] != ""
-              ? DateTime.tryParse(json["dateRequestShipping"])
+              ? DateTime.tryParse(json["dateRequestShipping"].toString())?.toLocal()
               : null,
       instructSpecial: json["instructSpecial"] ?? "",
       chongTham: json["chongTham"] ?? false,
@@ -258,6 +261,10 @@ class OrderModel {
       product: json["Product"] != null ? ProductModel.fromJson(json["Product"]) : null,
       box: json["box"] != null ? BoxModel.fromJson(json["box"]) : null,
       orderImage: json["OrderImage"] != null ? OrderImageModel.fromJson(json["OrderImage"]) : null,
+      latestDeliveryConfirmation:
+          json["latestDeliveryConfirmation"] != null
+              ? OrderDeliveryConfirmationModel.fromJson(json["latestDeliveryConfirmation"])
+              : null,
       user: json["User"] != null ? UserUserModel.fromJson(json["User"]) : null,
       planningPaper:
           json["PlanningPapers"] != null
@@ -306,7 +313,7 @@ class OrderModel {
       "pricePaper": pricePaper,
       "discount": discount,
       "profit": profit,
-      "dateRequestShipping": DateFormat("yyyy-MM-dd").format(dateRequestShipping!),
+      "dateRequestShipping": dateRequestShipping!.toUtc().toIso8601String(),
       "instructSpecial": instructSpecial,
       "note": note,
       "chongTham": chongTham,

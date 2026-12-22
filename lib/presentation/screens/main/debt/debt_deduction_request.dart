@@ -572,6 +572,12 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
       "NO_OUTBOUND_TO_PAY" => "Khách hàng không còn phiếu xuất kho nào cần thanh toán",
       "DEPOSIT_ALREADY_ALLOCATED" =>
         "Khoản cọc này đã được sử dụng vào phiếu xuất kho, không thể hủy",
+      "INSUFFICIENT_SURPLUS_FOR_DEPOSIT" ||
+      "SURPLUS_DEPOSIT_BELOW_MINIMUM" ||
+      "INSUFFICIENT_SURPLUS" ||
+      "DEPOSIT_EXCEEDS_ORDER_TOTAL" ||
+      "INVALID_PAYMENT_METHOD" ||
+      "INVALID_ORDER_TOTAL" => e.message ?? "Tiền dư khả dụng không đủ điều kiện cọc đơn hàng",
       "INVALID_OTP" => "Mã OTP không hợp lệ hoặc đã hết hạn",
       "FORBIDDEN_ACTION" => e.message ?? "Bạn không có quyền thực hiện thao tác này",
       _ => e.message ?? "Có lỗi xảy ra, vui lòng thử lại",
@@ -581,13 +587,26 @@ class _DebtDeductionRequestState extends State<DebtDeductionRequest> {
   Future<void> _processApprove() async {
     if (selectedDebtDeduction == null) return;
 
+    final item = selectedDebtDeduction!;
+    final isDeposit = item.requestType == "ORDER_DEPOSIT";
+    final isSurplusDeposit = isDeposit && item.paymentMethod == "surplus";
+    final customerName = item.Customer?.customerName ?? item.customerId;
+    final amountStr = OrderModel.formatCurrency(item.amountRequested);
+
+    final confirmContent =
+        isSurplusDeposit
+            ? "Xác nhận trích $amountStr đ từ tiền dư của khách hàng $customerName "
+                "để cọc cho đơn hàng ${item.orderGroupCode ?? ""}?"
+            : isDeposit
+            ? "Xác nhận phê duyệt phiếu cọc đơn hàng ${item.orderGroupCode ?? ""} "
+                "của khách hàng $customerName với số tiền $amountStr đ?"
+            : "Xác nhận phê duyệt yêu cầu cấn trừ công nợ "
+                "của khách hàng $customerName với số tiền $amountStr đ?";
+
     final confirm = await showConfirmDialog(
       context: context,
       title: "Xác nhận phê duyệt",
-      content:
-          "Xác nhận phê duyệt yêu cầu cấn trừ công nợ "
-          "của khách hàng ${selectedDebtDeduction!.Customer?.customerName} "
-          "với số tiền ${OrderModel.formatCurrency(selectedDebtDeduction!.amountRequested)} đ?",
+      content: confirmContent,
       confirmText: "Phê Duyệt",
     );
 

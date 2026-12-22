@@ -12,6 +12,7 @@ import 'package:dongtam/presentation/screens/main/admin/admin_order.dart';
 import 'package:dongtam/presentation/screens/main/admin/admin_vehicle.dart';
 import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_box.dart';
 import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_criteria_check.dart';
+import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_order_config.dart';
 import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper.dart';
 import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper_code.dart';
 import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper_type.dart';
@@ -29,6 +30,7 @@ import 'package:dongtam/presentation/screens/main/manufacture/box_production.dar
 import 'package:dongtam/presentation/screens/main/manufacture/paper_production.dart';
 import 'package:dongtam/presentation/screens/main/manufacture/scrap_report_paper.dart';
 import 'package:dongtam/presentation/screens/main/order/top_tab_order.dart';
+import 'package:dongtam/presentation/screens/main/planning/plan_delivery_confirm.dart';
 import 'package:dongtam/presentation/screens/main/planning/planning_stop.dart';
 import 'package:dongtam/presentation/screens/main/planning/production_queue/production_queue_box.dart';
 import 'package:dongtam/presentation/screens/main/planning/production_queue/production_queue_paper.dart';
@@ -236,6 +238,14 @@ class AppMenuCatalog {
       _leaf(Icons.inventory_2, "Danh Mục Sản Phẩm", page: ProductPage, rule: rule);
 
   // --- OPERATION & MANUFACTURE ---
+  LeafMenuConfig planDeliveryConfirm([PageRule? rule]) => _leaf(
+    Icons.schedule_send_rounded,
+    "Xác Nhận Ngày Giao",
+    page: PlanDeliveryConfirmScreen,
+    badge: badges.numberPlanDeliveryConfirm,
+    rule: rule,
+  );
+
   LeafMenuConfig waitingForPlanning([PageRule? rule]) => _leaf(
     Icons.outbox_rounded,
     "Chờ Lên Kế Hoạch",
@@ -248,7 +258,7 @@ class AppMenuCatalog {
       _leaf(Icons.article, "Sản Xuất Giấy Tấm", page: ProductionQueuePaper, rule: rule);
 
   LeafMenuConfig planningBox([PageRule? rule]) =>
-      _leaf(Icons.view_in_ar, "Sản Xuất Thùng", page: ProductionQueueBox, rule: rule);
+      _leaf(Icons.view_in_ar, "Sản Xuất Công Đoạn 2", page: ProductionQueueBox, rule: rule);
 
   LeafMenuConfig planningStop([PageRule? rule]) => _leaf(
     Icons.queue,
@@ -305,6 +315,13 @@ class AppMenuCatalog {
   );
 
   // --- ADMIN ---
+  LeafMenuConfig adminOrderConfig([PageRule? rule]) => _leaf(
+    Icons.tune_rounded,
+    "Cấu Hình Đơn Hàng",
+    page: TopTabAdminOrderConfig,
+    rule: rule,
+  );
+
   LeafMenuConfig adminPaper([PageRule? rule]) =>
       _leaf(Icons.gif_box, "Máy Sóng và Phế Liệu", page: TopTabAdminPaper, rule: rule);
 

@@ -47,17 +47,17 @@ class _DialogExportDebtCustomerState extends State<DialogExportDebtCustomer> {
   }
 
   void submit() async {
+    if (selectedDate == null) {
+      showSnackBarError(context, "Vui lòng chọn ngày xuất file");
+      return;
+    }
+
     try {
-      if (selectedOption.value == "closingDate") {
-        if (selectedDate == null) {
-          showSnackBarError(context, "Vui lòng chọn ngày xuất file");
-          return;
-        }
-      }
-
-      File? file;
-
-      file = await DebtService().exportDebtCustomer(targetDate: selectedDate!);
+      final File? file = await runWithLoadingDialog<File?>(
+        context: context,
+        message: "Đang xuất file...",
+        task: () => DebtService().exportDebtCustomer(targetDate: selectedDate!),
+      );
 
       if (!mounted) return;
 

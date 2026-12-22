@@ -32,29 +32,33 @@ class _DialogExportCusOrProdState extends State<DialogExportCusOrProd> {
   ];
 
   void submit() async {
+    if (selectedOption.value == "termPayment") {
+      if (selectedRange == null) {
+        showSnackBarError(context, "Vui lòng chọn khoảng thời gian");
+        return;
+      }
+    }
+
     try {
-      if (selectedOption.value == "termPayment") {
-        if (selectedRange == null) {
-          showSnackBarError(context, "Vui lòng chọn khoảng thời gian");
-          return;
-        }
-      }
-
-      File? file;
-
-      if (widget.isProduct) {
-        //export product
-        file = await ProductService().exportExcelProduct(
-          typeProduct: selectedOption.value == "typeProduct" ? typeProduct : null,
-          all: selectedOption.value == "all" ? true : false,
-        );
-      } else {
-        file = await CustomerService().exportExcelCustomer(
-          fromDate: selectedRange?.start,
-          toDate: selectedRange?.end,
-          all: selectedOption.value == "all" ? true : false,
-        );
-      }
+      final File? file = await runWithLoadingDialog<File?>(
+        context: context,
+        message: "Đang xuất file...",
+        task: () {
+          if (widget.isProduct) {
+            //export product
+            return ProductService().exportExcelProduct(
+              typeProduct: selectedOption.value == "typeProduct" ? typeProduct : null,
+              all: selectedOption.value == "all" ? true : false,
+            );
+          } else {
+            return CustomerService().exportExcelCustomer(
+              fromDate: selectedRange?.start,
+              toDate: selectedRange?.end,
+              all: selectedOption.value == "all" ? true : false,
+            );
+          }
+        },
+      );
 
       if (!mounted) return;
 

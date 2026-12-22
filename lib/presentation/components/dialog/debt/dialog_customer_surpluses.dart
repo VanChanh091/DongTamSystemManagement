@@ -509,6 +509,22 @@ class _DialogCustomerSurplusesState extends State<DialogCustomerSurpluses> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     _buildSourceBadge(item.sourceType),
+                    if (item.sourceType == "ORDER_DEPOSIT" && item.paymentMethod == "surplus")
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFCCFBF1),
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: const Text(
+                          "Trích từ tiền dư",
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF0F766E),
+                          ),
+                        ),
+                      ),
                     if (refParts.isNotEmpty)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
