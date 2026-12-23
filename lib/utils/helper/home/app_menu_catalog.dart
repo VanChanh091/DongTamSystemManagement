@@ -12,7 +12,7 @@ import 'package:dongtam/presentation/screens/main/admin/admin_order.dart';
 import 'package:dongtam/presentation/screens/main/admin/admin_vehicle.dart';
 import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_box.dart';
 import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_criteria_check.dart';
-import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_order_config.dart';
+import 'package:dongtam/presentation/screens/main/admin/tabChildAdmin/orderConfig/admin_delivery_lead_time.dart';
 import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper.dart';
 import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper_code.dart';
 import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper_type.dart';
@@ -315,12 +315,8 @@ class AppMenuCatalog {
   );
 
   // --- ADMIN ---
-  LeafMenuConfig adminOrderConfig([PageRule? rule]) => _leaf(
-    Icons.tune_rounded,
-    "Cấu Hình Đơn Hàng",
-    page: TopTabAdminOrderConfig,
-    rule: rule,
-  );
+  LeafMenuConfig adminDeliveryLeadTime([PageRule? rule]) =>
+      _leaf(Icons.schedule_rounded, "Thời Gian Giao Hàng", page: AdminDeliveryLeadTime, rule: rule);
 
   LeafMenuConfig adminPaper([PageRule? rule]) =>
       _leaf(Icons.gif_box, "Máy Sóng và Phế Liệu", page: TopTabAdminPaper, rule: rule);

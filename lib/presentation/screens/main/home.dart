@@ -55,7 +55,7 @@ import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_box
 import "package:dongtam/presentation/screens/main/warehouse/liquidation_inventory.dart";
 import "package:dongtam/presentation/screens/main/delivery/delivery_estimate_time.dart";
 import "package:dongtam/presentation/screens/main/delivery/delivery_prepare_goods.dart";
-import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_order_config.dart";
+import "package:dongtam/presentation/screens/main/admin/tabChildAdmin/orderConfig/admin_delivery_lead_time.dart";
 import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper.dart";
 import "package:dongtam/presentation/screens/main/QC/waitingCheck/waiting_check_box.dart";
 import "package:dongtam/presentation/screens/main/manufacture/box_production.dart";
@@ -161,7 +161,7 @@ class _HomePageState extends State<HomePage> {
       TopTabInspectionCheck(),
       LiquidationInventory(),
       Employee(),
-      TopTabAdminOrderConfig(),
+      AdminDeliveryLeadTime(),
       TopTabAdminPaper(),
       TopTabAdminBox(),
       AdminVehicle(),

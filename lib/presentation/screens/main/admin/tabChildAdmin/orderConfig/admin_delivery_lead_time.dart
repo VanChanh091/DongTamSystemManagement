@@ -1,15 +1,15 @@
-import "package:dongtam/data/controller/system_config_controller.dart";
-import "package:dongtam/data/controller/theme_controller.dart";
-import "package:dongtam/data/controller/user_controller.dart";
-import "package:dongtam/data/models/admin/delivery_lead_time_model.dart";
-import "package:dongtam/presentation/components/shared/animation/animated_button.dart";
-import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
-import "package:dongtam/service/admin/admin_service.dart";
-import "package:dongtam/utils/handleError/api_exception.dart";
-import "package:dongtam/utils/handleError/show_snack_bar.dart";
-import "package:flutter/material.dart";
-import "package:get/get.dart";
-import "package:google_fonts/google_fonts.dart";
+import 'package:dongtam/data/controller/system_config_controller.dart';
+import 'package:dongtam/data/controller/theme_controller.dart';
+import 'package:dongtam/data/controller/user_controller.dart';
+import 'package:dongtam/data/models/admin/delivery_lead_time_model.dart';
+import 'package:dongtam/presentation/components/shared/animation/animated_button.dart';
+import 'package:dongtam/service/admin/admin_service.dart';
+import 'package:dongtam/utils/handleError/api_exception.dart';
+import 'package:dongtam/utils/handleError/show_snack_bar.dart';
+import 'package:dongtam/utils/helper/style_table.dart';
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:material_symbols_icons/material_symbols_icons.dart';
 
 class AdminDeliveryLeadTime extends StatefulWidget {
   const AdminDeliveryLeadTime({super.key});
@@ -19,482 +19,525 @@ class AdminDeliveryLeadTime extends StatefulWidget {
 }
 
 class _AdminDeliveryLeadTimeState extends State<AdminDeliveryLeadTime> {
-  final themeController = Get.find<ThemeController>();
-  final userController = Get.find<UserController>();
+  late Future<List<DeliveryLeadTimeModel>> futureLeadTime;
 
-  List<DeliveryLeadTimeModel> _items = [];
-  bool _isLoading = true;
+  final userController = Get.find<UserController>();
+  final themeController = Get.find<ThemeController>();
+
+  bool selectedAll = false;
+  List<int> isSelected = [];
+  List<DeliveryLeadTimeModel> tableData = [];
+  List<DeliveryLeadTimeModel> draftLeadTimes = [];
 
   @override
   void initState() {
     super.initState();
-    _loadData();
-  }
 
-  Future<void> _loadData() async {
-    setState(() => _isLoading = true);
-    try {
-      final list = await AdminService().getDeliveryLeadTimes();
-      if (!mounted) return;
-      setState(() {
-        _items = list;
-        _isLoading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-      showSnackBarError(context, "Không thể tải bảng định mức ngày giao hàng");
+    if (userController.canViewAll) {
+      loadLeadTimes();
+    } else {
+      futureLeadTime = Future.error("NO_PERMISSION");
     }
   }
 
-  Future<void> _syncController() async {
+  void loadLeadTimes() {
+    setState(() {
+      tableData.clear();
+      draftLeadTimes.clear();
+      isSelected.clear();
+      selectedAll = false;
+      futureLeadTime = AdminService().getDeliveryLeadTimes();
+    });
+  }
+
+  Future<void> _syncSystemConfig() async {
     if (Get.isRegistered<SystemConfigController>()) {
       await Get.find<SystemConfigController>().refreshDeliveryLeadTimes();
     }
   }
 
-  Future<void> _showUpsertDialog({DeliveryLeadTimeModel? existing}) async {
-    final isEdit = existing != null;
-    String category = existing?.category ?? "PAPER";
-    final layerController = TextEditingController(
-      text: existing?.layerCount?.toString() ?? "",
-    );
-    final minDaysController = TextEditingController(
-      text: existing?.minDays.toString() ?? "",
-    );
-    final noteController = TextEditingController(text: existing?.note ?? "");
-    bool isActive = existing?.isActive ?? true;
-    final formKey = GlobalKey<FormState>();
-
-    await showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogCtx) {
-        return StatefulBuilder(
-          builder: (ctx, setDialogState) {
-            return AlertDialog(
-              backgroundColor: Colors.white,
-              title: Text(
-                isEdit ? "Cập Nhật Định Mức Giao Hàng" : "Thêm Định Mức Giao Hàng",
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-              ),
-              content: SizedBox(
-                width: 440,
-                child: Form(
-                  key: formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      DropdownButtonFormField<String>(
-                        initialValue: category,
-                        decoration: const InputDecoration(
-                          labelText: "Loại định mức",
-                          border: OutlineInputBorder(),
-                        ),
-                        items: const [
-                          DropdownMenuItem(value: "PAPER", child: Text("Giấy tấm (theo số lớp)")),
-                          DropdownMenuItem(value: "BOX", child: Text("Làm thùng (cộng thêm)")),
-                        ],
-                        onChanged:
-                            isEdit
-                                ? null
-                                : (val) {
-                                  if (val != null) {
-                                    setDialogState(() {
-                                      category = val;
-                                      if (category == "BOX") layerController.clear();
-                                    });
-                                  }
-                                },
-                      ),
-                      const SizedBox(height: 12),
-                      if (category == "PAPER") ...[
-                        TextFormField(
-                          controller: layerController,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: "Số lớp giấy (VD: 2, 3, 5, 7)",
-                            border: OutlineInputBorder(),
-                          ),
-                          validator: (v) {
-                            final parsed = int.tryParse((v ?? "").trim());
-                            if (parsed == null || parsed <= 0) {
-                              return "Vui lòng nhập số lớp > 0";
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      TextFormField(
-                        controller: minDaysController,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText:
-                              category == "BOX"
-                                  ? "Số ngày cộng thêm khi làm thùng"
-                                  : "Số ngày giao hàng tối thiểu",
-                          border: const OutlineInputBorder(),
-                        ),
-                        validator: (v) {
-                          final parsed = int.tryParse((v ?? "").trim());
-                          if (parsed == null || parsed < 0) {
-                            return "Vui lòng nhập số ngày nguyên >= 0";
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: noteController,
-                        decoration: const InputDecoration(
-                          labelText: "Ghi chú (tùy chọn)",
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text("Đang áp dụng"),
-                        value: isActive,
-                        onChanged: (val) => setDialogState(() => isActive = val),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogCtx),
-                  child: const Text("Hủy", style: TextStyle(color: Colors.black)),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: themeController.buttonColor.value,
-                  ),
-                  onPressed: () async {
-                    if (!formKey.currentState!.validate()) return;
-
-                    final payload = {
-                      "category": category,
-                      "layerCount":
-                          category == "PAPER" ? int.parse(layerController.text.trim()) : null,
-                      "minDays": int.parse(minDaysController.text.trim()),
-                      "isActive": isActive,
-                      "note": noteController.text.trim(),
-                    };
-
-                    try {
-                      if (isEdit) {
-                        await AdminService().updateDeliveryLeadTime(
-                          leadTimeId: existing.leadTimeId!,
-                          data: payload,
-                        );
-                      } else {
-                        await AdminService().createDeliveryLeadTime(data: payload);
-                      }
-
-                      if (!dialogCtx.mounted) return;
-                      Navigator.pop(dialogCtx);
-                      await _loadData();
-                      await _syncController();
-                      if (!mounted) return;
-                      showSnackBarSuccess(
-                        context,
-                        isEdit
-                            ? "Cập nhật định mức ngày giao hàng thành công"
-                            : "Thêm định mức ngày giao hàng thành công",
-                      );
-                    } on ApiException catch (e) {
-                      if (mounted) {
-                        showSnackBarError(context, e.message ?? "Lưu định mức thất bại");
-                      }
-                    } catch (_) {
-                      if (mounted) showSnackBarError(context, "Không thể lưu định mức");
-                    }
-                  },
-                  child: const Text("Lưu", style: TextStyle(color: Colors.white)),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    layerController.dispose();
-    minDaysController.dispose();
-    noteController.dispose();
+  String _categoryLabel(String category) {
+    switch (category) {
+      case "BOX":
+        return "Thùng/Hộp";
+      case "ROLL_PAPER":
+        return "Giấy Quấn Cuồn";
+      default:
+        return "Giấy tấm";
+    }
   }
 
-  Future<void> _handleDelete(DeliveryLeadTimeModel item) async {
-    if (item.leadTimeId == null) return;
-    await showDeleteConfirmHelper(
-      context: context,
-      title: "⚠️ Xác nhận xóa",
-      content:
-          item.category == "BOX"
-              ? "Bạn có chắc chắn muốn xóa định mức thời gian làm thùng?"
-              : "Bạn có chắc chắn muốn xóa định mức giấy ${item.layerCount} lớp?",
-      onDelete: () async {
-        await AdminService().deleteDeliveryLeadTime(leadTimeId: item.leadTimeId!);
-      },
-      onSuccess: () async {
-        await _loadData();
-        await _syncController();
-      },
+  CheckboxThemeData _buildCheckboxTheme() {
+    return CheckboxThemeData(
+      fillColor: WidgetStateProperty.resolveWith<Color>((states) {
+        if (states.contains(WidgetState.selected)) {
+          return Colors.red;
+        }
+        return Colors.white;
+      }),
+      checkColor: WidgetStateProperty.all<Color>(Colors.white),
+      side: const BorderSide(color: Colors.black, width: 1),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final isAdmin = userController.hasAnyRole(roles: ["admin"]);
-    final paperItems = _items.where((e) => e.category == "PAPER").toList();
-    final boxItem = _items.where((e) => e.category == "BOX").firstOrNull;
+    final bool isAccept = userController.hasAnyRole(roles: ["admin"]);
 
     return Scaffold(
       backgroundColor: themeController.backgroundColor.value,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                Text(
-                  "ĐỊNH MỨC SỐ NGÀY GIAO HÀNG TỐI THIỂU",
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 22,
-                    color: themeController.currentColor.value,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  "Tính đủ 24 giờ/ngày làm việc (không tính Chủ Nhật). Đơn có làm thùng (isBox) sẽ cộng thêm thời gian làm thùng vào định mức giấy tấm.",
-                  style: GoogleFonts.inter(fontSize: 13, color: Colors.blueGrey.shade700),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                if (isAdmin)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      AnimatedButton(
-                        onPressed: () => _showUpsertDialog(),
-                        label: "Thêm Định Mức",
-                        icon: Icons.add,
-                        backgroundColor: themeController.buttonColor,
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
+          // title & buttons
+          Container(padding: const EdgeInsets.all(12), child: _buildHeaderBar(isAccept)),
+
+          // table
           Expanded(
             child: Container(
-              margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              padding: const EdgeInsets.all(16),
+              width: double.infinity,
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
               ),
-              child:
-                  _isLoading
-                      ? const Center(child: CircularProgressIndicator())
-                      : _items.isEmpty
-                      ? const Center(
-                        child: Text(
-                          "Chưa có cấu hình định mức ngày giao hàng nào",
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                        ),
-                      )
-                      : SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // Box summary banner
-                            Container(
-                              padding: const EdgeInsets.all(14),
-                              margin: const EdgeInsets.only(bottom: 16),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFEFF6FF),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: const Color(0xFF93C5FD)),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.inventory_2_outlined, color: Color(0xFF1D4ED8)),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          "Thời gian cộng thêm cho đơn Làm Thùng (isBox)",
-                                          style: GoogleFonts.inter(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 15,
-                                            color: const Color(0xFF1E3A8A),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          boxItem == null
-                                              ? "Chưa cấu hình (mặc định +0 ngày)"
-                                              : "+${boxItem.minDays} ngày (${boxItem.isActive ? 'Đang áp dụng' : 'Tạm tắt'})${boxItem.note != null && boxItem.note!.isNotEmpty ? ' • ${boxItem.note}' : ''}",
-                                          style: GoogleFonts.inter(
-                                            fontSize: 13.5,
-                                            color: const Color(0xFF1E40AF),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  if (isAdmin && boxItem != null) ...[
-                                    IconButton(
-                                      tooltip: "Chỉnh sửa",
-                                      icon: const Icon(Icons.edit, color: Colors.blue),
-                                      onPressed: () => _showUpsertDialog(existing: boxItem),
-                                    ),
-                                    IconButton(
-                                      tooltip: "Xóa",
-                                      icon: const Icon(Icons.delete, color: Colors.red),
-                                      onPressed: () => _handleDelete(boxItem),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-
-                            // Paper lead times table
-                            DataTable(
-                              headingRowColor: WidgetStateProperty.all(Colors.grey.shade100),
-                              border: TableBorder.all(color: Colors.grey.shade300),
-                              columns: [
-                                const DataColumn(
-                                  label: Text(
-                                    "Số Lớp Giấy",
-                                    style: TextStyle(fontWeight: FontWeight.bold),
-                                  ),
-                                ),
-                                const DataColumn(
-                                  label: Text(
-                                    "Tối Thiểu Giấy Tấm (Ngày)",
-                                    style: TextStyle(fontWeight: FontWeight.bold),
-                                  ),
-                                ),
-                                const DataColumn(
-                                  label: Text(
-                                    "Tổng Nếu Làm Thùng (Ngày)",
-                                    style: TextStyle(fontWeight: FontWeight.bold),
-                                  ),
-                                ),
-                                const DataColumn(
-                                  label: Text(
-                                    "Trạng Thái",
-                                    style: TextStyle(fontWeight: FontWeight.bold),
-                                  ),
-                                ),
-                                const DataColumn(
-                                  label: Text(
-                                    "Ghi Chú",
-                                    style: TextStyle(fontWeight: FontWeight.bold),
-                                  ),
-                                ),
-                                if (isAdmin)
-                                  const DataColumn(
-                                    label: Text(
-                                      "Thao Tác",
-                                      style: TextStyle(fontWeight: FontWeight.bold),
-                                    ),
-                                  ),
-                              ],
-                              rows:
-                                  paperItems.map((item) {
-                                    final extraBox =
-                                        (boxItem != null && boxItem.isActive) ? boxItem.minDays : 0;
-                                    final totalWithBox = item.minDays + extraBox;
-
-                                    return DataRow(
-                                      cells: [
-                                        DataCell(Text("${item.layerCount ?? '-'} lớp")),
-                                        DataCell(Text("${item.minDays} ngày")),
-                                        DataCell(
-                                          Text(
-                                            "$totalWithBox ngày${extraBox > 0 ? ' (${item.minDays} + $extraBox)' : ''}",
-                                          ),
-                                        ),
-                                        DataCell(
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 4,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color:
-                                                  item.isActive
-                                                      ? Colors.green.shade50
-                                                      : Colors.grey.shade200,
-                                              borderRadius: BorderRadius.circular(12),
-                                            ),
-                                            child: Text(
-                                              item.isActive ? "Đang áp dụng" : "Tạm tắt",
-                                              style: TextStyle(
-                                                color:
-                                                    item.isActive
-                                                        ? Colors.green.shade800
-                                                        : Colors.grey.shade700,
-                                                fontWeight: FontWeight.w600,
-                                                fontSize: 12,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        DataCell(Text(item.note ?? "")),
-                                        if (isAdmin)
-                                          DataCell(
-                                            Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                IconButton(
-                                                  tooltip: "Chỉnh sửa",
-                                                  icon: const Icon(
-                                                    Icons.edit,
-                                                    color: Colors.blue,
-                                                    size: 20,
-                                                  ),
-                                                  onPressed:
-                                                      () => _showUpsertDialog(existing: item),
-                                                ),
-                                                IconButton(
-                                                  tooltip: "Xóa",
-                                                  icon: const Icon(
-                                                    Icons.delete,
-                                                    color: Colors.red,
-                                                    size: 20,
-                                                  ),
-                                                  onPressed: () => _handleDelete(item),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                      ],
-                                    );
-                                  }).toList(),
-                            ),
-                          ],
-                        ),
-                      ),
+              child: _buildTableSection(isAccept),
             ),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _loadData,
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+      floatingActionButton: Obx(
+        () =>
+            userController.canViewAll
+                ? FloatingActionButton(
+                  onPressed: loadLeadTimes,
+                  backgroundColor: themeController.buttonColor.value,
+                  child: const Icon(Icons.refresh, color: Colors.white),
+                )
+                : const SizedBox.shrink(),
       ),
+    );
+  }
+
+  Widget _buildHeaderBar(bool isAccept) {
+    return Column(
+      children: [
+        Text(
+          "ĐỊNH MỨC NGÀY GIAO HÀNG",
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 22,
+            color: themeController.currentColor.value,
+          ),
+        ),
+        const SizedBox(height: 8),
+
+        if (isAccept)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const SizedBox(),
+
+              Row(
+                children: [
+                  // add
+                  AnimatedButton(
+                    onPressed: () {
+                      setState(() {
+                        final newRow = DeliveryLeadTimeModel(
+                          leadTimeId: null,
+                          category: "PAPER",
+                          layerCount: null,
+                          minDays: 0,
+                          isActive: true,
+                          isDraft: true,
+                        );
+
+                        tableData.insert(0, newRow);
+                        draftLeadTimes.add(newRow);
+                      });
+                    },
+                    label: "Thêm dòng",
+                    icon: Icons.add,
+                    backgroundColor: themeController.buttonColor,
+                  ),
+                  const SizedBox(width: 10),
+
+                  // save
+                  AnimatedButton(
+                    onPressed: _handleSaveChanges,
+                    label: "Lưu Thay Đổi",
+                    icon: Symbols.save,
+                    backgroundColor: themeController.buttonColor,
+                  ),
+                  const SizedBox(width: 10),
+
+                  // delete
+                  AnimatedButton(
+                    onPressed: isSelected.isNotEmpty ? _showDeleteDialog : null,
+                    label: "Xóa",
+                    icon: Icons.delete,
+                    backgroundColor: const Color(0xffEA4346),
+                  ),
+                ],
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Future<void> _handleSaveChanges() async {
+    final draftRows = tableData.where((e) => e.isDraft && e.leadTimeId == null).toList();
+    final rowsToUpdate =
+        tableData.where((e) => e.leadTimeId != null && isSelected.contains(e.leadTimeId)).toList();
+
+    for (final e in draftRows) {
+      if (e.category == "PAPER" && (e.layerCount == null || e.layerCount! <= 0)) {
+        showSnackBarError(context, "Vui lòng nhập số lớp giấy (> 0) cho dòng Giấy tấm");
+        return;
+      }
+      if (e.minDays < 0) {
+        showSnackBarError(context, "Số ngày tối thiểu phải >= 0");
+        return;
+      }
+    }
+
+    for (final e in rowsToUpdate) {
+      if (e.category == "PAPER" && (e.layerCount == null || e.layerCount! <= 0)) {
+        showSnackBarError(context, "Số lớp giấy phải > 0");
+        return;
+      }
+      if (e.minDays < 0) {
+        showSnackBarError(context, "Số ngày tối thiểu phải >= 0");
+        return;
+      }
+    }
+
+    if (draftRows.isEmpty && rowsToUpdate.isEmpty) {
+      showSnackBarError(context, "Chưa chọn dòng cần cập nhật");
+      return;
+    }
+
+    try {
+      for (final e in draftRows) {
+        await AdminService().createDeliveryLeadTime(data: e.toJson());
+      }
+
+      for (final e in rowsToUpdate) {
+        await AdminService().updateDeliveryLeadTime(leadTimeId: e.leadTimeId!, data: e.toJson());
+      }
+
+      loadLeadTimes();
+      await _syncSystemConfig();
+
+      if (mounted) {
+        showSnackBarSuccess(context, "Đã lưu thay đổi thành công");
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        showSnackBarError(context, e.message ?? "Lưu thay đổi thất bại");
+      }
+    } catch (_) {
+      if (mounted) {
+        showSnackBarError(context, "Có lỗi xảy ra, vui lòng thử lại");
+      }
+    }
+  }
+
+  void _showDeleteDialog() {
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        bool isDeleting = false;
+
+        return StatefulBuilder(
+          builder: (ctx, setStateDialog) {
+            return AlertDialog(
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: const Row(
+                children: [
+                  Icon(Icons.warning_amber_rounded, color: Colors.red, size: 30),
+                  SizedBox(width: 8),
+                  Text("Xác nhận xoá", style: TextStyle(fontWeight: FontWeight.bold)),
+                ],
+              ),
+              content:
+                  isDeleting
+                      ? const Row(
+                        children: [
+                          CircularProgressIndicator(strokeWidth: 2),
+                          SizedBox(width: 12),
+                          Text("Đang xoá..."),
+                        ],
+                      )
+                      : const Text('Bạn có chắc chắn muốn xoá?', style: TextStyle(fontSize: 16)),
+              actions:
+                  isDeleting
+                      ? []
+                      : [
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialogContext),
+                          child: const Text(
+                            "Huỷ",
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black54,
+                            ),
+                          ),
+                        ),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xffEA4346),
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                          onPressed: () async {
+                            setStateDialog(() => isDeleting = true);
+
+                            try {
+                              for (int id in List<int>.from(isSelected)) {
+                                await AdminService().deleteDeliveryLeadTime(leadTimeId: id);
+                              }
+
+                              if (dialogContext.mounted) {
+                                Navigator.pop(dialogContext);
+                              }
+                              loadLeadTimes();
+                              await _syncSystemConfig();
+
+                              if (mounted) {
+                                showSnackBarSuccess(context, 'Xoá thành công');
+                              }
+                            } on ApiException catch (e) {
+                              if (dialogContext.mounted) {
+                                Navigator.pop(dialogContext);
+                              }
+                              if (mounted) {
+                                showSnackBarError(context, e.message ?? "Xoá thất bại");
+                              }
+                            } catch (_) {
+                              if (dialogContext.mounted) {
+                                Navigator.pop(dialogContext);
+                              }
+                              if (mounted) {
+                                showSnackBarError(context, "Có lỗi xảy ra khi xoá");
+                              }
+                            }
+                          },
+                          child: const Text(
+                            "Xoá",
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildTableSection(bool isAccept) {
+    return FutureBuilder<List<DeliveryLeadTimeModel>>(
+      future: futureLeadTime,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        } else if (snapshot.hasError) {
+          if (snapshot.error.toString().contains("NO_PERMISSION")) {
+            return const Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.lock_outline, color: Colors.redAccent, size: 35),
+                  SizedBox(width: 8),
+                  Text(
+                    "Bạn không có quyền xem chức năng này",
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 26,
+                      color: Colors.redAccent,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+          return Center(child: Text("Lỗi: ${snapshot.error}"));
+        }
+
+        if (snapshot.hasData && tableData.isEmpty) {
+          tableData =
+              snapshot.data!
+                  .map(
+                    (e) => DeliveryLeadTimeModel(
+                      leadTimeId: e.leadTimeId,
+                      category: e.category,
+                      layerCount: e.layerCount,
+                      minDays: e.minDays,
+                      isActive: e.isActive,
+                      isDraft: false,
+                    ),
+                  )
+                  .toList();
+        }
+
+        if (tableData.isEmpty) {
+          return const Center(
+            child: Text(
+              "Chưa có định mức nào",
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22),
+            ),
+          );
+        }
+
+        final existingCount = tableData.where((e) => e.leadTimeId != null).length;
+
+        return SingleChildScrollView(
+          scrollDirection: Axis.vertical,
+          child: DataTable(
+            columnSpacing: 25,
+            headingRowColor: WidgetStatePropertyAll(themeController.currentColor.value),
+            columns: [
+              DataColumn(
+                label: Theme(
+                  data: Theme.of(context).copyWith(checkboxTheme: _buildCheckboxTheme()),
+                  child: Checkbox(
+                    value: selectedAll,
+                    onChanged: (value) {
+                      setState(() {
+                        selectedAll = value ?? false;
+                        if (selectedAll) {
+                          isSelected = tableData.map((e) => e.leadTimeId).whereType<int>().toList();
+                        } else {
+                          isSelected.clear();
+                        }
+                      });
+                    },
+                  ),
+                ),
+              ),
+              DataColumn(label: styleText("Loại Định Mức")),
+              DataColumn(label: styleText("Số Lớp Giấy")),
+              DataColumn(label: styleText("Số Ngày Tối Thiểu")),
+              DataColumn(label: styleText("Áp Dụng")),
+            ],
+            rows: List<DataRow>.generate(tableData.length, (index) {
+              final item = tableData[index];
+              final isPaper = item.category == "PAPER";
+
+              return DataRow(
+                key: ValueKey(item.leadTimeId ?? item.hashCode),
+                color:
+                    item.leadTimeId == null
+                        ? WidgetStateProperty.all(Colors.yellow.withValues(alpha: 0.2))
+                        : null,
+                cells: [
+                  DataCell(
+                    Theme(
+                      data: Theme.of(context).copyWith(checkboxTheme: _buildCheckboxTheme()),
+                      child: Checkbox(
+                        value: item.leadTimeId != null && isSelected.contains(item.leadTimeId),
+                        onChanged:
+                            item.leadTimeId == null
+                                ? null
+                                : (val) {
+                                  setState(() {
+                                    if (val == true) {
+                                      isSelected.add(item.leadTimeId!);
+                                    } else {
+                                      isSelected.remove(item.leadTimeId);
+                                    }
+                                    selectedAll =
+                                        existingCount > 0 && isSelected.length == existingCount;
+                                  });
+                                },
+                      ),
+                    ),
+                  ),
+                  DataCell(
+                    item.isDraft
+                        ? DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: item.category,
+                            items: const [
+                              DropdownMenuItem(value: "PAPER", child: Text("Giấy tấm")),
+                              DropdownMenuItem(value: "BOX", child: Text("Thùng/Hộp")),
+                              DropdownMenuItem(value: "ROLL_PAPER", child: Text("Giấy Quấn Cuồn")),
+                            ],
+                            onChanged:
+                                isAccept
+                                    ? (val) {
+                                      if (val == null) return;
+                                      setState(() {
+                                        item.category = val;
+                                        if (val == "ROLL_PAPER") {
+                                          item.layerCount = 2;
+                                        } else if (val == "BOX") {
+                                          item.layerCount = null;
+                                        }
+                                      });
+                                    }
+                                    : null,
+                          ),
+                        )
+                        : Text(
+                          _categoryLabel(item.category),
+                          style: const TextStyle(fontSize: 15),
+                        ),
+                  ),
+                  DataCell(
+                    !isPaper
+                        ? Text(
+                          item.category == "ROLL_PAPER" ? "2" : "-",
+                          style: const TextStyle(fontSize: 15),
+                        )
+                        : styleCellAdmin(
+                          text: item.layerCount?.toString() ?? "",
+                          onChanged:
+                              isAccept
+                                  ? (value) {
+                                    setState(() {
+                                      item.layerCount = int.tryParse(value.trim());
+                                    });
+                                  }
+                                  : null,
+                        ),
+                  ),
+                  DataCell(
+                    styleCellAdmin(
+                      text: item.minDays.toString(),
+                      onChanged:
+                          isAccept
+                              ? (value) {
+                                setState(() {
+                                  item.minDays = int.tryParse(value.trim()) ?? 0;
+                                });
+                              }
+                              : null,
+                    ),
+                  ),
+                  DataCell(
+                    Checkbox(
+                      value: item.isActive,
+                      onChanged:
+                          isAccept
+                              ? (val) {
+                                setState(() {
+                                  item.isActive = val ?? true;
+                                });
+                              }
+                              : null,
+                    ),
+                  ),
+                ],
+              );
+            }),
+          ),
+        );
+      },
     );
   }
 }

@@ -378,6 +378,7 @@ class _OrderDialogState extends State<OrderDialog> {
     return DeliveryLeadTimeHelper.evaluate(
       layerCount: layerCount,
       isBox: isBoxChecked.value,
+      typeProduct: selectedProduct?.typeProduct ?? typeProduct.text,
       baseDate: now,
       shippingDate: dateShipping,
       rules: _deliveryLeadTimes,
@@ -540,15 +541,17 @@ class _OrderDialogState extends State<OrderDialog> {
           leadTimeEval.earliestValidDate != null
               ? DateFormat("dd/MM/yyyy").format(leadTimeEval.earliestValidDate!)
               : "";
+      final baseLabel =
+          leadTimeEval.isRollPaper ? "Giấy Quấn Cuồn" : "giấy ${leadTimeEval.layerCount} lớp";
       final boxDetail =
           leadTimeEval.isBox && leadTimeEval.boxDays > 0
-              ? " (Giấy tấm: ${leadTimeEval.paperDays} ngày + Làm thùng: ${leadTimeEval.boxDays} ngày)"
+              ? " (${leadTimeEval.isRollPaper ? 'Giấy Quấn Cuồn' : 'Giấy tấm'}: ${leadTimeEval.paperDays} ngày + Thùng/Hộp: ${leadTimeEval.boxDays} ngày)"
               : "";
       final confirmUrgent = await showConfirmDialog(
         context: context,
         title: "⚠️ Cảnh báo ngày giao hàng gấp",
         content:
-            "Đơn hàng ${leadTimeEval.layerCount} lớp${leadTimeEval.isBox ? ' có làm thùng' : ''} yêu cầu tối thiểu ${leadTimeEval.minRequiredDays} ngày làm việc$boxDetail (không tính Chủ Nhật).\n"
+            "Đơn hàng $baseLabel${leadTimeEval.isBox ? ' có làm thùng' : ''} yêu cầu tối thiểu ${leadTimeEval.minRequiredDays} ngày làm việc$boxDetail (không tính Chủ Nhật).\n"
             "Hiện chỉ có ${leadTimeEval.workingDays} ngày (sớm nhất đạt định mức: $earliestText).\n\n"
             "Nếu vẫn tiếp tục lên đơn, đơn hàng sẽ được chuyển sang phòng Kế hoạch xác nhận ngày giao trước khi chuyển duyệt. Bạn có chắc muốn tiếp tục?",
         confirmText: "Vẫn Lên Đơn",
@@ -1062,10 +1065,12 @@ class _OrderDialogState extends State<OrderDialog> {
             if (value.isEmpty) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (mounted) {
-                  selectedProduct = null;
-                  typeProduct.clear();
-                  nameSpController.clear();
-                  maKhuonController.clear();
+                  setState(() {
+                    selectedProduct = null;
+                    typeProduct.clear();
+                    nameSpController.clear();
+                    maKhuonController.clear();
+                  });
                 }
               });
             } else {
@@ -1714,9 +1719,10 @@ class _OrderDialogState extends State<OrderDialog> {
           eval.earliestValidDate != null
               ? DateFormat("dd/MM/yyyy").format(eval.earliestValidDate!)
               : "";
+      final baseLabel = eval.isRollPaper ? "Giấy Quấn Cuồn" : "Giấy ${eval.layerCount} lớp";
       final breakdown =
           eval.isBox && eval.boxDays > 0
-              ? " (Giấy tấm: ${eval.paperDays} ngày + Làm thùng: ${eval.boxDays} ngày)"
+              ? " (${eval.isRollPaper ? 'Giấy Quấn Cuồn' : 'Giấy tấm'}: ${eval.paperDays} ngày + Thùng/Hộp: ${eval.boxDays} ngày)"
               : "";
       banners.add(
         Container(
@@ -1747,7 +1753,7 @@ class _OrderDialogState extends State<OrderDialog> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      "Giấy ${eval.layerCount} lớp${eval.isBox ? ' + Làm thùng' : ''} cần tối thiểu ${eval.minRequiredDays} ngày$breakdown (không tính CN). "
+                      "$baseLabel${eval.isBox ? ' + Thùng/Hộp' : ''} cần tối thiểu ${eval.minRequiredDays} ngày$breakdown (không tính CN). "
                       "Hiện có ${eval.workingDays} ngày — đạt định mức từ: $earliestStr.",
                       style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF78350F)),
                     ),

@@ -2,6 +2,7 @@ import "package:dongtam/data/models/admin/delivery_lead_time_model.dart";
 
 class DeliveryLeadTimeResult {
   final bool requiresPlanConfirm;
+  final bool isRollPaper;
   final int layerCount;
   final bool isBox;
   final int paperDays;
@@ -12,6 +13,7 @@ class DeliveryLeadTimeResult {
 
   const DeliveryLeadTimeResult({
     required this.requiresPlanConfirm,
+    this.isRollPaper = false,
     required this.layerCount,
     required this.isBox,
     required this.paperDays,
@@ -87,17 +89,23 @@ class DeliveryLeadTimeHelper {
     return cursor;
   }
 
-  /// Đánh giá định mức ngày giao hàng theo bảng cấu hình Cách A (PAPER theo số lớp + BOX cộng thêm).
+  static bool isRollPaperProduct(String? typeProduct) =>
+      (typeProduct ?? "").trim().toLowerCase() == "giấy quấn cuồn";
+
+  /// Đánh giá định mức ngày giao hàng theo bảng cấu hình (PAPER theo số lớp / ROLL_PAPER + BOX cộng thêm).
   static DeliveryLeadTimeResult evaluate({
     required int layerCount,
     required bool isBox,
+    String? typeProduct,
     required DateTime baseDate,
     required DateTime? shippingDate,
     required List<DeliveryLeadTimeModel> rules,
   }) {
-    if (layerCount <= 0 || shippingDate == null) {
+    final isRollPaper = isRollPaperProduct(typeProduct);
+    if ((!isRollPaper && layerCount <= 0) || shippingDate == null) {
       return DeliveryLeadTimeResult(
         requiresPlanConfirm: false,
+        isRollPaper: isRollPaper,
         layerCount: layerCount,
         isBox: isBox,
         paperDays: 0,
@@ -108,20 +116,23 @@ class DeliveryLeadTimeHelper {
     }
 
     final activeRules = rules.where((r) => r.isActive).toList();
-    DeliveryLeadTimeModel? paperRule;
+    DeliveryLeadTimeModel? baseRule;
     DeliveryLeadTimeModel? boxRule;
 
     for (final rule in activeRules) {
-      if (rule.category == "PAPER" && rule.layerCount == layerCount) {
-        paperRule = rule;
+      if (isRollPaper && rule.category == "ROLL_PAPER") {
+        baseRule = rule;
+      } else if (!isRollPaper && rule.category == "PAPER" && rule.layerCount == layerCount) {
+        baseRule = rule;
       } else if (rule.category == "BOX") {
         boxRule = rule;
       }
     }
 
-    if (paperRule == null || paperRule.minDays <= 0) {
+    if (baseRule == null || baseRule.minDays <= 0) {
       return DeliveryLeadTimeResult(
         requiresPlanConfirm: false,
+        isRollPaper: isRollPaper,
         layerCount: layerCount,
         isBox: isBox,
         paperDays: 0,
@@ -131,7 +142,7 @@ class DeliveryLeadTimeHelper {
       );
     }
 
-    final paperDays = paperRule.minDays;
+    final paperDays = baseRule.minDays;
     final boxDays = isBox ? (boxRule?.minDays ?? 0) : 0;
     final minRequiredDays = paperDays + boxDays;
 
@@ -142,6 +153,7 @@ class DeliveryLeadTimeHelper {
 
     return DeliveryLeadTimeResult(
       requiresPlanConfirm: requiresPlanConfirm,
+      isRollPaper: isRollPaper,
       layerCount: layerCount,
       isBox: isBox,
       paperDays: paperDays,

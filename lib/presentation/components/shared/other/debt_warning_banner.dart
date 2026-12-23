@@ -1,8 +1,6 @@
-import "package:dongtam/data/controller/system_config_controller.dart";
 import "package:dongtam/data/models/customer/customer_payment_model.dart";
 import "package:dongtam/data/models/order/order_model.dart";
 import "package:flutter/material.dart";
-import "package:get/get.dart";
 import "package:google_fonts/google_fonts.dart";
 
 class _BannerItem {
@@ -54,21 +52,8 @@ class DebtWarningBanner extends StatelessWidget {
   String fmt(num value, {bool unit = true}) =>
       "${OrderModel.formatCurrency(value)}${unit ? ' đ' : ''}";
 
-  String _resolveTitle(Map<String, String> customTitles, String key, String fallback) {
-    final custom = customTitles[key]?.trim();
-    return (custom != null && custom.isNotEmpty) ? custom : fallback;
-  }
-
   @override
   Widget build(BuildContext context) {
-    if (Get.isRegistered<SystemConfigController>()) {
-      final configCtrl = Get.find<SystemConfigController>();
-      return Obx(() => _buildBannerContent(Map<String, String>.from(configCtrl.debtBannerTitles)));
-    }
-    return _buildBannerContent(const {});
-  }
-
-  Widget _buildBannerContent(Map<String, String> customTitles) {
     final isBlockedToSell = payment != null && !payment!.isAllowedToSell;
     final blockReason = (payment?.reason ?? "").trim();
     final isNewCustomer = payment == null || !payment!.hasCredit;
@@ -119,11 +104,7 @@ class DebtWarningBanner extends StatelessWidget {
         borderColor: const Color(0xFFEF4444),
         textColor: const Color(0xFF991B1B),
         icon: Icons.block_rounded,
-        title: _resolveTitle(
-          customTitles,
-          "BLOCKED_TO_SELL",
-          "KHÔNG ĐƯỢC PHÉP BÁN: Khách hàng đang bị tạm ngưng giao dịch",
-        ),
+        title: "KHÔNG ĐƯỢC PHÉP BÁN: Khách hàng đang bị tạm ngưng giao dịch",
         desc:
             blockReason.isNotEmpty
                 ? "Lý do: $blockReason  |  Vui lòng liên hệ Admin để được hỗ trợ."
@@ -137,11 +118,7 @@ class DebtWarningBanner extends StatelessWidget {
         borderColor: const Color(0xFFF87171),
         textColor: const Color(0xFF991B1B),
         icon: Icons.event_busy_rounded,
-        title: _resolveTitle(
-          customTitles,
-          "OVERDUE_DEBT",
-          "TRỄ HẠN THANH TOÁN: Không thể duyệt đơn vì đang có PXK quá hạn thanh toán",
-        ),
+        title: "TRỄ HẠN THANH TOÁN: Không thể duyệt đơn vì đang có PXK quá hạn thanh toán",
         desc: overdueDesc,
       ),
 
@@ -152,11 +129,7 @@ class DebtWarningBanner extends StatelessWidget {
         borderColor: const Color(0xFFF87171),
         textColor: const Color(0xFF991B1B),
         icon: Icons.warning_amber_rounded,
-        title: _resolveTitle(
-          customTitles,
-          "EXCEEDED_LIMIT",
-          "VƯỢT HẠN MỨC CÔNG NỢ: Tổng nợ vượt hạn mức được cấp",
-        ),
+        title: "VƯỢT HẠN MỨC CÔNG NỢ: Tổng nợ vượt hạn mức được cấp",
         desc: exceededDesc,
       ),
 
@@ -167,11 +140,7 @@ class DebtWarningBanner extends StatelessWidget {
         borderColor: const Color(0xFFF59E0B),
         textColor: const Color(0xFF92400E),
         icon: Icons.payments_outlined,
-        title: _resolveTitle(
-          customTitles,
-          "NEW_CUSTOMER_NEED_DEPOSIT",
-          "KHÁCH HÀNG MỚI: Cần duyệt tiền cọc trước khi duyệt đơn",
-        ),
+        title: "KHÁCH HÀNG MỚI: Cần duyệt tiền cọc trước khi duyệt đơn",
         desc:
             "Yêu cầu tối thiểu $depositPercent% (Tổng: ${OrderModel.formatCurrency(effectiveGroupTotal)} đ): "
             "${OrderModel.formatCurrency(requiredDeposit)} đ  |  "
@@ -185,11 +154,7 @@ class DebtWarningBanner extends StatelessWidget {
         borderColor: const Color(0xFF34D399),
         textColor: const Color(0xFF065F46),
         icon: Icons.verified_outlined,
-        title: _resolveTitle(
-          customTitles,
-          "NEW_CUSTOMER_ENOUGH_DEPOSIT",
-          "KHÁCH HÀNG MỚI: Đã đủ điều kiện cọc $depositPercent%",
-        ),
+        title: "KHÁCH HÀNG MỚI: Đã đủ điều kiện cọc $depositPercent%",
         desc:
             "Yêu cầu tối thiểu $depositPercent% (Tổng: ${OrderModel.formatCurrency(effectiveGroupTotal)} đ): "
             "${OrderModel.formatCurrency(requiredDeposit)} đ  |  "
@@ -204,11 +169,7 @@ class DebtWarningBanner extends StatelessWidget {
         borderColor: const Color(0xFFCBD5E1),
         textColor: const Color(0xFF475569),
         icon: Icons.info_outline_rounded,
-        title: _resolveTitle(
-          customTitles,
-          "NEW_CUSTOMER_NO_CONFIG",
-          "KHÁCH HÀNG MỚI: Chưa cấu hình công nợ",
-        ),
+        title: "KHÁCH HÀNG MỚI: Chưa cấu hình công nợ",
         desc:
             "Khách hàng chưa có công nợ. Đơn hàng cần được xác nhận cọc >= $depositPercent% tổng đơn.",
       ),
@@ -221,11 +182,7 @@ class DebtWarningBanner extends StatelessWidget {
         borderColor: const Color(0xFF93C5FD),
         textColor: const Color(0xFF1E40AF),
         icon: Icons.info_outline_rounded,
-        title: _resolveTitle(
-          customTitles,
-          "OLD_CUSTOMER_UNLIMITED",
-          "THÔNG TIN CÔNG NỢ: Không giới hạn hạn mức công nợ",
-        ),
+        title: "THÔNG TIN CÔNG NỢ: Không giới hạn hạn mức công nợ",
         desc: "Nợ hiện tại: ${OrderModel.formatCurrency(debtCurrent)} đ$pendingOutboundSuffix",
       ),
 
@@ -237,11 +194,7 @@ class DebtWarningBanner extends StatelessWidget {
         borderColor: const Color(0xFFBFDBFE),
         textColor: const Color(0xFF1E40AF),
         icon: Icons.info_outline_rounded,
-        title: _resolveTitle(
-          customTitles,
-          "OLD_CUSTOMER_WITHIN_LIMIT",
-          "THÔNG TIN CÔNG NỢ: Trong hạn mức cho phép",
-        ),
+        title: "THÔNG TIN CÔNG NỢ: Trong hạn mức cho phép",
         desc:
             "Nợ hiện tại: ${OrderModel.formatCurrency(debtCurrent)} đ$pendingOutboundSuffix  |  "
             "Hạn mức: ${OrderModel.formatCurrency(debtLimit)} đ  |  "

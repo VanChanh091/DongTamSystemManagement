@@ -1,10 +1,9 @@
 class DeliveryLeadTimeModel {
   final int? leadTimeId;
-  String category; // "PAPER" | "BOX"
+  String category; // "PAPER" | "BOX" | "ROLL_PAPER"
   int? layerCount;
   int minDays;
   bool isActive;
-  String? note;
   bool isDraft;
 
   DeliveryLeadTimeModel({
@@ -13,7 +12,6 @@ class DeliveryLeadTimeModel {
     this.layerCount,
     required this.minDays,
     this.isActive = true,
-    this.note,
     this.isDraft = false,
   });
 
@@ -24,17 +22,16 @@ class DeliveryLeadTimeModel {
       layerCount: json["layerCount"] != null ? int.tryParse(json["layerCount"].toString()) : null,
       minDays: int.tryParse(json["minDays"]?.toString() ?? "0") ?? 0,
       isActive: json["isActive"] ?? true,
-      note: json["note"]?.toString(),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
       "category": category,
-      "layerCount": category == "PAPER" ? layerCount : null,
+      "layerCount":
+          category == "PAPER" ? layerCount : (category == "ROLL_PAPER" ? 2 : null),
       "minDays": minDays,
       "isActive": isActive,
-      "note": note?.trim(),
     };
   }
 }

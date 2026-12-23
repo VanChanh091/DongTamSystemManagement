@@ -250,14 +250,17 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
           icon: Icons.settings_applications,
           label: "Danh Mục",
           items: [
-            c.adminOrderConfig(),
+            c.adminDeliveryLeadTime(),
             c.adminPaper(),
             c.adminBox(),
             c.adminVehicle(),
             c.adminUser(),
-            c.debtCustomer(),
-            c.adminCustomerCreditRequest(),
           ],
+        ),
+        GroupMenuConfig(
+          icon: Icons.account_balance_wallet,
+          label: "Công Nợ",
+          items: [c.debtCustomer(), c.adminCustomerCreditRequest()],
         ),
         GroupMenuConfig(
           icon: Icons.analytics_outlined,
