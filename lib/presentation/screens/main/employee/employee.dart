@@ -1,6 +1,7 @@
 import "package:dongtam/data/controller/theme_controller.dart";
 import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/employee/employee_basic_info.dart";
+import "package:dongtam/data/models/employee/employee_company_info.dart";
 import "package:dongtam/presentation/components/dialog/add/dialog_add_employee.dart";
 import "package:dongtam/presentation/components/dialog/export/dialog_export_employee.dart";
 import "package:dongtam/presentation/components/headerTable/other/header_table_employee.dart";
@@ -16,6 +17,7 @@ import "package:dongtam/presentation/components/shared/other/pagination_controls
 import "package:dongtam/utils/helper/skeleton/skeleton_loading.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
 import "package:dongtam/utils/storage/sharedPreferences/column_width_table.dart";
+import "package:dongtam/utils/validation/validation_helper.dart";
 import "package:flutter/material.dart";
 import "package:get/get.dart";
 import "package:material_symbols_icons/symbols.dart";
@@ -39,6 +41,7 @@ class _EmployeeState extends State<Employee> {
 
   //search
   String searchType = "Tất cả";
+  String selectedStatusFilter = EmployeeCompanyInfoModel.statusWorking;
   final Map<String, String> searchFieldMap = {
     "Tên Nhân Viên": "fullName",
     "Số Điện Thoại": "phoneNumber",
@@ -85,7 +88,10 @@ class _EmployeeState extends State<Employee> {
   }
 
   void _fetchData() {
-    final String keyword = searchController.text.trim().toLowerCase();
+    final String keyword =
+        searchType == "Tình Trạng"
+            ? selectedStatusFilter
+            : searchController.text.trim().toLowerCase();
     final String selectedField = searchFieldMap[searchType] ?? "";
 
     // Điều kiện để xác định có thực hiện search hay load mặc định
@@ -108,10 +114,13 @@ class _EmployeeState extends State<Employee> {
   }
 
   void searchEmployee() {
-    String keyword = searchController.text.trim().toLowerCase();
+    final String keyword =
+        searchType == "Tình Trạng"
+            ? selectedStatusFilter
+            : searchController.text.trim().toLowerCase();
     AppLogger.i("searchEmployee: searchType=$searchType, keyword='$keyword'");
 
-    if (isTextFieldEnabled && keyword.isEmpty) {
+    if (searchType != "Tình Trạng" && isTextFieldEnabled && keyword.isEmpty) {
       AppLogger.w("searchEmployee: search bị bỏ qua vì keyword trống");
       return;
     }
@@ -242,8 +251,10 @@ class _EmployeeState extends State<Employee> {
                             searchType = value;
                             isTextFieldEnabled = value != "Tất cả";
 
-                            if (searchType == "Tất cả" && searchController.text.isNotEmpty) {
+                            if (searchType == "Tất cả" &&
+                                (isSearching || searchController.text.isNotEmpty)) {
                               searchController.clear();
+                              isSearching = false;
                               currentPage = 1;
                               _fetchData();
                             }
@@ -252,6 +263,25 @@ class _EmployeeState extends State<Employee> {
                         controller: searchController,
                         textFieldEnabled: isTextFieldEnabled,
                         buttonColor: themeController.buttonColor,
+                        customInputBuilder: (inputWidth) {
+                          if (searchType != "Tình Trạng") return null;
+
+                          return SizedBox(
+                            width: inputWidth,
+                            height: 45,
+                            child: ValidationHelper.dropdownForTypes<String>(
+                              items: EmployeeCompanyInfoModel.statusValues,
+                              type: selectedStatusFilter,
+                              itemLabelBuilder: EmployeeCompanyInfoModel.statusLabel,
+                              onChanged: (val) {
+                                if (val == null) return;
+                                setState(() {
+                                  selectedStatusFilter = val;
+                                });
+                              },
+                            ),
+                          );
+                        },
 
                         onSearch: () => searchEmployee(),
                       ),

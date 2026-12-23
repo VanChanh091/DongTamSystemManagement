@@ -23,6 +23,33 @@ class CustomerCreditImageModel {
 }
 
 class CustomerCreditRequestModel {
+  static const String statusPending = "pending";
+  static const String statusPendingAdmin = "pending_admin";
+  static const String statusApproved = "approved";
+  static const String statusRejected = "rejected";
+
+  static const List<String> statusValues = [
+    statusPending,
+    statusPendingAdmin,
+    statusApproved,
+    statusRejected,
+  ];
+
+  static String statusLabel(String status) {
+    switch (status) {
+      case statusPending:
+        return "Chờ duyệt";
+      case statusPendingAdmin:
+        return "Chờ Admin duyệt";
+      case statusApproved:
+        return "Đã duyệt";
+      case statusRejected:
+        return "Bị từ chối";
+      default:
+        return status;
+    }
+  }
+
   final int requestId;
   final String customerId;
   final int userId;

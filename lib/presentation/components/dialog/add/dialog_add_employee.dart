@@ -31,8 +31,8 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
   final List<String> itemGender = ["Nam", "Nữ"];
   late String typeGender = "Nam";
 
-  final List<String> itemStatusWorking = ["Đang Làm Việc", "Nghỉ Việc", "Tạm Nghỉ"];
-  late String typeStatusWorking = "Đang Làm Việc";
+  final List<String> itemStatusWorking = EmployeeCompanyInfoModel.statusValues;
+  String typeStatusWorking = EmployeeCompanyInfoModel.statusWorking;
 
   final _fullNameController = TextEditingController();
   final _birthPlaceController = TextEditingController();
@@ -92,7 +92,11 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
 
     //dropdown
     typeGender = employee.gender;
-    typeStatusWorking = companyInfo!.status;
+    final currentStatus = companyInfo?.status ?? "";
+    typeStatusWorking =
+        itemStatusWorking.contains(currentStatus)
+            ? currentStatus
+            : EmployeeCompanyInfoModel.statusWorking;
 
     //date
     birthday = employee.birthday;
@@ -102,7 +106,7 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
     _citizenIssuedDateController.text =
         (citizenIssuedDate != null) ? DateFormat("dd/MM/yyyy").format(citizenIssuedDate!) : "";
 
-    joinDate = companyInfo.joinDate;
+    joinDate = companyInfo?.joinDate;
     _joinDateController.text = (joinDate != null) ? DateFormat("dd/MM/yyyy").format(joinDate!) : "";
   }
 
@@ -493,12 +497,14 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
 
       {
         "leftKey": "Tình Trạng",
-        "leftValue": ValidationHelper.dropdownForTypes(
+        "leftValue": ValidationHelper.dropdownForTypes<String>(
           items: itemStatusWorking,
           type: typeStatusWorking,
+          itemLabelBuilder: EmployeeCompanyInfoModel.statusLabel,
           onChanged: (value) {
+            if (value == null) return;
             setState(() {
-              typeStatusWorking = value!;
+              typeStatusWorking = value;
             });
           },
         ),

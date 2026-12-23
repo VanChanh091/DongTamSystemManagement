@@ -26,19 +26,6 @@ class LiquidationInvDataSource extends DataGridSource {
   @override
   List<DataGridRow> get rows => liquidationDataGridRows;
 
-  String formatStatus(String status) {
-    if (status == "pending") {
-      return "Chờ xử lý";
-    } else if (status == "selling") {
-      return "Thanh lý 1 phần";
-    } else if (status == "completed") {
-      return "Đã thanh lý";
-    } else if (status == "cancelled") {
-      return "Đã hủy";
-    }
-    return "Chờ xử lý";
-  }
-
   List<DataGridCell> buildLiquidationInvCells(LiquidationInventoryModel liquidation, int index) {
     final order = liquidation.order;
 
@@ -61,7 +48,7 @@ class LiquidationInvDataSource extends DataGridSource {
 
       DataGridCell<double>(columnName: "liquidationValue", value: liquidation.liquidationValue),
       DataGridCell<String>(columnName: "reason", value: liquidation.reason),
-      DataGridCell<String>(columnName: "status", value: formatStatus(liquidation.status)),
+      DataGridCell<String>(columnName: "status", value: liquidation.status),
 
       //hidden
       DataGridCell<int>(columnName: "liquidationId", value: liquidation.liquidationId),
@@ -102,6 +89,9 @@ class LiquidationInvDataSource extends DataGridSource {
             } else {
               alignment = Alignment.centerLeft;
               displayValue = value?.toString() ?? "";
+              if (dataCell.columnName == "status") {
+                displayValue = LiquidationInventoryModel.statusLabel(displayValue);
+              }
             }
 
             return formatDataTable(

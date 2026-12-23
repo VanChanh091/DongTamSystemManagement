@@ -2,6 +2,33 @@ import "package:dongtam/data/models/customer/customer_model.dart";
 import "package:dongtam/utils/helper/helper_model.dart";
 
 class CustomerPaymentModel {
+  static const String paymentDaily = "daily";
+  static const String paymentWeekly = "weekly";
+  static const String paymentMonthly = "monthly";
+  static const String paymentCustomDays = "custom_days";
+
+  static const List<String> paymentTypeValues = [
+    paymentDaily,
+    paymentWeekly,
+    paymentMonthly,
+    paymentCustomDays,
+  ];
+
+  static String paymentTypeLabel(String type) {
+    switch (type) {
+      case paymentDaily:
+        return "Theo ngày";
+      case paymentWeekly:
+        return "Theo tuần";
+      case paymentMonthly:
+        return "Theo tháng";
+      case paymentCustomDays:
+        return "Tùy chỉnh";
+      default:
+        return type;
+    }
+  }
+
   final int cusPaymentId;
   final double? debtCurrent;
   final double pendingOutboundDebt;

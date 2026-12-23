@@ -3,6 +3,64 @@ import "package:dongtam/data/models/user/user_user_model.dart";
 import "package:dongtam/utils/helper/helper_model.dart";
 
 class DebtDeductionRequestModel {
+  static const String statusPending = "pending";
+  static const String statusApproved = "approved";
+  static const String statusRejected = "rejected";
+  static const String statusCancelled = "cancelled";
+
+  static const List<String> statusValues = [
+    statusPending,
+    statusApproved,
+    statusRejected,
+    statusCancelled,
+  ];
+
+  static const String typeDebtDeduction = "DEBT_DEDUCTION";
+  static const String typeOrderDeposit = "ORDER_DEPOSIT";
+
+  static const String methodCash = "cash";
+  static const String methodBankTransfer = "bank_transfer";
+  static const String methodSurplus = "surplus";
+
+  static String statusLabel(String status) {
+    switch (status) {
+      case statusPending:
+        return "Chờ duyệt";
+      case statusApproved:
+        return "Đã duyệt";
+      case statusRejected:
+        return "Bị từ chối";
+      case statusCancelled:
+        return "Đã hủy";
+      default:
+        return status;
+    }
+  }
+
+  static String requestTypeLabel(String requestType) {
+    switch (requestType) {
+      case typeOrderDeposit:
+        return "Cọc đơn hàng";
+      case typeDebtDeduction:
+        return "Cấn trừ nợ";
+      default:
+        return requestType;
+    }
+  }
+
+  static String paymentMethodLabel(String method) {
+    switch (method) {
+      case methodCash:
+        return "Tiền mặt";
+      case methodBankTransfer:
+        return "Chuyển khoản";
+      case methodSurplus:
+        return "Trừ từ tiền dư";
+      default:
+        return method;
+    }
+  }
+
   final int requestId;
   final String requestType;
   final double amountRequested;

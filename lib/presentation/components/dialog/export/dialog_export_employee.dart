@@ -1,9 +1,11 @@
 import "dart:io";
 
+import "package:dongtam/data/models/employee/employee_company_info.dart";
 import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
 import "package:dongtam/service/employee_service.dart";
 import "package:dongtam/utils/handleError/show_snack_bar.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
+import "package:dongtam/utils/validation/validation_helper.dart";
 import "package:flutter/material.dart";
 import "package:intl/intl.dart";
 
@@ -17,8 +19,8 @@ class DialogExportEmployee extends StatefulWidget {
 }
 
 class _DialogExportEmployeeState extends State<DialogExportEmployee> {
-  final statusController = TextEditingController();
   final joinDateController = TextEditingController();
+  String selectedStatus = EmployeeCompanyInfoModel.statusWorking;
 
   DateTime? selectedDate;
   ValueNotifier<String?> selectedOption = ValueNotifier<String?>(null);
@@ -53,6 +55,11 @@ class _DialogExportEmployeeState extends State<DialogExportEmployee> {
   }
 
   void submit() async {
+    if (selectedOption.value == null) {
+      showSnackBarError(context, "Vui lòng chọn điều kiện xuất file");
+      return;
+    }
+
     if (selectedOption.value == "joinDate") {
       if (selectedDate == null) {
         showSnackBarError(context, "Vui lòng chọn thời gian");
@@ -66,7 +73,7 @@ class _DialogExportEmployeeState extends State<DialogExportEmployee> {
         message: "Đang xuất file...",
         task:
             () => EmployeeService().exportExcelEmployee(
-              status: selectedOption.value == "status" ? statusController.text : "",
+              status: selectedOption.value == "status" ? selectedStatus : null,
               joinDate: selectedOption.value == "joinDate" ? selectedDate : null,
               all: selectedOption.value == "all" ? true : false,
             ),
@@ -92,7 +99,6 @@ class _DialogExportEmployeeState extends State<DialogExportEmployee> {
   void dispose() {
     super.dispose();
     selectedOption.dispose();
-    statusController.dispose();
     joinDateController.dispose();
   }
 
@@ -125,17 +131,18 @@ class _DialogExportEmployeeState extends State<DialogExportEmployee> {
                 const SizedBox(height: 5),
 
                 if (value == "status") ...[
-                  TextFormField(
-                    controller: statusController,
-                    style: const TextStyle(fontSize: 15),
-                    decoration: InputDecoration(
-                      labelText: "Nhập tình trạng",
-                      labelStyle: const TextStyle(fontWeight: FontWeight.bold),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      floatingLabelBehavior: FloatingLabelBehavior.always,
-                      fillColor: Colors.white,
-                      filled: true,
+                  SizedBox(
+                    width: 250,
+                    child: ValidationHelper.dropdownForTypes<String>(
+                      items: EmployeeCompanyInfoModel.statusValues,
+                      type: selectedStatus,
+                      itemLabelBuilder: EmployeeCompanyInfoModel.statusLabel,
+                      onChanged: (val) {
+                        if (val == null) return;
+                        setState(() {
+                          selectedStatus = val;
+                        });
+                      },
                     ),
                   ),
                 ],

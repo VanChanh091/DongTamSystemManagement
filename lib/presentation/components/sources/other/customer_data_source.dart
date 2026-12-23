@@ -1,4 +1,5 @@
 import "package:dongtam/data/models/customer/customer_model.dart";
+import "package:dongtam/data/models/customer/customer_payment_model.dart";
 import "package:dongtam/data/models/order/order_model.dart";
 import "package:dongtam/utils/helper/build_color_row.dart";
 import "package:dongtam/utils/helper/style_table.dart";
@@ -88,21 +89,6 @@ class CustomerDatasource extends DataGridSource {
 
           return DataGridRow(cells: buildCustomerCells(entry.value, globalIndex));
         }).toList();
-  }
-
-  String getStatusVi(String type) {
-    switch (type) {
-      case "daily":
-        return "Theo ngày";
-      case "weekly":
-        return "Theo tuần";
-      case "monthly":
-        return "Theo tháng";
-      case "custom_days":
-        return "Tùy chỉnh";
-      default:
-        return type;
-    }
   }
 
   String getClosingDaysVi(dynamic rawValue) {
@@ -195,7 +181,7 @@ class CustomerDatasource extends DataGridSource {
             }
 
             if (dataCell.columnName == "paymentType") {
-              displayValue = getStatusVi(displayValue);
+              displayValue = CustomerPaymentModel.paymentTypeLabel(displayValue);
             } else if (dataCell.columnName == "closingDays") {
               displayValue = getClosingDaysVi(dataCell.value);
             }

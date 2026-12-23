@@ -8,6 +8,8 @@ const List<Map<String, dynamic>> _headerEmployee = [
   {"key": "employeeCode", "title": "Mã Nhân Viên"},
   {"key": "fullName", "title": "Tên Nhân Viên"},
   {"key": "joinDate", "title": "Ngày Vào Làm"},
+  {"key": "status", "title": "Tình Trạng"},
+
   {"key": "department", "title": "Bộ Phận"},
   {"key": "position", "title": "Chức Vụ"},
   {"key": "gender", "title": "Giới Tính"},
@@ -26,7 +28,6 @@ const List<Map<String, dynamic>> _headerEmployee = [
   {"key": "phoneNumber", "title": "Số Điện Thoại"},
   {"key": "emergencyPhone", "title": "SDT (Khẩn Cấp)"},
   {"key": "emergencyContact", "title": "Người LH (Khẩn Cấp)"},
-  {"key": "status", "title": "Tình Trạng"},
 
   //hidden
   {"key": "employeeId", "title": "", "visible": false},

@@ -112,23 +112,8 @@ class CustomerCreditDataSource extends DataGridSource {
     final status = getCellValue<String>(row, "status", "");
 
     Color rowColor = Colors.transparent;
-    if (status == "rejected") {
+    if (status == CustomerCreditRequestModel.statusRejected) {
       rowColor = Colors.red.withValues(alpha: 0.15);
-    }
-
-    String formatStatus(String status) {
-      switch (status) {
-        case "pending":
-          return "Chờ duyệt";
-        case "pending_admin":
-          return "Chờ Admin duyệt";
-        case "approved":
-          return "Đã duyệt";
-        case "rejected":
-          return "Bị từ chối";
-        default:
-          return status;
-      }
     }
 
     return DataGridRowAdapter(
@@ -190,7 +175,7 @@ class CustomerCreditDataSource extends DataGridSource {
             } else {
               displayValue = value?.toString() ?? "";
               if (dataCell.columnName == "status") {
-                displayValue = formatStatus(displayValue);
+                displayValue = CustomerCreditRequestModel.statusLabel(displayValue);
               }
             }
 

@@ -27,17 +27,6 @@ class SyntheticOrdersDataSource extends DataGridSource {
     buildDataCell();
   }
 
-  String formatStatus(String status) {
-    if (status == "accept") {
-      return "Chờ lên kế hoạch";
-    } else if (status == "planning") {
-      return "Đã lên kế hoạch";
-    } else if (status == "completed") {
-      return "Hoàn thành";
-    }
-    return "Chờ Duyệt";
-  }
-
   List<DataGridCell> buildOrderCells(OrderModel order, int index) {
     DataGridCell<num> buildCurrencyCell(String columnName, num value) {
       return DataGridCell<num>(columnName: columnName, value: value);
@@ -93,7 +82,7 @@ class SyntheticOrdersDataSource extends DataGridSource {
       DataGridCell(columnName: "staffOrder", value: order.user?.fullName ?? ""),
 
       DataGridCell<bool>(columnName: "isBox", value: order.isBox),
-      DataGridCell<String>(columnName: "status", value: formatStatus(order.status)),
+      DataGridCell<String>(columnName: "status", value: order.status),
     ];
   }
 
@@ -118,8 +107,7 @@ class SyntheticOrdersDataSource extends DataGridSource {
     final orderId = getCellValue<String>(row, "orderId", "");
 
     //get value cell
-    final statusCell = getCellValue<String>(row, "status", "");
-    final status = statusCell.toString().toLowerCase();
+    final status = getCellValue<String>(row, "status", "");
 
     final isSelected = selectedOrderIds.contains(orderId);
 
@@ -129,10 +117,10 @@ class SyntheticOrdersDataSource extends DataGridSource {
       backgroundColor = Colors.blue.withValues(alpha: 0.3);
     } else {
       switch (status) {
-        case "từ chối":
+        case OrderModel.statusReject:
           backgroundColor = Colors.red.withValues(alpha: 0.4);
           break;
-        case "đã lên kế hoạch":
+        case OrderModel.statusPlanning:
           backgroundColor = Colors.white;
           break;
         default:
@@ -159,6 +147,9 @@ class SyntheticOrdersDataSource extends DataGridSource {
             } else {
               alignment = Alignment.centerLeft;
               displayValue = value?.toString() ?? "";
+              if (dataCell.columnName == "status") {
+                displayValue = OrderModel.statusLabel(displayValue, forSynthetic: true);
+              }
             }
 
             return formatDataTable(label: displayValue, alignment: alignment, zoom: zoom);

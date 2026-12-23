@@ -156,19 +156,6 @@ class ObHistoryDataSource extends DataGridSource {
       backgroundColor = Colors.transparent;
     }
 
-    String getStatusVi(String status) {
-      switch (status) {
-        case "paid":
-          return "Đã Thanh Toán";
-        case "unpaid":
-          return "Chưa Thanh Toán";
-        case "partial":
-          return "Thanh Toán Một Phần";
-        default:
-          return status;
-      }
-    }
-
     return DataGridRowAdapter(
       color: backgroundColor,
       cells:
@@ -188,7 +175,7 @@ class ObHistoryDataSource extends DataGridSource {
               displayValue = value?.toString() ?? "";
 
               if (dataCell.columnName == "status") {
-                displayValue = getStatusVi(displayValue);
+                displayValue = OutboundHistoryModel.statusLabel(displayValue);
               }
 
               if (dataCell.columnName == "allocationHistory") {

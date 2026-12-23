@@ -139,25 +139,12 @@ class DeliveryEstimateDataSource extends DataGridSource {
     final status = getCellValue<String>(row, "delivered", "");
 
     Color rowColor = Colors.transparent;
-    if (status == "pending") {
+    if (status == PlanningPaperModel.deliveryStatusPending) {
       rowColor = Colors.orange.withValues(alpha: 0.3);
-    } else if (status == "planned") {
+    } else if (status == PlanningPaperModel.deliveryStatusPlanned) {
       rowColor = Colors.green.withValues(alpha: 0.3);
     } else {
       rowColor = Colors.transparent;
-    }
-
-    String getStatusVi(String status) {
-      switch (status) {
-        case "none":
-          return "";
-        case "pending":
-          return "Đã Đăng Ký";
-        case "planned":
-          return "Đã Xếp Xe";
-        default:
-          return status;
-      }
     }
 
     return DataGridRowAdapter(
@@ -179,7 +166,7 @@ class DeliveryEstimateDataSource extends DataGridSource {
               displayValue = value?.toString() ?? "";
 
               if (dataCell.columnName == "delivered") {
-                displayValue = getStatusVi(displayValue);
+                displayValue = PlanningPaperModel.deliveryPlannedLabel(displayValue);
               }
             }
 

@@ -3,6 +3,29 @@ import "package:dongtam/data/models/warehouse/outbound/outbound_detail_model.dar
 import "package:dongtam/utils/helper/helper_model.dart";
 
 class OutboundHistoryModel {
+  static const String statusPaid = "paid";
+  static const String statusUnpaid = "unpaid";
+  static const String statusPartial = "partial";
+
+  static const List<String> statusValues = [
+    statusPaid,
+    statusUnpaid,
+    statusPartial,
+  ];
+
+  static String statusLabel(String status) {
+    switch (status) {
+      case statusPaid:
+        return "Đã Thanh Toán";
+      case statusUnpaid:
+        return "Chưa Thanh Toán";
+      case statusPartial:
+        return "Thanh Toán Một Phần";
+      default:
+        return status;
+    }
+  }
+
   final int outboundId;
   final DateTime dateOutbound;
   final String outboundSlipCode;

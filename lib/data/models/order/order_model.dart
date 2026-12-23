@@ -13,6 +13,41 @@ import "package:flutter/widgets.dart";
 import "package:intl/intl.dart";
 
 class OrderModel {
+  static const String statusWaitingConfirm = "waiting_plan_confirm";
+  static const String statusPending = "pending";
+  static const String statusAccept = "accept";
+  static const String statusReject = "reject";
+  static const String statusPlanning = "planning";
+  static const String statusCompleted = "completed";
+
+  static const List<String> statusValues = [
+    statusWaitingConfirm,
+    statusPending,
+    statusAccept,
+    statusReject,
+    statusPlanning,
+    statusCompleted,
+  ];
+
+  static String statusLabel(String status, {bool forSynthetic = false}) {
+    switch (status) {
+      case statusWaitingConfirm:
+        return "Chờ xác nhận";
+      case statusPending:
+        return "Chờ Duyệt";
+      case statusAccept:
+        return forSynthetic ? "Chờ lên kế hoạch" : "Chấp nhận";
+      case statusReject:
+        return "Từ chối";
+      case statusPlanning:
+        return "Đã lên kế hoạch";
+      case statusCompleted:
+        return "Hoàn thành";
+      default:
+        return forSynthetic ? "Chờ Duyệt" : status;
+    }
+  }
+
   final String orderId;
   final String daoXa, dvt, status;
   final double lengthPaperCustomer, paperSizeCustomer;

@@ -122,29 +122,14 @@ class ScrapReportDataSource extends DataGridSource {
       backgroundColor = Colors.blue.withValues(alpha: 0.3);
     } else {
       switch (statusCell) {
-        case "pending":
+        case ScrapReportModel.statusPending:
           backgroundColor = Colors.yellow.withValues(alpha: 0.3);
           break;
-        case "rejected":
+        case ScrapReportModel.statusRejected:
           backgroundColor = Colors.red.withValues(alpha: 0.3);
           break;
         default:
           backgroundColor = Colors.transparent;
-      }
-    }
-
-    String getStatusVi(String status) {
-      switch (status) {
-        case "pending":
-          return "Chờ Xác Nhận";
-        case "confirmed":
-          return "Đã Xác Nhận";
-        case "rejected":
-          return "Bị Từ Chối";
-        case "allocated":
-          return "Đã Phân Bổ";
-        default:
-          return status;
       }
     }
 
@@ -168,7 +153,7 @@ class ScrapReportDataSource extends DataGridSource {
             }
 
             if (dataCell.columnName == "status") {
-              displayValue = getStatusVi(displayValue);
+              displayValue = ScrapReportModel.statusLabel(displayValue);
             }
 
             return formatDataTable(label: displayValue, alignment: alignment, zoom: zoom);

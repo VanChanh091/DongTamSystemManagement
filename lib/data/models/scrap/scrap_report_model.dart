@@ -1,6 +1,33 @@
 import "package:dongtam/utils/helper/helper_model.dart";
 
 class ScrapReportModel {
+  static const String statusPending = "pending";
+  static const String statusConfirmed = "confirmed";
+  static const String statusAllocated = "allocated";
+  static const String statusRejected = "rejected";
+
+  static const List<String> statusValues = [
+    statusPending,
+    statusConfirmed,
+    statusAllocated,
+    statusRejected,
+  ];
+
+  static String statusLabel(String status) {
+    switch (status) {
+      case statusPending:
+        return "Chờ Xác Nhận";
+      case statusConfirmed:
+        return "Đã Xác Nhận";
+      case statusRejected:
+        return "Bị Từ Chối";
+      case statusAllocated:
+        return "Đã Phân Bổ";
+      default:
+        return status;
+    }
+  }
+
   final int scrapId;
 
   final double? qtyForklift;

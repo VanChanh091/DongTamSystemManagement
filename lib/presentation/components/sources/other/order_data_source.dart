@@ -133,28 +133,11 @@ class OrderDataSource extends DataGridSource {
           ]
           : [],
 
-      DataGridCell(columnName: "status", value: formatStatus(order.status)),
+      DataGridCell(columnName: "status", value: order.status),
       DataGridCell(columnName: "rejectReason", value: order.rejectReason ?? ""),
       DataGridCell(columnName: "note", value: order.note ?? ""),
       DataGridCell(columnName: "orderImage", value: order.orderImage?.imageUrl ?? ""),
     ];
-  }
-
-  String formatStatus(String status) {
-    switch (status) {
-      case "waiting_plan_confirm":
-        return "Chờ KH xác nhận ngày giao";
-      case "pending":
-        return "Chờ Duyệt";
-      case "accept":
-        return "Chấp nhận";
-      case "reject":
-        return "Từ chối";
-      case "planning":
-        return "Đã lên kế hoạch";
-      default:
-        return status;
-    }
   }
 
   @override
@@ -257,20 +240,19 @@ class OrderDataSource extends DataGridSource {
     // Các cột văn bản thông thường
     else {
       displayValue = value?.toString() ?? "";
+      if (dataCell.columnName == "status") {
+        displayValue = OrderModel.statusLabel(displayValue);
+      }
     }
 
-    return formatDataTable(
-      label: displayValue,
-      alignment: alignment,
-      zoom: zoom,
-    );
+    return formatDataTable(label: displayValue, alignment: alignment, zoom: zoom);
   }
 
   @override
   DataGridRowAdapter buildRow(DataGridRow row) {
     //get value cell
     final orderId = getCellValue<String>(row, "orderId", "");
-    final status = getCellValue<String>(row, "status", "").toLowerCase();
+    final status = getCellValue<String>(row, "status", "");
 
     // Chọn màu nền theo status
     Color backgroundColor;
@@ -278,13 +260,13 @@ class OrderDataSource extends DataGridSource {
       backgroundColor = Colors.blue.withValues(alpha: 0.3);
     } else {
       switch (status) {
-        case "chờ kh xác nhận ngày giao":
+        case OrderModel.statusWaitingConfirm:
           backgroundColor = Colors.amber.withValues(alpha: 0.25);
           break;
-        case "từ chối":
+        case OrderModel.statusReject:
           backgroundColor = Colors.red.withValues(alpha: 0.4);
           break;
-        case "đã lên kế hoạch":
+        case OrderModel.statusPlanning:
           backgroundColor = Colors.white;
           break;
         default:

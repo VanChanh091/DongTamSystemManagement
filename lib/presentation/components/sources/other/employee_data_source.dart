@@ -1,4 +1,6 @@
 import "package:dongtam/data/models/employee/employee_basic_info.dart";
+import "package:dongtam/data/models/employee/employee_company_info.dart";
+import "package:dongtam/utils/helper/build_color_row.dart";
 import "package:dongtam/utils/helper/style_table.dart";
 import "package:flutter/material.dart";
 import "package:intl/intl.dart";
@@ -35,6 +37,8 @@ class EmployeeDataSource extends DataGridSource {
         columnName: "joinDate",
         value: companyInfo?.joinDate != null ? formatter.format(companyInfo!.joinDate!) : "",
       ),
+      DataGridCell<String>(columnName: "status", value: companyInfo?.status ?? ""),
+
       DataGridCell<String>(columnName: "department", value: companyInfo?.department ?? ""),
       DataGridCell<String>(columnName: "position", value: companyInfo?.position ?? ""),
       DataGridCell<String>(columnName: "gender", value: employee.gender),
@@ -63,7 +67,6 @@ class EmployeeDataSource extends DataGridSource {
         columnName: "emergencyContact",
         value: companyInfo?.emergencyContact ?? "",
       ),
-      DataGridCell<String>(columnName: "status", value: companyInfo?.status ?? ""),
 
       //hidden
       DataGridCell<int>(columnName: "employeeId", value: employee.employeeId),
@@ -86,21 +89,33 @@ class EmployeeDataSource extends DataGridSource {
 
   @override
   DataGridRowAdapter? buildRow(DataGridRow row) {
+    final status = getCellValue<String>(row, "status", "");
+
+    Color? rowColor;
+    if (status == EmployeeCompanyInfoModel.statusResigned) {
+      rowColor = Colors.red.withValues(alpha: 0.3);
+    } else if (status == EmployeeCompanyInfoModel.statusOnLeave) {
+      rowColor = Colors.orange.withValues(alpha: 0.3);
+    }
+
     return DataGridRowAdapter(
+      color: rowColor,
       cells:
           row.getCells().map<Widget>((dataCell) {
+            String displayValue = dataCell.value?.toString() ?? "";
+
             Alignment alignment;
             if (dataCell.value is num) {
               alignment = Alignment.centerRight;
             } else {
               alignment = Alignment.centerLeft;
+
+              if (dataCell.columnName == "status") {
+                displayValue = EmployeeCompanyInfoModel.statusLabel(displayValue);
+              }
             }
 
-            return formatDataTable(
-              label: dataCell.value?.toString() ?? "",
-              alignment: alignment,
-              zoom: zoom,
-            );
+            return formatDataTable(label: displayValue, alignment: alignment, zoom: zoom);
           }).toList(),
     );
   }

@@ -1,6 +1,29 @@
 import "package:intl/intl.dart";
 
 class EmployeeCompanyInfoModel {
+  static const String statusWorking = "working";
+  static const String statusOnLeave = "on_leave";
+  static const String statusResigned = "resigned";
+
+  static const List<String> statusValues = [
+    statusWorking,
+    statusOnLeave,
+    statusResigned,
+  ];
+
+  static String statusLabel(String status) {
+    switch (status) {
+      case statusWorking:
+        return "Đang làm việc";
+      case statusOnLeave:
+        return "Tạm nghỉ";
+      case statusResigned:
+        return "Nghỉ việc";
+      default:
+        return status;
+    }
+  }
+
   final int companyInfoId;
   final String employeeCode;
   final DateTime? joinDate;
@@ -33,7 +56,10 @@ class EmployeeCompanyInfoModel {
       position: json["position"] ?? "",
       emergencyPhone: json["emergencyPhone"] ?? "",
       emergencyContact: json["emergencyContact"] ?? "",
-      status: json["status"] ?? "",
+      status:
+          (json["status"]?.toString().isNotEmpty ?? false)
+              ? json["status"].toString()
+              : statusWorking,
     );
   }
 

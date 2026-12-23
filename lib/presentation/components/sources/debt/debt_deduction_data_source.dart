@@ -85,45 +85,6 @@ class DebtDeductionDataSource extends DataGridSource {
         }).toList();
   }
 
-  String _formatStatus(String status) {
-    switch (status) {
-      case "pending":
-        return "Chờ duyệt";
-      case "approved":
-        return "Đã duyệt";
-      case "rejected":
-        return "Bị từ chối";
-      case "cancelled":
-        return "Đã hủy";
-      default:
-        return status;
-    }
-  }
-
-  String _formatRequestType(String requestType) {
-    switch (requestType) {
-      case "ORDER_DEPOSIT":
-        return "Cọc đơn hàng";
-      case "DEBT_DEDUCTION":
-        return "Cấn trừ nợ";
-      default:
-        return requestType;
-    }
-  }
-
-  String _formatPaymentMethod(String method) {
-    switch (method) {
-      case "cash":
-        return "Tiền mặt";
-      case "bank_transfer":
-        return "Chuyển khoản";
-      case "surplus":
-        return "Trừ từ tiền dư";
-      default:
-        return method;
-    }
-  }
-
   @override
   Widget? buildGroupCaptionCellWidget(RowColumnIndex rowColumnIndex, String summaryValue) {
     // Bắt ngày và số item, không phân biệt hoa thường
@@ -159,7 +120,7 @@ class DebtDeductionDataSource extends DataGridSource {
     final requestId = row.getCells().firstWhere((cell) => cell.columnName == "requestId").value;
     final status = row.getCells().firstWhere((cell) => cell.columnName == "status").value;
     final isSelected = selectedRequestId == requestId;
-    final isRejected = status == "rejected";
+    final isRejected = status == DebtDeductionRequestModel.statusRejected;
 
     // Màu nền dòng: Nếu được chọn thì xanh, nếu bị từ chối thì nền đỏ nhạt nổi bật
     Color rowColor = Colors.transparent;
@@ -194,11 +155,11 @@ class DebtDeductionDataSource extends DataGridSource {
               displayValue = value?.toString() ?? "";
 
               if (dataCell.columnName == "status") {
-                displayValue = _formatStatus(displayValue);
+                displayValue = DebtDeductionRequestModel.statusLabel(displayValue);
               } else if (dataCell.columnName == "paymentMethod") {
-                displayValue = _formatPaymentMethod(displayValue);
+                displayValue = DebtDeductionRequestModel.paymentMethodLabel(displayValue);
               } else if (dataCell.columnName == "requestType") {
-                displayValue = _formatRequestType(displayValue);
+                displayValue = DebtDeductionRequestModel.requestTypeLabel(displayValue);
               }
             }
 

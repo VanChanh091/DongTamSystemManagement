@@ -8,6 +8,33 @@ import "package:dongtam/utils/helper/helper_model.dart";
 import "package:flutter/material.dart";
 
 class PlanningPaperModel {
+  static const String deliveryStatusNone = "none";
+  static const String deliveryStatusPending = "pending";
+  static const String deliveryStatusPlanned = "planned";
+  static const String deliveryStatusDelivered = "delivered";
+
+  static const List<String> deliveryPlannedValues = [
+    deliveryStatusNone,
+    deliveryStatusPending,
+    deliveryStatusPlanned,
+    deliveryStatusDelivered,
+  ];
+
+  static String deliveryPlannedLabel(String status) {
+    switch (status) {
+      case deliveryStatusNone:
+        return "";
+      case deliveryStatusPending:
+        return "Đã Đăng Ký";
+      case deliveryStatusPlanned:
+        return "Đã Xếp Xe";
+      case deliveryStatusDelivered:
+        return "Đã Giao";
+      default:
+        return status;
+    }
+  }
+
   final int planningId;
   final DateTime? dayStart, dayCompleted;
   final TimeOfDay? timeRunning, timeStart;
