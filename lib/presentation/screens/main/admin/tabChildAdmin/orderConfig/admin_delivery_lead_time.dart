@@ -490,9 +490,12 @@ class _AdminDeliveryLeadTimeState extends State<AdminDeliveryLeadTime> {
                   ),
                   DataCell(
                     !isPaper
-                        ? Text(
-                          item.category == "ROLL_PAPER" ? "2" : "-",
-                          style: const TextStyle(fontSize: 15),
+                        ? Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                          child: Text(
+                            item.category == "ROLL_PAPER" ? "2" : "-",
+                            style: const TextStyle(fontSize: 15),
+                          ),
                         )
                         : styleCellAdmin(
                           text: item.layerCount?.toString() ?? "",

@@ -9,13 +9,12 @@ import 'package:dongtam/presentation/screens/main/admin/admin_action_plan.dart';
 import 'package:dongtam/presentation/screens/main/admin/admin_criteria.dart';
 import 'package:dongtam/presentation/screens/main/admin/admin_mange_user.dart';
 import 'package:dongtam/presentation/screens/main/admin/admin_order.dart';
-import 'package:dongtam/presentation/screens/main/admin/admin_vehicle.dart';
 import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_box.dart';
 import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_criteria_check.dart';
-import 'package:dongtam/presentation/screens/main/admin/tabChildAdmin/orderConfig/admin_delivery_lead_time.dart';
 import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper.dart';
 import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper_code.dart';
 import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper_type.dart';
+import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_delivery_time.dart';
 import 'package:dongtam/presentation/screens/main/customer/customer.dart';
 import 'package:dongtam/presentation/screens/main/dashboard/dashboard.dart';
 import 'package:dongtam/presentation/screens/main/debt/customer_credit_request.dart';
@@ -315,17 +314,14 @@ class AppMenuCatalog {
   );
 
   // --- ADMIN ---
-  LeafMenuConfig adminDeliveryLeadTime([PageRule? rule]) =>
-      _leaf(Icons.schedule_rounded, "Thời Gian Giao Hàng", page: AdminDeliveryLeadTime, rule: rule);
+  LeafMenuConfig vehicleAnddeliveryTime([PageRule? rule]) =>
+      _leaf(Icons.gif_box, "Thời Gian và Xe GH", page: TopTabDeliveryTime, rule: rule);
 
   LeafMenuConfig adminPaper([PageRule? rule]) =>
       _leaf(Icons.gif_box, "Máy Sóng và Phế Liệu", page: TopTabAdminPaper, rule: rule);
 
   LeafMenuConfig adminBox([PageRule? rule]) =>
       _leaf(Icons.gif_box, "In Ấn và Phế Liệu", page: TopTabAdminBox, rule: rule);
-
-  LeafMenuConfig adminVehicle([PageRule? rule]) =>
-      _leaf(Symbols.directions_car, "Xe Giao Hàng", page: AdminVehicle, rule: rule);
 
   LeafMenuConfig adminUser([PageRule? rule]) =>
       _leaf(Icons.people, "Người Dùng", page: AdminMangeUser, rule: rule);

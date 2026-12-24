@@ -1,6 +1,7 @@
 import "package:dongtam/presentation/screens/main/admin/admin_action_plan.dart";
 import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper_code.dart";
 import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper_type.dart";
+import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_delivery_time.dart";
 import "package:dongtam/presentation/screens/main/debt/customer_credit_request.dart";
 import "package:dongtam/presentation/screens/main/debt/debt_deduction_request.dart";
 import "package:dongtam/presentation/screens/main/planning/requirement/paper_requirements.dart";
@@ -36,7 +37,6 @@ import "package:dongtam/presentation/screens/main/admin/admin_order.dart";
 import "package:dongtam/presentation/screens/main/employee/employee.dart";
 import "package:dongtam/presentation/screens/main/customer/customer.dart";
 import "package:dongtam/presentation/screens/main/dashboard/dashboard.dart";
-import "package:dongtam/presentation/screens/main/admin/admin_vehicle.dart";
 import "package:dongtam/presentation/screens/main/order/top_tab_order.dart";
 import "package:dongtam/presentation/screens/main/admin/admin_criteria.dart";
 import "package:dongtam/presentation/screens/main/admin/admin_mange_user.dart";
@@ -55,7 +55,6 @@ import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_box
 import "package:dongtam/presentation/screens/main/warehouse/liquidation_inventory.dart";
 import "package:dongtam/presentation/screens/main/delivery/delivery_estimate_time.dart";
 import "package:dongtam/presentation/screens/main/delivery/delivery_prepare_goods.dart";
-import "package:dongtam/presentation/screens/main/admin/tabChildAdmin/orderConfig/admin_delivery_lead_time.dart";
 import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper.dart";
 import "package:dongtam/presentation/screens/main/QC/waitingCheck/waiting_check_box.dart";
 import "package:dongtam/presentation/screens/main/manufacture/box_production.dart";
@@ -161,11 +160,10 @@ class _HomePageState extends State<HomePage> {
       TopTabInspectionCheck(),
       LiquidationInventory(),
       Employee(),
-      AdminDeliveryLeadTime(),
       TopTabAdminPaper(),
       TopTabAdminBox(),
-      AdminVehicle(),
       AdminMangeUser(),
+      TopTabDeliveryTime(),
       TopTabAdminPaperType(),
       TopTabAdminPaperCode(),
       AdminCriteria(),
