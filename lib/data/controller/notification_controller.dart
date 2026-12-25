@@ -114,6 +114,21 @@ class NotificationController extends GetxController {
     }
   }
 
+  // Đánh dấu đã đọc 1 thông báo (vd khi bấm "Xem & Xác nhận" điều hướng)
+  Future<void> markNotificationAsRead(NotificationModel notif) async {
+    try {
+      final isSuccess = await NotificationService().confirmRequestChanging(
+        notificationId: notif.notificationId,
+      );
+      if (isSuccess) {
+        notifications.removeWhere((n) => n.notificationId == notif.notificationId);
+        _updateUnreadCount();
+      }
+    } catch (e) {
+      AppLogger.e("❌ Lỗi đánh dấu đã đọc thông báo", error: e);
+    }
+  }
+
   // Xác nhận nhanh hàng loạt thông báo (gọi 1 API batch)
   Future<void> quickConfirmNotifications({
     required BuildContext context,

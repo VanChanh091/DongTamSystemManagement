@@ -383,6 +383,7 @@ Widget buildNotificationActionButtons({
           "Xem & Xác nhận",
           const Color(0xFFE2C626),
           () {
+            controller.markNotificationAsRead(notif);
             Get.back();
             Get.find<SidebarController>()
                 .openWaitingForPlanning(filter: OrderModel.statusWaitingConfirm);

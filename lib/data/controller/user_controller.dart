@@ -43,8 +43,11 @@ class UserController extends GetxController {
 
   bool get isPlanConfirmUser =>
       department.value.toLowerCase() == "operation" && permissions.contains("plan");
-  bool get canViewPlanConfirm => isAdmin || isAuditor || isPlanConfirmUser;
-  bool get canHandlePlanConfirm => !isAuditor && (isAdmin || isPlanConfirmUser);
+
+  bool get canViewPlanConfirm =>
+      isAdmin || isAuditor || isPlanConfirmUser; // Cho phép xem dữ liệu kế hoạch xác nhận
+  bool get canHandlePlanConfirm =>
+      !isAuditor && (isAdmin || isPlanConfirmUser); // Cho phép thao tác dữ liệu kế hoạch xác nhận
 
   bool hasAnyPermission({required List<String> permissions}) {
     if (isAuditor) return false;
