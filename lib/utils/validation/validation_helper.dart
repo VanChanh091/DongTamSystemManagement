@@ -171,6 +171,7 @@ class ValidationHelper {
       controller: controller,
       icon: icon,
       readOnly: readOnly,
+      enabled: enabled,
       onTap: onTap,
       isCalculate: isCalculate,
       validator: (value) {
@@ -180,7 +181,7 @@ class ValidationHelper {
           "Mã Đơn Hàng",
           "Ngày Yêu Cầu Giao",
           "Số Lượng Tính Tiền",
-          "Khổ Khách Đặt (cm)",
+          "Khổ Tính Tiền (cm)",
           "Số Con",
           "Đơn Giá (M2)",
         ];

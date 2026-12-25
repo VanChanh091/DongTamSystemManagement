@@ -15,6 +15,9 @@ import "package:get/get.dart";
 import "package:flutter/material.dart";
 import "package:google_fonts/google_fonts.dart";
 import "package:dongtam/service/auth_service.dart";
+import "package:dongtam/service/customer_service.dart";
+import "package:dongtam/service/order_service.dart";
+import "package:dongtam/service/product_service.dart";
 import "package:dongtam/socket/socket_service.dart";
 import "package:page_transition/page_transition.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
@@ -345,8 +348,11 @@ class _HomePageState extends State<HomePage> {
         }
       }
 
-      // Dọn dẹp dữ liệu controller trước khi xoá khỏi memory
+      // Dọn dẹp dữ liệu controller & cache in-memory trước khi xoá khỏi memory
       badgesController.clearAllBadge();
+      CustomerService.invalidateAllCustomersCache();
+      ProductService.invalidateAllProductsCache();
+      OrderService.invalidatePaperCodeCache();
 
       final secureStorage = SecureStorageService();
       await secureStorage.clearAll();

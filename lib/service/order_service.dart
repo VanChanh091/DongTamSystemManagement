@@ -12,6 +12,16 @@ import 'package:http_parser/http_parser.dart';
 class OrderService {
   final Dio dioService = DioClient().dio;
 
+  static const Duration _paperCodeCacheTtl = Duration(minutes: 5);
+  static List<PaperClassificationItem>? _cachedPaperCodes;
+  static DateTime? _paperCodeFetchedAt;
+  static Future<List<PaperClassificationItem>>? _inFlightPaperCodes;
+
+  static void invalidatePaperCodeCache() {
+    _cachedPaperCodes = null;
+    _paperCodeFetchedAt = null;
+  }
+
   //========================= ORDER AUTOCOMPLETE ==============================
   Future<List<OrderModel>> getOrderIdRaw({required String orderId}) async {
     return HelperService().fetchingData<OrderModel>(
@@ -30,11 +40,37 @@ class OrderService {
   }
 
   //======================= PAPER CODE FOR STRUCTURE ==========================
-  Future<List<PaperClassificationItem>> getPaperCodeForStructure() async {
-    return HelperService().fetchingData<PaperClassificationItem>(
-      endpoint: "order/paper-code",
-      fromJson: (json) => PaperClassificationItem.fromJson(json),
-    );
+  Future<List<PaperClassificationItem>> getPaperCodeForStructure({
+    bool forceRefresh = false,
+  }) async {
+    final now = DateTime.now();
+    if (!forceRefresh &&
+        _cachedPaperCodes != null &&
+        _paperCodeFetchedAt != null &&
+        now.difference(_paperCodeFetchedAt!) < _paperCodeCacheTtl) {
+      return _cachedPaperCodes!;
+    }
+
+    if (!forceRefresh && _inFlightPaperCodes != null) {
+      return _inFlightPaperCodes!;
+    }
+
+    final future = () async {
+      try {
+        final items = await HelperService().fetchingData<PaperClassificationItem>(
+          endpoint: "order/paper-code",
+          fromJson: (json) => PaperClassificationItem.fromJson(json),
+        );
+        _cachedPaperCodes = items;
+        _paperCodeFetchedAt = DateTime.now();
+        return items;
+      } finally {
+        _inFlightPaperCodes = null;
+      }
+    }();
+
+    _inFlightPaperCodes = future;
+    return future;
   }
 
   //=============================== ORDER ====================================

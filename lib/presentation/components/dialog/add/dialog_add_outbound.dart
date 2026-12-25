@@ -323,6 +323,9 @@ class _OutBoundDialogState extends State<OutBoundDialog> {
         "INVENTORY_NOT_FOUND" => e.message!,
         "DELIVERY_ITEM_NOT_FOUND" => e.message!,
         "OUTBOUND_ALREADY_PAID" => e.message!,
+        "OUTBOUND_PAYMENT_EXCEEDED" => e.message!,
+        "OUTBOUND_NOT_FOUND" => e.message!,
+        "ORDER_NOT_FOUND" => e.message!,
         _ => "Có lỗi xảy ra, vui lòng thử lại",
       };
 

@@ -1,6 +1,7 @@
 import 'package:dongtam/data/controller/sidebar_controller.dart';
 import 'package:dongtam/data/controller/unsaved_change_controller.dart';
 import 'package:dongtam/data/controller/user_controller.dart';
+import 'package:dongtam/presentation/screens/main/planning/waiting_for_planing.dart';
 import 'package:dongtam/utils/helper/home/leaf_menu_config.dart';
 import 'package:dongtam/utils/helper/warning_unsaved_change.dart';
 import 'package:flutter/material.dart';
@@ -37,6 +38,7 @@ class _SidebarThreeLevelState extends State<SidebarThreeLevel> {
     final Map<Type, int> pageTypeToIndex = {
       for (int i = 0; i < widget.pages.length; i++) widget.pages[i].runtimeType: i,
     };
+    sidebarController.waitingPlanPageIndex = pageTypeToIndex[WaitingForPlanning];
 
     return Obx(() {
       final selectedIndex = sidebarController.selectedIndex.value;

@@ -37,6 +37,18 @@ class _PasteImageOrderState extends State<PasteImageOrder> {
     _currentIsDelete = widget.initialIsDelete;
   }
 
+  @override
+  void didUpdateWidget(covariant PasteImageOrder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialImage != widget.initialImage ||
+        oldWidget.initialImageUrl != widget.initialImageUrl ||
+        oldWidget.initialIsDelete != widget.initialIsDelete) {
+      _currentBytes = widget.initialImage;
+      _currentUrl = widget.initialImageUrl;
+      _currentIsDelete = widget.initialIsDelete;
+    }
+  }
+
   void _updateState(Uint8List? bytes, String? url, bool isDelete) {
     setState(() {
       _currentBytes = bytes;
@@ -74,7 +86,7 @@ class _PasteImageOrderState extends State<PasteImageOrder> {
         const SingleActivator(LogicalKeyboardKey.keyV, meta: true): _handlePaste, // Cho máy Mac
       },
       child: Focus(
-        autofocus: true, //focus phím tắt
+        autofocus: false,
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,

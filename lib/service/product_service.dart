@@ -12,6 +12,47 @@ import 'dart:convert';
 class ProductService {
   final Dio dioService = DioClient().dio;
 
+  static const Duration _cacheTtl = Duration(minutes: 2);
+  static List<ProductModel>? _cachedAllProducts;
+  static DateTime? _cacheFetchedAt;
+  static Future<List<ProductModel>>? _inFlightAllProducts;
+
+  static void invalidateAllProductsCache() {
+    _cachedAllProducts = null;
+    _cacheFetchedAt = null;
+  }
+
+  /// Lấy toàn bộ sản phẩm có cache in-memory để tránh gọi noPaging lặp lại khi mở dialog.
+  Future<List<ProductModel>> getCachedAllProducts({bool forceRefresh = false}) async {
+    final now = DateTime.now();
+    if (!forceRefresh &&
+        _cachedAllProducts != null &&
+        _cacheFetchedAt != null &&
+        now.difference(_cacheFetchedAt!) < _cacheTtl) {
+      return _cachedAllProducts!;
+    }
+
+    if (!forceRefresh && _inFlightAllProducts != null) {
+      return _inFlightAllProducts!;
+    }
+
+    final future = () async {
+      try {
+        final result = await getProducts(noPaging: true);
+        final list = result["products"];
+        final products = list is List<ProductModel> ? list : <ProductModel>[];
+        _cachedAllProducts = products;
+        _cacheFetchedAt = DateTime.now();
+        return products;
+      } finally {
+        _inFlightAllProducts = null;
+      }
+    }();
+
+    _inFlightAllProducts = future;
+    return future;
+  }
+
   // get all and search
   Future<Map<String, dynamic>> getProducts({
     String? field,
@@ -65,6 +106,7 @@ class ProductService {
         ),
       );
 
+      invalidateAllProductsCache();
       return true;
     } on DioException catch (e) {
       HelperService().handleDioException(e, "Lỗi khi thêm dữ liệu");
@@ -106,6 +148,7 @@ class ProductService {
         ),
       );
 
+      invalidateAllProductsCache();
       return true;
     } catch (e, s) {
       AppLogger.e("Failed to update product", error: e, stackTrace: s);
@@ -115,10 +158,12 @@ class ProductService {
 
   //delete product
   Future<bool> deleteProduct({required String productId}) async {
-    return HelperService().deleteItem(
+    final ok = await HelperService().deleteItem(
       endpoint: "product",
       queryParameters: {'productId': productId},
     );
+    if (ok) invalidateAllProductsCache();
+    return ok;
   }
 
   //export product

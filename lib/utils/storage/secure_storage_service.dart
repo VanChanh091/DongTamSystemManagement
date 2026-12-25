@@ -3,21 +3,47 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 class SecureStorageService {
   final FlutterSecureStorage _storage = FlutterSecureStorage();
 
+  static String? _cachedToken;
+  static bool _tokenLoaded = false;
+  static Future<String?>? _inFlightTokenRead;
+
   //clear data
   Future<void> clearAll() async {
+    _cachedToken = null;
+    _tokenLoaded = false;
+    _inFlightTokenRead = null;
     await _storage.deleteAll();
   }
 
   //============================TOKEN=================================
   Future<void> saveToken(String token) async {
+    _cachedToken = token;
+    _tokenLoaded = true;
     await _storage.write(key: "auth_token", value: token);
   }
 
   Future<String?> getToken() async {
-    return await _storage.read(key: "auth_token");
+    if (_tokenLoaded) return _cachedToken;
+    if (_inFlightTokenRead != null) return _inFlightTokenRead;
+
+    final future = _storage.read(key: "auth_token").then((value) {
+      _cachedToken = value;
+      _tokenLoaded = true;
+      _inFlightTokenRead = null;
+      return value;
+    }).catchError((Object error) {
+      _inFlightTokenRead = null;
+      throw error;
+    });
+
+    _inFlightTokenRead = future;
+    return future;
   }
 
   Future<void> deleteToken() async {
+    _cachedToken = null;
+    _tokenLoaded = true;
+    _inFlightTokenRead = null;
     await _storage.delete(key: "auth_token");
   }
 

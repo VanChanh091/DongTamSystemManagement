@@ -176,6 +176,17 @@ class OrderModel {
     matE2: matE2,
   );
 
+  bool get isRejectedByPlan =>
+      status == "reject" && latestDeliveryConfirmation?.isRejected == true;
+
+  DateTime? get rejectedPlanShippingDate =>
+      isRejectedByPlan
+          ? (latestDeliveryConfirmation?.requestedShippingDate ?? dateRequestShipping)
+          : null;
+
+  String? get rejectedPlanReason =>
+      isRejectedByPlan ? (latestDeliveryConfirmation?.rejectReason ?? rejectReason) : null;
+
   //listener
   static VoidCallback listenerForFieldNeed(
     TextEditingController fieldController,

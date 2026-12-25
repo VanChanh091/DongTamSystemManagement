@@ -634,14 +634,6 @@ class AdminOrderDetailPanel extends StatelessWidget {
                                 bgColor: Colors.teal.shade50,
                                 textColor: Colors.teal.shade700,
                               ),
-                            if (order.latestDeliveryConfirmation?.isConfirmed == true)
-                              _buildBadgeChip(
-                                label:
-                                    "KH xác nhận giao gấp (${order.latestDeliveryConfirmation?.handledBy ?? ''})",
-                                icon: Icons.verified_outlined,
-                                bgColor: const Color(0xFFECFDF5),
-                                textColor: const Color(0xFF065F46),
-                              ),
                           ],
                         ),
                         const SizedBox(height: 4),

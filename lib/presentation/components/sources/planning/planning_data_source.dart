@@ -29,8 +29,13 @@ class PlanningDataSource extends DataGridSource {
       DataGridCell<int>(columnName: "index", value: index + 1),
       DataGridCell<String>(columnName: "orderId", value: order.orderId),
 
-      buildDateCell(columnName: "dayReceiveOrder", value: order.dayReceiveOrder!),
-      buildDateCell(columnName: "dateRequestShipping", value: order.dateRequestShipping!),
+      buildDateCell(columnName: "dayReceiveOrder", value: order.dayReceiveOrder),
+      buildDateCell(
+        columnName: "dateRequestShipping",
+        value:
+            order.dateRequestShipping ??
+            order.latestDeliveryConfirmation?.requestedShippingDate,
+      ),
 
       DataGridCell<String>(columnName: "customerName", value: order.customer?.customerName ?? ""),
       DataGridCell<String>(columnName: "typeProduct", value: order.product?.typeProduct ?? ""),
@@ -97,7 +102,18 @@ class PlanningDataSource extends DataGridSource {
               displayValue = value?.toString() ?? "";
             }
 
-            return formatDataTable(label: displayValue, alignment: alignment, zoom: zoom);
+            final isExpectedDate =
+                dataCell.columnName == "dateRequestShipping" && displayValue.isNotEmpty;
+
+            return formatDataTable(
+              label: displayValue,
+              alignment: alignment,
+              textStyle:
+                  isExpectedDate
+                      ? const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF15803D))
+                      : null,
+              zoom: zoom,
+            );
           }).toList(),
     );
   }

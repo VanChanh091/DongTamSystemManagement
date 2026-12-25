@@ -1,11 +1,13 @@
 import "package:dongtam/data/controller/badges_controller.dart";
 import "package:dongtam/data/controller/theme_controller.dart";
 import "package:dongtam/data/controller/user_controller.dart";
+import "package:dongtam/data/models/customer/customer_model.dart";
 import "package:dongtam/data/models/order/order_model.dart";
 import "package:dongtam/presentation/components/dialog/add/dialog_add_orders.dart";
 import "package:dongtam/presentation/components/headerTable/other/header_table_order.dart";
 import "package:dongtam/presentation/components/shared/other/slider_zoom.dart";
 import "package:dongtam/presentation/components/sources/other/order_data_source.dart";
+import "package:dongtam/service/customer_service.dart";
 import "package:dongtam/service/order_service.dart";
 import "package:dongtam/presentation/components/shared/animation/animated_button.dart";
 import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
@@ -57,6 +59,7 @@ class _OrderRejectAndPendingState extends State<OrderRejectAndPending> {
   void initState() {
     super.initState();
     loadOrders(ownOnly: isSeenOrder);
+    CustomerService().getCachedAllCustomers().catchError((_) => <CustomerModel>[]);
 
     isManager = userController.canAccess(roles: ["manager", "admin"]);
     isSale = userController.canAccess(departments: ["Sale"], requireDept: true);

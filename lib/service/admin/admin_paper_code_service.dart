@@ -4,6 +4,7 @@ import 'package:dongtam/data/models/admin/paperCode/paper_classification_model.d
 import 'package:dongtam/data/models/admin/paperCode/paper_type_model.dart';
 import 'package:dongtam/data/models/admin/paperCode/supplier_model.dart';
 import 'package:dongtam/data/models/admin/paperCode/supplier_paper_code_model.dart';
+import 'package:dongtam/service/order_service.dart';
 import 'package:dongtam/utils/handleError/dio_client.dart';
 import 'package:dongtam/utils/helper/helper_service.dart';
 
@@ -19,7 +20,9 @@ class AdminPaperCodeService {
   }
 
   Future<bool> createSupplier({required Map<String, dynamic> supplierData}) async {
-    return HelperService().addItem(endpoint: 'admin/suppliers', body: supplierData);
+    final ok = await HelperService().addItem(endpoint: 'admin/suppliers', body: supplierData);
+    if (ok) OrderService.invalidatePaperCodeCache();
+    return ok;
   }
 
   Future<bool> handleUpdateSupplier({
@@ -27,11 +30,13 @@ class AdminPaperCodeService {
     required String action,
     Map<String, dynamic>? supplierUpdate,
   }) async {
-    return HelperService().updateItem(
+    final ok = await HelperService().updateItem(
       endpoint: 'admin/suppliers',
       queryParameters: {"supplierId": supplierId, "action": action},
       body: {if (supplierUpdate != null) ...supplierUpdate},
     );
+    if (ok) OrderService.invalidatePaperCodeCache();
+    return ok;
   }
 
   //=============================== PAPER TYPE ======================================
@@ -94,19 +99,23 @@ class AdminPaperCodeService {
   Future<bool> createSupplierPaperCode({
     required List<Map<String, dynamic>> supplierPaperCodeData,
   }) async {
-    return HelperService().addItem(
+    final ok = await HelperService().addItem(
       endpoint: 'admin/supplier-paper-codes',
       body: supplierPaperCodeData,
     );
+    if (ok) OrderService.invalidatePaperCodeCache();
+    return ok;
   }
 
   Future<bool> updateSupplierPaperCode({
     required List<Map<String, dynamic>> supplierPaperCodeData,
   }) async {
-    return HelperService().updateItem(
+    final ok = await HelperService().updateItem(
       endpoint: 'admin/supplier-paper-codes',
       body: supplierPaperCodeData,
     );
+    if (ok) OrderService.invalidatePaperCodeCache();
+    return ok;
   }
 
   //============================PAPER CLASSIFICATION ================================
@@ -126,18 +135,22 @@ class AdminPaperCodeService {
   Future<bool> createPaperClassification({
     required List<Map<String, dynamic>> paperClassificationData,
   }) async {
-    return HelperService().addItem(
+    final ok = await HelperService().addItem(
       endpoint: 'admin/paper-classifications',
       body: paperClassificationData,
     );
+    if (ok) OrderService.invalidatePaperCodeCache();
+    return ok;
   }
 
   Future<bool> updatePaperClassification({
     required List<Map<String, dynamic>> paperClassificationData,
   }) async {
-    return HelperService().updateItem(
+    final ok = await HelperService().updateItem(
       endpoint: 'admin/paper-classifications',
       body: paperClassificationData,
     );
+    if (ok) OrderService.invalidatePaperCodeCache();
+    return ok;
   }
 }

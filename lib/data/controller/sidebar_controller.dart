@@ -7,6 +7,21 @@ class SidebarController extends GetxController {
   // Map lưu trạng thái đóng/mở của các menu phòng ban/nhóm
   var expansionStates = <String, bool>{}.obs;
 
+  // Trigger điều hướng vào WaitingForPlanning kèm filter (vd từ notification)
+  int? waitingPlanPageIndex;
+  final waitingPlanFilter = RxnString();
+  final waitingPlanNavSeq = 0.obs;
+
+  void openWaitingForPlanning({required String filter}) {
+    if (waitingPlanPageIndex != null) {
+      selectedIndex.value = waitingPlanPageIndex!;
+    }
+    waitingPlanFilter.value = filter;
+    waitingPlanNavSeq.value++;
+  }
+
+  void clearWaitingPlanFilter() => waitingPlanFilter.value = null;
+
   void changePage({required int index, String? menuKey}) {
     selectedIndex.value = index;
     if (menuKey != null) {
@@ -18,6 +33,9 @@ class SidebarController extends GetxController {
     selectedIndex.value = 0;
     activeMenuKey.value = "Dashboard";
     expansionStates.clear();
+    waitingPlanPageIndex = null;
+    waitingPlanFilter.value = null;
+    waitingPlanNavSeq.value = 0;
   }
 
   /// Kiểm tra menu (phòng ban / nhóm) có đang mở không

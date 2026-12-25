@@ -6,7 +6,6 @@ import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/utils/handleError/api_exception.dart";
 import "package:dongtam/utils/handleError/dio_client.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
-import "package:dongtam/utils/storage/secure_storage_service.dart";
 import "package:file_picker/file_picker.dart";
 import "package:get/get.dart" hide FormData, MultipartFile;
 
@@ -56,14 +55,10 @@ class HelperService {
     String? listKey,
   }) async {
     try {
-      final token = await SecureStorageService().getToken();
-
       final response = await dioService.get(
         "/api/$endpoint",
         queryParameters: queryParameters,
-        options: Options(
-          headers: {"Authorization": "Bearer $token", "Content-Type": "application/json"},
-        ),
+        options: Options(headers: {"Content-Type": "application/json"}),
       );
 
       final data = response.data;
@@ -101,14 +96,10 @@ class HelperService {
     Map<String, dynamic> queryParameters = const {},
   }) async {
     try {
-      final token = await SecureStorageService().getToken();
-
       final response = await dioService.get(
         "/api/$endpoint",
         queryParameters: queryParameters,
-        options: Options(
-          headers: {"Authorization": "Bearer $token", "Content-Type": "application/json"},
-        ),
+        options: Options(headers: {"Content-Type": "application/json"}),
       );
 
       final data = response.data["data"] as List;
@@ -126,14 +117,10 @@ class HelperService {
     required T Function(Map<String, dynamic>) fromJson,
   }) async {
     try {
-      final token = await SecureStorageService().getToken();
-
       final response = await dioService.get(
         "/api/$endpoint",
         queryParameters: queryParameters,
-        options: Options(
-          headers: {"Authorization": "Bearer $token", "Content-Type": "application/json"},
-        ),
+        options: Options(headers: {"Content-Type": "application/json"}),
       );
 
       final data = response.data["data"];
@@ -156,14 +143,10 @@ class HelperService {
     required T Function(dynamic json) parser,
   }) async {
     try {
-      final token = await SecureStorageService().getToken();
-
       final response = await dioService.get(
         "/api/$endpoint",
         queryParameters: queryParameters,
-        options: Options(
-          headers: {"Authorization": "Bearer $token", "Content-Type": "application/json"},
-        ),
+        options: Options(headers: {"Content-Type": "application/json"}),
       );
 
       final rawData = response.data;
@@ -187,15 +170,11 @@ class HelperService {
     dynamic body, //tự động parse body thành Map<String, dynamic> nếu là object, hỗ trợ cả List
   }) async {
     try {
-      final token = await SecureStorageService().getToken();
-
       await dioService.post(
         "/api/$endpoint",
         queryParameters: queryParameters,
         data: body,
-        options: Options(
-          headers: {"Authorization": "Bearer $token", "Content-Type": "application/json"},
-        ),
+        options: Options(headers: {"Content-Type": "application/json"}),
       );
 
       return true;
@@ -215,15 +194,11 @@ class HelperService {
     dynamic body,
   }) async {
     try {
-      final token = await SecureStorageService().getToken();
-
       await dioService.put(
         "/api/$endpoint",
         queryParameters: queryParameters,
         data: body,
-        options: Options(
-          headers: {"Authorization": "Bearer $token", "Content-Type": "application/json"},
-        ),
+        options: Options(headers: {"Content-Type": "application/json"}),
       );
 
       return true;
@@ -242,17 +217,10 @@ class HelperService {
     required Map<String, dynamic> queryParameters,
   }) async {
     try {
-      final token = await SecureStorageService().getToken();
-      if (token == null) {
-        throw Exception("Token not found");
-      }
-
       await dioService.delete(
         "/api/$endpoint",
         queryParameters: queryParameters,
-        options: Options(
-          headers: {"Authorization": "Bearer $token", "Content-Type": "application/json"},
-        ),
+        options: Options(headers: {"Content-Type": "application/json"}),
       );
       return true;
     } on DioException catch (e) {

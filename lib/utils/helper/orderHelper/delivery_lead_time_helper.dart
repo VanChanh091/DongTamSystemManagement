@@ -8,7 +8,6 @@ class DeliveryLeadTimeResult {
   final int paperDays;
   final int boxDays;
   final int minRequiredDays;
-  final double workingDays;
   final DateTime? earliestValidDate;
 
   const DeliveryLeadTimeResult({
@@ -19,7 +18,6 @@ class DeliveryLeadTimeResult {
     required this.paperDays,
     required this.boxDays,
     required this.minRequiredDays,
-    required this.workingDays,
     this.earliestValidDate,
   });
 
@@ -111,7 +109,6 @@ class DeliveryLeadTimeHelper {
         paperDays: 0,
         boxDays: 0,
         minRequiredDays: 0,
-        workingDays: 0,
       );
     }
 
@@ -138,7 +135,6 @@ class DeliveryLeadTimeHelper {
         paperDays: 0,
         boxDays: 0,
         minRequiredDays: 0,
-        workingDays: 0,
       );
     }
 
@@ -147,7 +143,6 @@ class DeliveryLeadTimeHelper {
     final minRequiredDays = paperDays + boxDays;
 
     final workingMs = calculateWorkingMsExcludingSundays(baseDate, shippingDate);
-    final workingDays = double.parse((workingMs / msPerDay).toStringAsFixed(2));
     final requiresPlanConfirm = workingMs + toleranceMs < minRequiredDays * msPerDay;
     final earliestValidDate = calculateEarliestValidDate(baseDate, minRequiredDays);
 
@@ -159,7 +154,6 @@ class DeliveryLeadTimeHelper {
       paperDays: paperDays,
       boxDays: boxDays,
       minRequiredDays: minRequiredDays,
-      workingDays: workingDays,
       earliestValidDate: earliestValidDate,
     );
   }

@@ -1,6 +1,7 @@
 import "package:dongtam/constant/notification_type.dart";
 import "package:dongtam/constant/request_type.dart";
 import "package:dongtam/data/controller/notification_controller.dart";
+import "package:dongtam/data/controller/sidebar_controller.dart";
 import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/notification/notification_model.dart";
 import "package:dongtam/data/models/order/order_model.dart";
@@ -133,6 +134,9 @@ Widget _buildNotificationCard(BuildContext context, dynamic notif, dynamic contr
 
   final createdDt = notif.createdAt != null ? DateTime.tryParse(notif.createdAt.toString()) : null;
   final deliveryDt = DateTime.tryParse(payload["newDeliveryDate"]?.toString() ?? "");
+  final requestedShippingDt =
+      DateTime.tryParse(payload["requestedShippingDate"]?.toString() ?? "")?.toLocal();
+  final minRequiredDays = payload["minRequiredDays"];
   final customer = payload["customerName"] ?? payload["customerId"];
   final rejectReason = payload["rejectReason"]?.toString().trim() ?? "";
 
@@ -245,6 +249,18 @@ Widget _buildNotificationCard(BuildContext context, dynamic notif, dynamic contr
                 "Ngày giao mới: ${_kDateFmt.format(deliveryDt)}",
                 Colors.green.shade300,
               ),
+            if (requestedShippingDt != null)
+              (
+                Icons.schedule_send_outlined,
+                "Ngày giao yêu cầu: ${_kDateTimeFmt.format(requestedShippingDt)}",
+                Colors.amberAccent.shade100,
+              ),
+            if (minRequiredDays != null)
+              (
+                Icons.timer_outlined,
+                "Định mức tối thiểu: $minRequiredDays ngày",
+                Colors.orange.shade200,
+              ),
           ],
           note:
               payload["reason"] != null
@@ -356,7 +372,26 @@ Widget buildNotificationActionButtons({
       controller.executeAction(context: context, notif: notif, action: action, type: type);
 
   final rawType = notif.type ?? "";
+  final notifType = NotificationType.fromString(rawType);
   final status = RequestStatus.fromString(payload['status']?.toString());
+
+  if (notifType == NotificationType.orderDeliveryConfirmRequest) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        _actionBtn(
+          "Xem & Xác nhận",
+          const Color(0xFFE2C626),
+          () {
+            Get.back();
+            Get.find<SidebarController>()
+                .openWaitingForPlanning(filter: OrderModel.statusWaitingConfirm);
+          },
+          fg: Colors.black,
+        ),
+      ],
+    );
+  }
 
   // Duyệt kế hoạch (2 nút Từ chối / Chấp nhận)
   if (_resolveActionSpec(rawType, payload) == null && status == RequestStatus.pending) {
@@ -509,6 +544,23 @@ _ActionSpec? _resolveActionSpec(String rawType, Map<String, dynamic> payload) {
       "Chờ Admin duyệt vượt HM",
       Icons.admin_panel_settings_outlined,
       Colors.amber,
+      "order",
+    );
+  }
+
+  if (notifType == NotificationType.orderDeliveryConfirmApproved) {
+    return statusSpec(
+      "Đã xác nhận ngày giao",
+      Icons.check_circle_outline,
+      Colors.green,
+      "order",
+    );
+  }
+  if (notifType == NotificationType.orderDeliveryConfirmRejected) {
+    return statusSpec(
+      "Bị từ chối ngày giao",
+      Icons.cancel_outlined,
+      Colors.red,
       "order",
     );
   }

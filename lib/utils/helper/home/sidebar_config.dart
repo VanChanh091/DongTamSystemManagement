@@ -147,9 +147,6 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
           label: "Kế Hoạch",
           items: [
             c.order(),
-            c.planDeliveryConfirm(
-              const PageRule(departments: ["Operation"], permissions: ["plan"], requireDept: true),
-            ),
             c.waitingForPlanning(),
             c.planningPaper(),
             c.planningBox(),

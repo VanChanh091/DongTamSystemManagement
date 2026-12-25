@@ -369,7 +369,7 @@ class DebtService {
     }
   }
 
-  // Lấy chi tiết lịch sử cấn trừ của 1 PXK (Dùng HelperService)
+  // Lấy chi tiết lịch sử cấn trừ của 1 PXK
   Future<List<PaymentAllocationModel>> getPaymentAllocationHistory({
     required int outboundId,
   }) async {

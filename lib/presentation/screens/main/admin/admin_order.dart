@@ -14,7 +14,6 @@ import "package:flutter/material.dart";
 import "package:get/get.dart";
 import "package:intl/intl.dart";
 
-/// Màn hình phê duyệt đơn hàng dành cho Admin / Quản lý Sale.
 class AdminOrder extends StatefulWidget {
   const AdminOrder({super.key});
 
@@ -38,14 +37,12 @@ class _ManageOrderState extends State<AdminOrder> {
   final TextEditingController reasonController = TextEditingController();
   final TextEditingController otpController = TextEditingController();
 
-  /// Tải danh sách đơn hàng ở trạng thái chờ duyệt khi khởi tạo màn hình.
   @override
   void initState() {
     super.initState();
     _loadOrders();
   }
 
-  /// Gọi API lấy danh sách đơn chờ duyệt, đồng bộ TTL OTP và cập nhật trạng thái loading.
   Future<void> _loadOrders({String? keepSelectedOrderId}) async {
     setState(() => isLoading = true);
 
@@ -70,7 +67,7 @@ class _ManageOrderState extends State<AdminOrder> {
     });
   }
 
-  /// Đồng bộ bộ đếm thời gian OTP còn lại từ danh sách đơn và khởi chạy timer 1 giây nếu cần.
+  /// Đếm thời gian OTP còn lại
   void _syncOtpRemainingFromOrders(List<OrderModel> fetchedOrders) {
     final activeIds = <String>{};
     for (final order in fetchedOrders) {
@@ -114,7 +111,6 @@ class _ManageOrderState extends State<AdminOrder> {
     });
   }
 
-  /// Xử lý khi nhấn nút "Duyệt Đơn": nếu tick radio vượt HM thì mở dialog xác nhận trước.
   Future<void> _onApprovePressed() async {
     if (_isOverLimit) {
       await _showConfirmOverLimitDialog();
@@ -123,7 +119,7 @@ class _ManageOrderState extends State<AdminOrder> {
     }
   }
 
-  /// Gửi yêu cầu phê duyệt đơn hàng đang chọn (hỗ trợ duyệt vượt hạn mức hoặc kèm mã OTP) và cập nhật badge.
+  /// Gửi yêu cầu phê duyệt đơn hàng đang chọn
   Future<void> _processApproveOrder({int? confirmationOTP, bool? confirmOverLimit}) async {
     if (selectedOrder == null) return;
     final targetOrderId = selectedOrder!.orderId;
@@ -252,7 +248,6 @@ class _ManageOrderState extends State<AdminOrder> {
     }
   }
 
-  /// Hiển thị dialog xác nhận trước khi duyệt đơn vượt hạn mức công nợ.
   Future<void> _showConfirmOverLimitDialog() async {
     if (selectedOrder == null) return;
     final confirm = await showConfirmDialog(
@@ -267,7 +262,6 @@ class _ManageOrderState extends State<AdminOrder> {
     }
   }
 
-  /// Gửi lại mã OTP mới về Telegram khi mã OTP cũ đã hết hạn.
   Future<void> _reissueOtpCode() async {
     if (selectedOrder == null) return;
     final targetOrderId = selectedOrder!.orderId;
@@ -291,7 +285,6 @@ class _ManageOrderState extends State<AdminOrder> {
     }
   }
 
-  /// Kiểm tra mã OTP nhập trực tiếp trên thanh inline và gửi yêu cầu phê duyệt đơn hàng.
   Future<void> _submitInlineOtp() async {
     if (selectedOrder == null) return;
     final rawOtp = otpController.text.trim();
@@ -311,7 +304,6 @@ class _ManageOrderState extends State<AdminOrder> {
     );
   }
 
-  /// Mở dialog nhập lý do bắt buộc và gửi yêu cầu từ chối đơn hàng.
   void _showRejectDialog() {
     if (selectedOrder == null) return;
 
@@ -399,7 +391,6 @@ class _ManageOrderState extends State<AdminOrder> {
     );
   }
 
-  /// Giải phóng timer và các TextEditingController khi widget bị hủy.
   @override
   void dispose() {
     _otpCountdownTimer?.cancel();
@@ -408,7 +399,6 @@ class _ManageOrderState extends State<AdminOrder> {
     super.dispose();
   }
 
-  /// Dựng bố cục 2 cột gồm danh sách đơn bên trái, chi tiết đơn bên phải và nút làm mới.
   @override
   Widget build(BuildContext context) {
     final normalOrders = orders.where((o) => !o.isEscalated).toList();
