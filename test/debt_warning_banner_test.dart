@@ -61,11 +61,13 @@ void main() {
         "totalPriceVAT": 20000000,
         "groupTotalPriceVAT": 100000000,
         "approvedDeposit": 30000000,
+        "usableDeposit": 20000000,
         "itemCount": 3,
         "minDepositRate": 0.3,
       });
       expect(order.groupTotalPriceVAT, 100000000);
       expect(order.approvedDeposit, 30000000);
+      expect(order.usableDeposit, 20000000);
       expect(order.itemCount, 3);
       expect(order.minDepositRate, 0.3);
     });
@@ -348,6 +350,107 @@ void main() {
         find.text("TRỄ HẠN THANH TOÁN: Không thể duyệt đơn vì đang có PXK quá hạn thanh toán"),
         findsNothing,
       );
+    });
+
+    testWidgets("Khách có hạn mức cọc tiền đơn hàng: 100%, >= 30% trong HM, < 30% bị chặn, vượt sẵn HM + cọc 100%", (
+      tester,
+    ) async {
+      // Case trong ảnh: 29,667,762 / 30,000,000 + đơn 5,360,472 cọc 100% -> Banner xanh lá ĐÃ CỌC 100%
+      await pumpBanner(
+        tester,
+        DebtWarningBanner(
+          payment: buildOldPayment(
+            debtCurrent: 0,
+            pendingOutboundDebt: 29667762,
+            debtLimit: 30000000,
+          ),
+          orderPrice: 5360472,
+          groupTotalPriceVAT: 5360472,
+          approvedDeposit: 5360472,
+          usableDeposit: 5360472,
+          alwaysShow: true,
+        ),
+      );
+      expect(find.text("ĐÃ CỌC 100% ĐƠN HÀNG: Không phát sinh công nợ mới"), findsOneWidget);
+      expect(find.text("VƯỢT HẠN MỨC CÔNG NỢ: Tổng nợ vượt hạn mức được cấp"), findsNothing);
+
+      // Đang vượt sẵn HM (32tr/30tr) + cọc 100% đơn 5tr -> cho duyệt riêng đơn này
+      await pumpBanner(
+        tester,
+        DebtWarningBanner(
+          payment: buildOldPayment(
+            debtCurrent: 32000000,
+            pendingOutboundDebt: 0,
+            debtLimit: 30000000,
+          ),
+          orderPrice: 5000000,
+          groupTotalPriceVAT: 5000000,
+          approvedDeposit: 5000000,
+          usableDeposit: 5000000,
+          alwaysShow: true,
+        ),
+      );
+      expect(find.text("ĐÃ CỌC 100% ĐƠN HÀNG: Không phát sinh công nợ mới"), findsOneWidget);
+      expect(
+        find.textContaining("Đang vượt HM cũ — chỉ cho phép duyệt riêng đơn đã cọc 100% này"),
+        findsOneWidget,
+      );
+
+      // Cọc 95% (5,100,000 >= 30%) -> Trong hạn mức cho phép kèm thông tin trừ cọc
+      await pumpBanner(
+        tester,
+        DebtWarningBanner(
+          payment: buildOldPayment(
+            debtCurrent: 0,
+            pendingOutboundDebt: 29667762,
+            debtLimit: 30000000,
+          ),
+          orderPrice: 5360472,
+          groupTotalPriceVAT: 5360472,
+          approvedDeposit: 5100000,
+          usableDeposit: 5100000,
+          alwaysShow: true,
+        ),
+      );
+      expect(find.text("THÔNG TIN CÔNG NỢ: Trong hạn mức cho phép"), findsOneWidget);
+      expect(find.textContaining("Cọc 5,100,000 đ = 260,472 đ"), findsOneWidget);
+
+      // Cọc < 30% (1,200,000 / 5,000,000 = 24%) -> không trừ cọc, vẫn báo vượt hạn mức
+      await pumpBanner(
+        tester,
+        DebtWarningBanner(
+          payment: buildOldPayment(
+            debtCurrent: 26000000,
+            pendingOutboundDebt: 0,
+            debtLimit: 30000000,
+          ),
+          orderPrice: 5000000,
+          groupTotalPriceVAT: 5000000,
+          approvedDeposit: 1200000,
+          usableDeposit: 1200000,
+          alwaysShow: true,
+        ),
+      );
+      expect(find.text("VƯỢT HẠN MỨC CÔNG NỢ: Tổng nợ vượt hạn mức được cấp"), findsOneWidget);
+      expect(find.textContaining("chưa đạt tối thiểu 30%"), findsOneWidget);
+
+      // Mã con thứ 2 cùng nhóm đã dùng hết cọc khả dụng (approvedDeposit = 5tr, usableDeposit = 0) -> vẫn báo vượt HM
+      await pumpBanner(
+        tester,
+        DebtWarningBanner(
+          payment: buildOldPayment(
+            debtCurrent: 32000000,
+            pendingOutboundDebt: 0,
+            debtLimit: 30000000,
+          ),
+          orderPrice: 5000000,
+          groupTotalPriceVAT: 10000000,
+          approvedDeposit: 5000000,
+          usableDeposit: 0,
+          alwaysShow: true,
+        ),
+      );
+      expect(find.text("VƯỢT HẠN MỨC CÔNG NỢ: Tổng nợ vượt hạn mức được cấp"), findsOneWidget);
     });
   });
 }

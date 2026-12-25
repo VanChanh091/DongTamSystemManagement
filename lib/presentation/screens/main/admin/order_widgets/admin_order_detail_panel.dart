@@ -575,6 +575,7 @@ class AdminOrderDetailPanel extends StatelessWidget {
                 orderPrice: order.totalPriceVAT,
                 groupTotalPriceVAT: order.groupTotalPriceVAT,
                 approvedDeposit: order.approvedDeposit,
+                usableDeposit: order.usableDeposit,
                 minDepositRate: order.minDepositRate ?? 0.3,
                 hasOverdueDebt: order.hasOverdueDebt,
                 isForAdmin: true,

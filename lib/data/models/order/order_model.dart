@@ -70,6 +70,7 @@ class OrderModel {
   final bool isEscalated;
   final int otpRemainingSeconds;
   final double approvedDeposit;
+  final double? usableDeposit;
   final double? groupTotalPriceVAT;
   final int? itemCount;
   final double? minDepositRate;
@@ -140,6 +141,7 @@ class OrderModel {
     this.isEscalated = false,
     this.otpRemainingSeconds = 0,
     this.approvedDeposit = 0,
+    this.usableDeposit,
     this.groupTotalPriceVAT,
     this.itemCount,
     this.minDepositRate,
@@ -296,6 +298,7 @@ class OrderModel {
       isEscalated: json["isEscalated"] ?? false,
       otpRemainingSeconds: toInt(json["otpRemainingSeconds"]),
       approvedDeposit: toDouble(json["approvedDeposit"]),
+      usableDeposit: json["usableDeposit"] != null ? toDouble(json["usableDeposit"]) : null,
       groupTotalPriceVAT:
           json["groupTotalPriceVAT"] != null ? toDouble(json["groupTotalPriceVAT"]) : null,
       itemCount: json["itemCount"] != null ? toInt(json["itemCount"]) : null,

@@ -30,6 +30,7 @@ class DebtWarningBanner extends StatelessWidget {
   final double? orderPrice;
   final double? groupTotalPriceVAT;
   final double? approvedDeposit;
+  final double? usableDeposit;
   final double minDepositRate;
   final bool hasOverdueDebt;
   final bool isForAdmin;
@@ -42,6 +43,7 @@ class DebtWarningBanner extends StatelessWidget {
     this.orderPrice,
     this.groupTotalPriceVAT,
     this.approvedDeposit,
+    this.usableDeposit,
     this.minDepositRate = 0.3,
     this.hasOverdueDebt = false,
     this.isForAdmin = false,
@@ -66,13 +68,40 @@ class DebtWarningBanner extends StatelessWidget {
     final debtCurrent = payment?.debtCurrent ?? 0;
     final pendingOutbound = payment?.pendingOutboundDebt ?? 0;
     final debtLimit = payment?.debtLimit ?? 0;
-    final projectedDebt = debtCurrent + pendingOutbound + (orderPrice ?? 0);
-    final isExceeded = !isNewCustomer && debtLimit > 0 && projectedDebt > debtLimit;
+    final effectiveUsableDeposit = usableDeposit ?? currentDeposit;
+    final hasOrderPrice = orderPrice != null;
+    final safeOrderPrice = orderPrice ?? 0;
+    final appliedDepositForCredit =
+        !isNewCustomer && hasOrderPrice && isDepositEnough
+            ? (effectiveUsableDeposit > safeOrderPrice ? safeOrderPrice : effectiveUsableDeposit)
+            : 0.0;
+    final netOrderPrice = (safeOrderPrice - appliedDepositForCredit).clamp(0.0, double.infinity);
+    final isFullyDepositedForCredit =
+        !isNewCustomer &&
+        hasOrderPrice &&
+        safeOrderPrice > 0 &&
+        isDepositEnough &&
+        effectiveUsableDeposit >= safeOrderPrice;
+
+    final projectedDebt = debtCurrent + pendingOutbound + netOrderPrice;
+    final isExistingDebtOverLimit =
+        !isNewCustomer && debtLimit > 0 && (debtCurrent + pendingOutbound) > debtLimit;
+    final isExceeded =
+        !isNewCustomer && debtLimit > 0 && !isFullyDepositedForCredit && projectedDebt > debtLimit;
     final remainingLimit = debtLimit - projectedDebt;
 
     final pendingOutboundSuffix =
         pendingOutbound > 0 ? "  |  Đơn đã duyệt chưa xuất: ${fmt(pendingOutbound)}" : "";
-    final orderInfo = orderPrice != null ? " + Đơn này (${fmt(orderPrice!)})" : "";
+    final orderInfo =
+        !hasOrderPrice
+            ? ""
+            : appliedDepositForCredit > 0
+            ? " + Đơn này (${fmt(safeOrderPrice)} - Cọc ${fmt(appliedDepositForCredit)} = ${fmt(netOrderPrice)})"
+            : " + Đơn này (${fmt(safeOrderPrice)})";
+    final depositTooLowNote =
+        !isNewCustomer && currentDeposit > 0 && !isDepositEnough
+            ? "  |  Cọc đã duyệt: ${fmt(currentDeposit)} (chưa đạt tối thiểu $depositPercent%: ${fmt(requiredDeposit)})"
+            : "";
 
     final overdueDesc = [
       // Khách cũ có hạn mức công nợ
@@ -92,9 +121,22 @@ class DebtWarningBanner extends StatelessWidget {
       if (isExceeded) "Dự kiến vượt HM: ${fmt(projectedDebt - debtLimit)}",
     ].join("  |  ");
 
+    final fullDepositDesc = [
+      "Đơn này: ${fmt(safeOrderPrice)} (Đã cọc: ${fmt(effectiveUsableDeposit)})",
+      "Nợ hiện tại: ${fmt(debtCurrent)}$pendingOutboundSuffix",
+      if (debtLimit > 0) "Hạn mức: ${fmt(debtLimit)}",
+      if (isExistingDebtOverLimit)
+        "Đang vượt HM cũ — chỉ cho phép duyệt riêng đơn đã cọc 100% này",
+    ].join("  |  ");
+
     final exceededDesc =
         "Nợ hiện tại: ${fmt(debtCurrent)}$pendingOutboundSuffix$orderInfo  |  "
-        "Hạn mức: ${fmt(debtLimit)}";
+        "Hạn mức: ${fmt(debtLimit)}$depositTooLowNote";
+
+    final withinLimitOrderSuffix =
+        appliedDepositForCredit > 0
+            ? "  |  Đơn này: ${fmt(safeOrderPrice)} - Cọc ${fmt(appliedDepositForCredit)} = ${fmt(netOrderPrice)}"
+            : "";
 
     final banners = <_BannerItem>[
       // Khách hàng bị khóa quyền bán hàng (ưu tiên cao nhất)
@@ -120,6 +162,17 @@ class DebtWarningBanner extends StatelessWidget {
         icon: Icons.event_busy_rounded,
         title: "TRỄ HẠN THANH TOÁN: Không thể duyệt đơn vì đang có PXK quá hạn thanh toán",
         desc: overdueDesc,
+      ),
+
+      // Khách cũ đã cọc đủ 100% đơn hàng này (được phép duyệt riêng đơn này kể cả khi vượt sẵn HM)
+      _BannerItem(
+        when: isFullyDepositedForCredit,
+        bgColor: const Color(0xFFECFDF5),
+        borderColor: const Color(0xFF34D399),
+        textColor: const Color(0xFF065F46),
+        icon: Icons.verified_outlined,
+        title: "ĐÃ CỌC 100% ĐƠN HÀNG: Không phát sinh công nợ mới",
+        desc: fullDepositDesc,
       ),
 
       // Khách cũ vượt hạn mức tiền nợ
@@ -196,7 +249,7 @@ class DebtWarningBanner extends StatelessWidget {
         icon: Icons.info_outline_rounded,
         title: "THÔNG TIN CÔNG NỢ: Trong hạn mức cho phép",
         desc:
-            "Nợ hiện tại: ${OrderModel.formatCurrency(debtCurrent)} đ$pendingOutboundSuffix  |  "
+            "Nợ hiện tại: ${OrderModel.formatCurrency(debtCurrent)} đ$pendingOutboundSuffix$withinLimitOrderSuffix  |  "
             "Hạn mức: ${OrderModel.formatCurrency(debtLimit)} đ  |  "
             "Còn khả dụng: ${OrderModel.formatCurrency(remainingLimit)} đ",
       ),
