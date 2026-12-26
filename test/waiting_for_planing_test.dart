@@ -14,6 +14,7 @@ import "package:flutter/material.dart";
 import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:get/get.dart" hide Response;
+import "package:intl/intl.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
 typedef _RecordedRequest = ({
@@ -486,7 +487,10 @@ void main() {
     // BD-04: dayReceiveOrder == null hiển thị "-"
     expect(find.text("-"), findsWidgets);
     // BD-05: fallback sang conf.requestedShippingDate (converted toLocal)
-    expect(find.text("26/12/2026 09:00"), findsOneWidget);
+    final expectedLocalDate = DateFormat(
+      "dd/MM/yyyy HH:mm",
+    ).format(DateTime.parse("2026-12-26T02:00:00.000Z").toLocal());
+    expect(find.text(expectedLocalDate), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
