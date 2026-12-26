@@ -325,8 +325,7 @@ class _OrderAcceptAndPlanningState extends State<OrderAccept> {
                                     backgroundColor: themeController.buttonColor,
                                   )
                                   : const SizedBox.shrink(),
-
-                              if (isSale) const SizedBox(width: 8),
+                              const SizedBox(width: 8),
 
                               buildDropdownItems(
                                 value: planningFilter,

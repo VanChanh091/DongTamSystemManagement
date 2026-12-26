@@ -85,7 +85,10 @@ class NotificationController extends GetxController {
     try {
       bool isSuccess = false;
 
-      if (type == "order" || type == "inspection" || type == "debt_deduction" || type == "credit_limit") {
+      if (type == "order" ||
+          type == "inspection" ||
+          type == "debt_deduction" ||
+          type == "credit_limit") {
         //confirm
         isSuccess = await NotificationService().confirmRequestChanging(
           notificationId: notif.notificationId,
@@ -129,7 +132,7 @@ class NotificationController extends GetxController {
     }
   }
 
-  // Xác nhận nhanh hàng loạt thông báo (gọi 1 API batch)
+  // Xác nhận nhanh hàng loạt thông báo
   Future<void> quickConfirmNotifications({
     required BuildContext context,
     required List<NotificationModel> targets,

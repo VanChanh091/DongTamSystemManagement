@@ -1,5 +1,6 @@
 import 'package:dongtam/presentation/components/shared/other/dialog_shared.dart';
 import 'package:dongtam/service/notification/notification_service.dart';
+import 'package:dongtam/utils/handleError/api_exception.dart';
 import 'package:dongtam/utils/handleError/show_snack_bar.dart';
 import 'package:dongtam/utils/logger/app_logger.dart';
 import 'package:flutter/material.dart';
@@ -124,6 +125,23 @@ class _DialogOrderNotificationState extends State<DialogOrderNotification> {
         if (!mounted) return;
         Navigator.of(context).pop(); // Đóng dialog chính
       }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      Navigator.pop(context); // đóng dialog loading
+
+      final errorText = switch (e.errorCode) {
+        "ORDER_ALREADY_COMPLETED" => e.message,
+        "ORDER_ALREADY_PRODUCED" => e.message,
+        "ORDER_NOT_FOUND" => e.message,
+        "USER_NOT_FOUND" => e.message,
+        "INVALID_REQUEST_TYPE" ||
+        "ORDER_ID_REQUIRED" ||
+        "NEW_DELIVERY_DATE_REQUIRED" ||
+        "INVALID_NEW_DELIVERY_DATE" => e.message,
+        _ => e.message ?? "Đã xảy ra lỗi khi xử lý yêu cầu. Vui lòng thử lại sau.",
+      };
+
+      showSnackBarError(context, errorText ?? "Lỗi không xác định. Vui lòng thử lại sau.");
     } catch (e, s) {
       if (!mounted) return;
       Navigator.pop(context); // đóng dialog loading

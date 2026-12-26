@@ -3,6 +3,7 @@ import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/order/order_model.dart";
 import "package:dongtam/data/models/planning/planning_box_model.dart";
 import "package:dongtam/presentation/components/dialog/export/dialog_export_orders.dart";
+import "package:dongtam/presentation/components/dialog/notification/dialog_order_notification.dart";
 import "package:dongtam/presentation/components/headerTable/synthetic/orders/header_synthetic_order_detail.dart";
 import "package:dongtam/presentation/components/headerTable/synthetic/orders/header_synthetic_orders.dart";
 import "package:dongtam/presentation/components/shared/animation/animated_button.dart";
@@ -97,7 +98,7 @@ class _SyntheticOrderState extends State<SyntheticOrder> {
   //flag
   late bool isPlan;
   late bool isAccountant;
-  late bool isManager;
+  late bool isSaleManager;
   late bool isRegularSale;
   bool isSearching = false;
   bool isTextFieldEnabled = false;
@@ -123,15 +124,16 @@ class _SyntheticOrderState extends State<SyntheticOrder> {
       permissions: ["accountant"],
       requireDept: true,
     );
-    isManager = userController.canView(
+    isSaleManager = userController.canView(
       roles: ["manager"],
       departments: ["Sale"],
       requireDept: true,
     );
+    isRegularSale = userController.canView(departments: ["Sale"], requireDept: true);
 
-    final userDept = userController.department.value.toLowerCase();
-    isRegularSale = userController.role.value == "user" && userDept == "sale";
-    final isSaleManager = userController.role.value == "manager" && userDept == "sale";
+    // final userDept = userController.department.value.toLowerCase();
+    // isRegularSale = userController.role.value == "user" && userDept == "sale";
+    // final isSaleManager = userController.role.value == "manager" && userDept == "sale";
 
     if (isSaleManager) {
       final ownId = userController.userId.value;
@@ -144,7 +146,7 @@ class _SyntheticOrderState extends State<SyntheticOrder> {
       salesUserMap = {"Tất cả": null, ownLabel: ownId.toString()};
     }
 
-    if (isManager) {
+    if (isSaleManager) {
       _loadSalesUsers();
     }
     loadOrders();
@@ -227,7 +229,7 @@ class _SyntheticOrderState extends State<SyntheticOrder> {
         pageSize: pageSize,
         status: filterType,
         allOrders: filterType,
-        saleUserId: isManager ? selectedSaleUserId : null,
+        saleUserId: isSaleManager ? selectedSaleUserId : null,
         field: shouldSearch ? selectedField : null,
         keyword: effectiveKeyword,
         startDate: (shouldSearch && isDateSearch) ? startDate : null,
@@ -444,9 +446,34 @@ class _SyntheticOrderState extends State<SyntheticOrder> {
                       ValueListenableBuilder(
                         valueListenable: _selectedOrderIdsNotifier,
                         builder: (context, selectedOrderIds, _) {
+                          final bool hasSelection =
+                              selectedOrderIds.isNotEmpty && selectedOrderIds.length == 1;
+
                           return Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              //send request
+                              isRegularSale
+                                  ? AnimatedButton(
+                                    onPressed:
+                                        hasSelection
+                                            ? () {
+                                              showDialog(
+                                                context: context,
+                                                builder:
+                                                    (_) => DialogOrderNotification(
+                                                      orderId: selectedOrderIds.first,
+                                                      onLoading: () => loadOrders(),
+                                                    ),
+                                              );
+                                            }
+                                            : null,
+                                    label: "Gửi Yêu Cầu",
+                                    icon: Icons.send,
+                                    backgroundColor: themeController.buttonColor,
+                                  )
+                                  : const SizedBox.shrink(),
+
                               //export excel
                               isAccountant
                                   ? AnimatedButton(
@@ -529,7 +556,7 @@ class _SyntheticOrderState extends State<SyntheticOrder> {
                               const SizedBox(width: 8),
 
                               //filter by sales user for manager
-                              if (isManager) ...[
+                              if (isSaleManager) ...[
                                 buildDropdownItems(
                                   value:
                                       salesUserItems.contains(selectedSalesUser)
@@ -557,7 +584,7 @@ class _SyntheticOrderState extends State<SyntheticOrder> {
                                 const SizedBox(width: 8),
                               ],
 
-                              //filter
+                              //filter status
                               buildDropdownItems(
                                 value: filterType,
                                 items: const ["all", "accept", "planning", "completed"],
