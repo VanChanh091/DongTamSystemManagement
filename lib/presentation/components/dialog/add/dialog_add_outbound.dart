@@ -283,24 +283,13 @@ class _OutBoundDialogState extends State<OutBoundDialog> {
     try {
       final bool isAdd = widget.outbound == null;
 
-      final payload =
-          tempItems.map((outbound) {
-            return {
-              "orderId": outbound.orderId,
-              "outboundQty": outbound.qtyOutbound,
-              "deliveryItemId": outbound.deliveryItemId,
-              "isPromotion": outbound.isPromotion,
-              if (!isAdd) "outboundDetailId": outbound.outboundDetailId,
-            };
-          }).toList();
-
       final bool success;
       if (isAdd) {
-        success = await WarehouseService().createOutbound(list: payload);
+        success = await WarehouseService().createOutbound(items: tempItems);
       } else {
         success = await WarehouseService().updateOutbound(
           outboundId: widget.outbound!.outboundId,
-          list: payload,
+          items: tempItems,
         );
       }
 

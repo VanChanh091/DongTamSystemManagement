@@ -4,6 +4,7 @@ import "package:dongtam/data/controller/unsaved_change_controller.dart";
 import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/admin/admin_vehicle_model.dart";
 import "package:dongtam/data/models/delivery/delivery_request_model.dart";
+import "package:dongtam/data/models/delivery/delivery_trip_model.dart";
 import "package:dongtam/data/models/planning/planning_paper_model.dart";
 import "package:dongtam/presentation/components/shared/animation/animated_button.dart";
 import "package:dongtam/presentation/components/shared/other/left_button_search.dart";
@@ -19,13 +20,6 @@ import "package:flutter/material.dart";
 import "package:get/get.dart";
 import "package:intl/intl.dart";
 import "package:material_symbols_icons/symbols.dart";
-
-class DeliveryTrip {
-  final String sequence;
-  final List<AdminVehicleModel> vehicles;
-
-  DeliveryTrip({required this.sequence, required this.vehicles});
-}
 
 class DeliveryPlanning extends StatefulWidget {
   const DeliveryPlanning({super.key});
@@ -386,7 +380,7 @@ class _DeliveryPlanningState extends State<DeliveryPlanning> {
                                                     return;
                                                   }
 
-                                                  List<Map<String, dynamic>> items = [];
+                                                  final List<DeliveryPlanItemPayload> items = [];
 
                                                   vehicleOrders.forEach((key, requests) {
                                                     // Key có định dạng: "tripSeq_vehicleId" (ví dụ: "1_3")
@@ -396,12 +390,14 @@ class _DeliveryPlanningState extends State<DeliveryPlanning> {
 
                                                     for (int i = 0; i < requests.length; i++) {
                                                       var req = requests[i];
-                                                      items.add({
-                                                        "requestId": req.requestId,
-                                                        "vehicleId": vehicleId,
-                                                        "sequence": seq,
-                                                        "idxOrder": i + 1,
-                                                      });
+                                                      items.add(
+                                                        DeliveryPlanItemPayload(
+                                                          requestId: req.requestId,
+                                                          vehicleId: vehicleId,
+                                                          sequence: seq,
+                                                          idxOrder: i + 1,
+                                                        ),
+                                                      );
                                                     }
                                                   });
 

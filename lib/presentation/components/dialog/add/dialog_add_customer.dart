@@ -60,33 +60,7 @@ class _CustomerDialogState extends State<CustomerDialog> {
 
   //payment
   String paymentType = "Theo ngày";
-  final List<String> itemsPaymentType = ["Theo ngày", "Theo tuần", "Theo tháng", "Tùy chỉnh"];
-  final Map<String, String> paymentMapping = {
-    "daily": "Theo ngày",
-    "weekly": "Theo tuần",
-    "monthly": "Theo tháng",
-    "custom_days": "Tùy chỉnh",
-  };
-
   String closingDay = "Thứ 2";
-  final List<String> itemClosingDay = [
-    "Thứ 2",
-    "Thứ 3",
-    "Thứ 4",
-    "Thứ 5",
-    "Thứ 6",
-    "Thứ 7",
-    "Chủ nhật",
-  ];
-  final Map<int, String> closingDaysMapping = {
-    1: "Thứ 2",
-    2: "Thứ 3",
-    3: "Thứ 4",
-    4: "Thứ 5",
-    5: "Thứ 6",
-    6: "Thứ 7",
-    0: "Chủ nhật",
-  };
 
   final _debtLimitController = TextEditingController();
   final _closingDaysController = TextEditingController();
@@ -164,11 +138,11 @@ class _CustomerDialogState extends State<CustomerDialog> {
 
     //dropdown
     typeRating = customer.rateCustomer ?? "";
-    paymentType = paymentMapping[payment?.paymentType] ?? "Theo ngày";
+    paymentType = CustomerPaymentModel.paymentTypeMap[payment?.paymentType] ?? "Theo ngày";
 
     closingDay =
         (payment?.closingDays != null && payment!.closingDays!.isNotEmpty)
-            ? closingDaysMapping[payment.closingDays!.first] ?? "Thứ 2"
+            ? CustomerPaymentModel.closingDayWeekMap[payment.closingDays!.first] ?? "Thứ 2"
             : "Thứ 2";
   }
 
@@ -261,18 +235,12 @@ class _CustomerDialogState extends State<CustomerDialog> {
     await Future.delayed(const Duration(seconds: 1));
 
     try {
-      final paymentTypeConvert = paymentMapping.keys.firstWhere(
-        (k) => paymentMapping[k] == paymentType,
-        orElse: () => "daily",
-      );
+      final paymentTypeConvert = CustomerPaymentModel.paymentTypeCodeFromLabel(paymentType);
 
       List<int> closingDays = [];
 
       if (paymentTypeConvert == "weekly") {
-        final selectedInt =
-            closingDaysMapping.entries
-                .firstWhere((e) => e.value == closingDay, orElse: () => const MapEntry(1, "Thứ 2"))
-                .key;
+        final selectedInt = CustomerPaymentModel.closingDayWeekCodeFromLabel(closingDay);
         closingDays = [selectedInt];
       } else if (paymentTypeConvert == "monthly" || paymentTypeConvert == "custom_days") {
         closingDays = ValidationHelper.parseClosingDays(_closingDaysController.trimmed);
@@ -657,7 +625,7 @@ class _CustomerDialogState extends State<CustomerDialog> {
               child: Opacity(
                 opacity: canEditDebtLimit ? 1.0 : 0.6,
                 child: ValidationHelper.dropdownForTypes(
-                  items: itemClosingDay,
+                  items: CustomerPaymentModel.closingDayWeekLabels,
                   type: closingDay,
                   onChanged: (value) {
                     if (value != null) {
@@ -672,10 +640,7 @@ class _CustomerDialogState extends State<CustomerDialog> {
           }
 
           final isDaily = paymentType == "Theo ngày" || paymentType == "daily";
-          final currentPaymentCode = paymentMapping.keys.firstWhere(
-            (k) => paymentMapping[k] == paymentType,
-            orElse: () => "daily",
-          );
+          final currentPaymentCode = CustomerPaymentModel.paymentTypeCodeFromLabel(paymentType);
           return BaseValidateInput(
             label:
                 currentPaymentCode == "custom_days"
@@ -704,7 +669,7 @@ class _CustomerDialogState extends State<CustomerDialog> {
           child: Opacity(
             opacity: canEditDebtLimit ? 1.0 : 0.6,
             child: ValidationHelper.dropdownForTypes(
-              items: itemsPaymentType,
+              items: CustomerPaymentModel.paymentTypeLabels,
               type: paymentType,
               onChanged: (value) {
                 setState(() {

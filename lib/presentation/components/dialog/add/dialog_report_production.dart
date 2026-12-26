@@ -2,6 +2,7 @@ import "dart:async";
 import "package:dongtam/data/controller/badges_controller.dart";
 import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/employee/employee_basic_info.dart";
+import "package:dongtam/data/models/report/production_paper_report_payload.dart";
 import "package:dongtam/service/employee_service.dart";
 import "package:dongtam/service/manufacture_service.dart";
 import "package:dongtam/utils/extension/extension_helper.dart";
@@ -106,11 +107,11 @@ class _DialogReportProductionState extends State<DialogReportProduction> {
     final String shiftManagement = shiftManagementSelected ?? "";
     final double qtyWasteNorm = double.tryParse(qtyWasteNormController.trimmed) ?? 0;
 
-    final Map<String, dynamic> reportData = {
-      "shiftManagement": shiftManagement,
-      "shiftProduction": shiftProduction,
-      "isPlanningReport": _isPlanningReport,
-    };
+    final reportData = ProductionPaperReportPayload(
+      shiftManagement: shiftManagement,
+      shiftProduction: shiftProduction,
+      isPlanningReport: _isPlanningReport,
+    );
 
     if (runningPlan > 0) {
       final double limit = runningPlan * 1.05;

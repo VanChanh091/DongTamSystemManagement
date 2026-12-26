@@ -111,3 +111,39 @@ class OutboundHistoryModel {
     );
   }
 }
+
+class OutboundGrandTotalModel {
+  final double totalPriceOrder;
+  final double totalPriceVAT;
+  final double totalPricePayment;
+
+  const OutboundGrandTotalModel({
+    this.totalPriceOrder = 0,
+    this.totalPriceVAT = 0,
+    this.totalPricePayment = 0,
+  });
+
+  factory OutboundGrandTotalModel.fromJson(Map<String, dynamic> json) {
+    return OutboundGrandTotalModel(
+      totalPriceOrder: toDouble(json["totalPriceOrder"]),
+      totalPriceVAT: toDouble(json["totalPriceVAT"]),
+      totalPricePayment: toDouble(json["totalPricePayment"]),
+    );
+  }
+}
+
+class OutboundHistoryResponseModel {
+  final List<OutboundHistoryModel> outbounds;
+  final int currentPage;
+  final int totalPages;
+  final Map<String, double> totalPriceByDate;
+  final OutboundGrandTotalModel grandTotal;
+
+  const OutboundHistoryResponseModel({
+    required this.outbounds,
+    required this.currentPage,
+    required this.totalPages,
+    required this.totalPriceByDate,
+    required this.grandTotal,
+  });
+}

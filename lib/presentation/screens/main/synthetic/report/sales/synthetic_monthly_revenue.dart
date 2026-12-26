@@ -1,6 +1,7 @@
 import 'package:dongtam/data/controller/theme_controller.dart';
 import 'package:dongtam/data/controller/user_controller.dart';
 import 'package:dongtam/data/models/synthetic/reportRevenue/report_monthly_revenue_model.dart';
+import 'package:dongtam/data/models/synthetic/synthetic_report_response.dart';
 import 'package:dongtam/presentation/components/dialog/date/dialog_picker_month.dart';
 import 'package:dongtam/presentation/components/headerTable/synthetic/report/sales/header_table_monthly_revenue.dart';
 import 'package:dongtam/presentation/components/shared/other/grid_resize_helper.dart';
@@ -27,7 +28,7 @@ class SyntheticMonthlyRevenue extends StatefulWidget {
 }
 
 class _SyntheticMonthlyRevenueState extends State<SyntheticMonthlyRevenue> {
-  late Future<Map<String, dynamic>> futureSynthetic;
+  late Future<SyntheticReportResponse<MonthlyRevenueReport, MonthlyRevenueSummary>> futureSynthetic;
   late List<GridColumn> columns;
 
   // Controllers
@@ -99,7 +100,7 @@ class _SyntheticMonthlyRevenueState extends State<SyntheticMonthlyRevenue> {
     final bool isAll = widget.scope == RevenueScope.synthetic || selectedUserId == null;
 
     futureSynthetic = ensureMinLoading(
-      SyntheticService().getRevenueReport<MonthlyRevenueReport>(
+      SyntheticService().getRevenueReport<MonthlyRevenueReport, MonthlyRevenueSummary>(
         type: "monthly",
         month: selectedMonth,
         year: selectedYear,
@@ -107,6 +108,7 @@ class _SyntheticMonthlyRevenueState extends State<SyntheticMonthlyRevenue> {
         all: isAll,
         dataKey: "monthlyRevenue",
         fromJson: (json) => MonthlyRevenueReport.fromJson(json),
+        summaryFromJson: (json) => MonthlyRevenueSummary.fromJson(json),
       ),
     );
   }
@@ -327,10 +329,9 @@ class _SyntheticMonthlyRevenueState extends State<SyntheticMonthlyRevenue> {
           return Center(child: Text("Lỗi: ${snapshot.error}"));
         }
 
-        final responseMap = snapshot.data;
-        final rawList = responseMap?["monthlyRevenue"] as List<MonthlyRevenueReport>?;
+        final response = snapshot.data;
 
-        if (responseMap == null || rawList == null || rawList.isEmpty) {
+        if (response == null || response.rows.isEmpty) {
           return Container(
             color: themeController.backgroundColor.value,
             child: const Center(
@@ -342,12 +343,8 @@ class _SyntheticMonthlyRevenueState extends State<SyntheticMonthlyRevenue> {
           );
         }
 
-        final List<MonthlyRevenueReport> rows = rawList;
-
-        MonthlyRevenueSummary? summary;
-        if (responseMap['summary'] != null && responseMap['summary'] is Map<String, dynamic>) {
-          summary = MonthlyRevenueSummary.fromJson(responseMap['summary'] as Map<String, dynamic>);
-        }
+        final List<MonthlyRevenueReport> rows = response.rows;
+        final MonthlyRevenueSummary? summary = response.summary;
 
         if (_cachedReport != rows || _cachedDatasource == null) {
           _cachedReport = rows;

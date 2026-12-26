@@ -4,10 +4,12 @@ import "package:dio/dio.dart";
 import "package:dongtam/data/models/order/order_model.dart";
 import "package:dongtam/data/models/planning/planning_box_model.dart";
 import "package:dongtam/data/models/planning/planning_paper_model.dart";
+import "package:dongtam/data/models/planning/requirements/paper_requirement_ghep_kho_summary.dart";
 import "package:dongtam/data/models/planning/requirements/paper_requirement_layers.dart";
 import "package:dongtam/data/models/planning/requirements/paper_requirement_model.dart";
 import "package:dongtam/service/report_service.dart";
 import "package:dongtam/utils/handleError/dio_client.dart";
+import "package:dongtam/utils/helper/helper_model.dart";
 import "package:dongtam/utils/helper/helper_service.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
 import "package:dongtam/utils/storage/secure_storage_service.dart";
@@ -276,12 +278,12 @@ class PlanningService {
   }
 
   //=========================PAPER REQUIREMENTS=========================
-  Future<Map<String, dynamic>> getPaperRequirementsList({
+  Future<PaperRequirementListResponse> getPaperRequirementsList({
     required String machine,
     String? field,
     String? keyword,
   }) async {
-    return HelperService().fetchPaginatedData<PaperRequirementModel>(
+    final raw = await HelperService().fetchPaginatedData<PaperRequirementModel>(
       endpoint: "planning/paper-requirements",
       queryParameters: {
         "machine": machine,
@@ -290,6 +292,26 @@ class PlanningService {
       },
       fromJson: (json) => PaperRequirementModel.fromJson(json),
       dataKey: "requirements",
+    );
+
+    final rawSummary = raw["summaryByGhepKho"] as List? ?? [];
+    final summaryList =
+        rawSummary
+            .map(
+              (e) => PaperRequirementGhepKhoSummary.fromJson(Map<String, dynamic>.from(e as Map)),
+            )
+            .toList();
+    final parsedCurrentPage = toInt(raw["currentPage"]);
+    final parsedTotalPages = toInt(raw["totalPages"]);
+
+    return PaperRequirementListResponse(
+      requirements: raw["requirements"] as List<PaperRequirementModel>,
+      summaryByGhepKho: summaryList,
+      totalRequiredQty: toDouble(raw["totalRequiredQty"]),
+      totalPrice: toDouble(raw["totalPrice"]),
+      totalRecords: toInt(raw["totalRecords"]),
+      currentPage: parsedCurrentPage > 0 ? parsedCurrentPage : 1,
+      totalPages: parsedTotalPages > 0 ? parsedTotalPages : 1,
     );
   }
 

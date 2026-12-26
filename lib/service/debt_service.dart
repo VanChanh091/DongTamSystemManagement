@@ -1,12 +1,14 @@
 import "dart:io";
 
 import "package:dio/dio.dart";
+import "package:dongtam/data/models/common/uploaded_image_result.dart";
 import "package:dongtam/data/models/customer/customer_credit_request_model.dart";
 import "package:dongtam/data/models/customer/customer_surplus_model.dart";
 import "package:dongtam/data/models/warehouse/debt_deduction_request_model.dart";
 import "package:dongtam/data/models/warehouse/payment/customer_debt_summary_model.dart";
 import "package:dongtam/data/models/warehouse/payment/payment_allocation_model.dart";
 import "package:dongtam/utils/handleError/dio_client.dart";
+import "package:dongtam/utils/helper/helper_model.dart";
 import "package:dongtam/utils/helper/helper_service.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
 import "package:dongtam/utils/storage/secure_storage_service.dart";
@@ -16,7 +18,7 @@ class DebtService {
   final Dio dioService = DioClient().dio;
 
   //===============================CLOSING DEBT====================================
-  Future<Map<String, dynamic>> getCustomerDebtSummary({
+  Future<CustomerDebtSummaryModel> getCustomerDebtSummary({
     required int page,
     required int pageSize,
     required DateTime targetDate,
@@ -24,7 +26,7 @@ class DebtService {
     String? userId,
     String? search,
   }) async {
-    return HelperService().fetchPaginatedData<CustomerDebtItemModel>(
+    final raw = await HelperService().fetchPaginatedData<CustomerDebtItemModel>(
       endpoint: "debts/closing-debt",
       queryParameters: {
         "page": page,
@@ -36,6 +38,21 @@ class DebtService {
       },
       fromJson: (json) => CustomerDebtItemModel.fromJson(json),
       dataKey: "debts",
+    );
+
+    final grandTotal =
+        raw["grandTotal"] is Map
+            ? CustomerDebtItemModel.fromJson(Map<String, dynamic>.from(raw["grandTotal"] as Map))
+            : null;
+    final parsedCurrentPage = toInt(raw["currentPage"]);
+    final parsedTotalPages = toInt(raw["totalPages"]);
+
+    return CustomerDebtSummaryModel(
+      data: raw["debts"] as List<CustomerDebtItemModel>,
+      grandTotal: grandTotal,
+      totalCustomers: toInt(raw["totalCustomers"]),
+      currentPage: parsedCurrentPage > 0 ? parsedCurrentPage : 1,
+      totalPages: parsedTotalPages > 0 ? parsedTotalPages : 1,
     );
   }
 
@@ -274,7 +291,7 @@ class DebtService {
     List<int>? closingDays,
     required int paymentTermDays,
     required String reason,
-    List<Map<String, String>>? images,
+    List<UploadedImageResult>? images,
   }) async {
     return await HelperService().addItem(
       endpoint: "debts/credit-requests",
@@ -285,7 +302,8 @@ class DebtService {
         "closingDays": closingDays ?? [],
         "paymentTermDays": paymentTermDays,
         "reason": reason,
-        if (images != null && images.isNotEmpty) "images": images,
+        if (images != null && images.isNotEmpty)
+          "images": images.map((e) => e.toJson()).toList(),
       },
     );
   }
@@ -297,7 +315,7 @@ class DebtService {
     List<int>? closingDays,
     int? paymentTermDays,
     String? reason,
-    List<Map<String, String>>? images,
+    List<UploadedImageResult>? images,
     List<int>? deleteImageIds,
   }) async {
     return await HelperService().updateItem(
@@ -309,7 +327,8 @@ class DebtService {
         if (closingDays != null) "closingDays": closingDays,
         if (paymentTermDays != null) "paymentTermDays": paymentTermDays,
         if (reason != null) "reason": reason,
-        if (images != null && images.isNotEmpty) "images": images,
+        if (images != null && images.isNotEmpty)
+          "images": images.map((e) => e.toJson()).toList(),
         if (deleteImageIds != null && deleteImageIds.isNotEmpty) "deleteImageIds": deleteImageIds,
       },
     );

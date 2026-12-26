@@ -10,7 +10,7 @@ import "package:syncfusion_flutter_datagrid/datagrid.dart";
 class ObHistoryDataSource extends DataGridSource {
   List<OutboundHistoryModel> outbounds = [];
   int? selectedOutboundId;
-  Map<String, dynamic> totalPriceByDate = {};
+  Map<String, double> totalPriceByDate = {};
   double zoom;
 
   int currentPage;
@@ -122,7 +122,7 @@ class ObHistoryDataSource extends DataGridSource {
         final parsedDate = DateFormat("dd/MM/yyyy").parse(displayDate.trim());
         final lookupKey = DateFormat("yyyy-MM-dd").format(parsedDate);
 
-        totalAmount = (totalPriceByDate[lookupKey] as num?) ?? 0;
+        totalAmount = totalPriceByDate[lookupKey] ?? 0;
       }
     } catch (e) {
       AppLogger.e("Lỗi khi parse ngày hoặc truy xuất tổng tiền: $e");

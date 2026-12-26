@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:dongtam/data/models/delivery/delivery_item_model.dart';
 import 'package:dongtam/data/models/delivery/delivery_schedule_model.dart';
 import 'package:dongtam/data/models/delivery/delivery_request_model.dart';
+import 'package:dongtam/data/models/delivery/delivery_trip_model.dart';
 import 'package:dongtam/data/models/planning/planning_paper_model.dart';
 import 'package:dongtam/utils/handleError/dio_client.dart';
 import 'package:dongtam/utils/helper/helper_service.dart';
@@ -88,11 +89,14 @@ class DeliveryService {
   //create delivery schedule
   Future<bool> createDeliveryPlan({
     required DateTime deliveryDate,
-    required List<Map<String, dynamic>> items,
+    required List<DeliveryPlanItemPayload> items,
   }) async {
     return HelperService().addItem(
       endpoint: "delivery/planning",
-      body: {"deliveryDate": DateFormat('yyyy-MM-dd').format(deliveryDate), "items": items},
+      body: {
+        "deliveryDate": DateFormat('yyyy-MM-dd').format(deliveryDate),
+        "items": items.map((e) => e.toJson()).toList(),
+      },
     );
   }
 

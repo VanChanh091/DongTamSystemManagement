@@ -1,11 +1,5 @@
 import "package:dongtam/utils/helper/helper_model.dart";
 
-num? parseNum(dynamic val) {
-  if (val == null) return null;
-  if (val is num) return val;
-  return num.tryParse(val.toString());
-}
-
 // --- MODEL CHUẨN HÓA ---
 class MetricSeries {
   final num? sum;
@@ -54,4 +48,28 @@ class ActionPlanModel {
       prod: _parseTable(json["prodTable"]),
     );
   }
+}
+
+class ActionPlanTargetPayload {
+  final int month;
+  final double targetRevenue;
+  final double targetDebtOnTimeRate;
+  final double targetOrderOnTimeRate;
+  final double targetProductionCompletionRate;
+
+  const ActionPlanTargetPayload({
+    required this.month,
+    required this.targetRevenue,
+    required this.targetDebtOnTimeRate,
+    required this.targetOrderOnTimeRate,
+    required this.targetProductionCompletionRate,
+  });
+
+  Map<String, dynamic> toJson() => {
+    "month": month,
+    "targetRevenue": targetRevenue,
+    "targetDebtOnTimeRate": targetDebtOnTimeRate,
+    "targetOrderOnTimeRate": targetOrderOnTimeRate,
+    "targetProductionCompletionRate": targetProductionCompletionRate,
+  };
 }

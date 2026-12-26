@@ -35,7 +35,7 @@ class PaperRequirements extends StatefulWidget {
 }
 
 class _PaperRequirementsState extends State<PaperRequirements> {
-  late Future<Map<String, dynamic>> futureRequirements;
+  late Future<PaperRequirementListResponse> futureRequirements;
   late InitSocketManufacture _initSocket;
   late List<GridColumn> columnsRequirements;
   late List<GridColumn> columnsLayers;
@@ -405,7 +405,7 @@ class _PaperRequirementsState extends State<PaperRequirements> {
           );
         } else if (snapshot.hasError) {
           return Center(child: Text("Lỗi: ${snapshot.error}"));
-        } else if (!snapshot.hasData || snapshot.data!["requirements"].isEmpty) {
+        } else if (!snapshot.hasData || snapshot.data!.requirements.isEmpty) {
           return Container(
             color: themeController.backgroundColor.value,
             child: Center(
@@ -418,7 +418,7 @@ class _PaperRequirementsState extends State<PaperRequirements> {
         }
 
         final data = snapshot.data!;
-        final requirements = data["requirements"] as List<PaperRequirementModel>;
+        final requirements = data.requirements;
 
         if (_cachedRequirements == null || _cachedRequirements != requirements) {
           _cachedRequirements = requirements;
@@ -626,26 +626,19 @@ class _PaperRequirementsState extends State<PaperRequirements> {
         List<PaperRequirementGhepKhoSummary> summaryList = [];
 
         if (snapshot.hasData && data != null) {
-          totalRequiredQty = double.tryParse(data["totalRequiredQty"]?.toString() ?? "") ?? 0.0;
-          totalPrice = double.tryParse(data["totalPrice"]?.toString() ?? "") ?? 0.0;
-          totalRecords = int.tryParse(data["totalRecords"]?.toString() ?? "") ?? 0;
+          totalRequiredQty = data.totalRequiredQty;
+          totalPrice = data.totalPrice;
+          totalRecords = data.totalRecords;
 
           _lastPaperRequired = totalRequiredQty;
           _lastTotalPrice = totalPrice;
 
-          final rawSummary = data["summaryByGhepKho"] as List?;
-          if (rawSummary != null) {
-            summaryList =
-                rawSummary
-                    .map((e) => PaperRequirementGhepKhoSummary.fromJson(e as Map<String, dynamic>))
-                    .toList();
-
-            summaryList.sort((a, b) {
-              final valA = double.tryParse(a.ghepKho.toString()) ?? 0;
-              final valB = double.tryParse(b.ghepKho.toString()) ?? 0;
-              return valA.compareTo(valB);
-            });
-          }
+          summaryList = List<PaperRequirementGhepKhoSummary>.of(data.summaryByGhepKho);
+          summaryList.sort((a, b) {
+            final valA = double.tryParse(a.ghepKho.toString()) ?? 0;
+            final valB = double.tryParse(b.ghepKho.toString()) ?? 0;
+            return valA.compareTo(valB);
+          });
         }
 
         final primaryColor = Colors.blue.shade600;

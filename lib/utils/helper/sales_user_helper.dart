@@ -1,12 +1,8 @@
+import "package:dongtam/data/models/user/sales_user_dropdown_data.dart";
 import "package:dongtam/service/customer_service.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
 
-class SalesUserDropdownData {
-  final List<String> items;
-  final Map<String, String?> userIdMap;
-
-  const SalesUserDropdownData({required this.items, required this.userIdMap});
-}
+export "package:dongtam/data/models/user/sales_user_dropdown_data.dart";
 
 /// Rút gọn họ tên còn 2 từ cuối (nếu tên <= 2 từ thì giữ nguyên)
 String getShortName(String fullName) {

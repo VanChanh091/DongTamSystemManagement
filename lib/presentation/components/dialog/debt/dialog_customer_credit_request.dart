@@ -3,8 +3,10 @@ import "dart:typed_data";
 import "package:dongtam/data/controller/badges_controller.dart";
 import "package:dongtam/data/controller/theme_controller.dart";
 import "package:dongtam/data/controller/upload_process_controller.dart";
+import "package:dongtam/data/models/common/uploaded_image_result.dart";
 import "package:dongtam/data/models/customer/customer_credit_request_model.dart";
 import "package:dongtam/data/models/customer/customer_model.dart";
+import "package:dongtam/data/models/customer/customer_payment_model.dart";
 import "package:dongtam/data/models/order/order_model.dart";
 import "package:dongtam/presentation/components/shared/cardForm/building_card_form.dart";
 import "package:dongtam/presentation/components/shared/cardForm/format_key_value_card.dart";
@@ -45,26 +47,6 @@ class DialogCustomerCreditRequest extends StatefulWidget {
 }
 
 class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditRequest> {
-  static const Map<String, String> _paymentMapping = {
-    "daily": "Theo ngày",
-    "weekly": "Theo tuần",
-    "monthly": "Theo tháng",
-    "custom_days": "Tùy chỉnh",
-  };
-
-  static const Map<int, String> _closingDaysWeekMapping = {
-    1: "Thứ 2",
-    2: "Thứ 3",
-    3: "Thứ 4",
-    4: "Thứ 5",
-    5: "Thứ 6",
-    6: "Thứ 7",
-    0: "Chủ nhật",
-  };
-
-  static final List<String> _paymentTypeLabels = _paymentMapping.values.toList();
-  static final List<String> _closingDayWeekLabels = _closingDaysWeekMapping.values.toList();
-
   final _formKey = GlobalKey<FormState>();
   final _themeController = Get.find<ThemeController>();
   final _badgesController = Get.find<BadgesController>();
@@ -87,13 +69,7 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
 
   bool get isEdit => widget.creditRequest != null;
 
-  String get _paymentTypeCode =>
-      _paymentMapping.entries
-          .firstWhere(
-            (e) => e.value == _paymentTypeLabel,
-            orElse: () => const MapEntry("daily", "Theo ngày"),
-          )
-          .key;
+  String get _paymentTypeCode => CustomerPaymentModel.paymentTypeCodeFromLabel(_paymentTypeLabel);
 
   @override
   void initState() {
@@ -115,7 +91,8 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
       _debtLimitController.text = OrderModel.formatCurrency(item.proposedDebtLimit);
       _paymentTermDaysController.text = item.proposedPaymentTermDays.toString();
       _reasonController.text = item.reason;
-      _paymentTypeLabel = _paymentMapping[item.proposedPaymentType] ?? "Theo ngày";
+      _paymentTypeLabel =
+          CustomerPaymentModel.paymentTypeMap[item.proposedPaymentType] ?? "Theo ngày";
       _applyClosingDaysToInputs(item.proposedPaymentType, item.proposedClosingDays);
       _existingImages
         ..clear()
@@ -145,13 +122,13 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
     final paymentCode = payment.paymentType ?? "daily";
     _debtLimitController.text = OrderModel.formatCurrency(payment.debtLimit ?? 0);
     _paymentTermDaysController.text = payment.paymentTermDays.toString();
-    _paymentTypeLabel = _paymentMapping[paymentCode] ?? "Theo ngày";
+    _paymentTypeLabel = CustomerPaymentModel.paymentTypeMap[paymentCode] ?? "Theo ngày";
     _applyClosingDaysToInputs(paymentCode, payment.closingDays ?? []);
   }
 
   void _applyClosingDaysToInputs(String paymentCode, List<int> days) {
     if (paymentCode == "weekly" && days.isNotEmpty) {
-      _closingDayWeekLabel = _closingDaysWeekMapping[days.first] ?? "Thứ 2";
+      _closingDayWeekLabel = CustomerPaymentModel.closingDayWeekMap[days.first] ?? "Thứ 2";
       _closingDaysController.clear();
     } else if (days.isNotEmpty) {
       _closingDaysController.text = days.join(", ");
@@ -183,7 +160,7 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
     if (paymentCode == "daily") return "Hằng ngày";
     if (days.isEmpty) return "-";
     if (paymentCode == "weekly") {
-      return _closingDaysWeekMapping[days.first] ?? "Thứ ${days.first}";
+      return CustomerPaymentModel.closingDayWeekLabel(days.first);
     }
     return days.join(", ");
   }
@@ -191,14 +168,7 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
   List<int> _parseClosingDays(String paymentCode) {
     if (paymentCode == "daily") return [];
     if (paymentCode == "weekly") {
-      final selectedDay =
-          _closingDaysWeekMapping.entries
-              .firstWhere(
-                (e) => e.value == _closingDayWeekLabel,
-                orElse: () => const MapEntry(1, "Thứ 2"),
-              )
-              .key;
-      return [selectedDay];
+      return [CustomerPaymentModel.closingDayWeekCodeFromLabel(_closingDayWeekLabel)];
     }
     return ValidationHelper.parseClosingDays(_closingDaysController.text);
   }
@@ -239,7 +209,7 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
       uploadCtrl.isUploading.value = true;
       uploadCtrl.updateProgress(0.1, "Đang xử lý...");
 
-      List<Map<String, String>> uploadedImages = [];
+      List<UploadedImageResult> uploadedImages = [];
       if (_pickedImages.isNotEmpty) {
         final total = _pickedImages.length;
         final result = await UploadCloudinaryService().uploadMultipleToCloudinary(
@@ -453,7 +423,7 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
                   // payment type dropdown
                   ValidationHelper.dropdownForTypes(
                     type: _paymentTypeLabel,
-                    items: _paymentTypeLabels,
+                    items: CustomerPaymentModel.paymentTypeLabels,
                     onChanged: (value) {
                       if (value == null) return;
                       setState(() {
@@ -587,7 +557,7 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
           // closing day dropdown for weekly
           ValidationHelper.dropdownForTypes(
             type: _closingDayWeekLabel,
-            items: _closingDayWeekLabels,
+            items: CustomerPaymentModel.closingDayWeekLabels,
             onChanged: (val) {
               if (val != null) setState(() => _closingDayWeekLabel = val);
             },
@@ -680,7 +650,7 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
     final oldClosingDays = isEdit ? req!.oldClosingDays : (payment?.closingDays ?? []);
     final oldTermDays = isEdit ? req!.oldPaymentTermDays : (payment?.paymentTermDays ?? 0);
 
-    final oldPaymentLabel = _paymentMapping[oldPaymentCode] ?? "Theo ngày";
+    final oldPaymentLabel = CustomerPaymentModel.paymentTypeMap[oldPaymentCode] ?? "Theo ngày";
     final oldClosingText = _formatClosingDaysText(oldPaymentCode, oldClosingDays);
 
     return [
@@ -712,7 +682,7 @@ class _DialogCustomerCreditRequestState extends State<DialogCustomerCreditReques
     final oldClosingDays = isEdit ? req!.oldClosingDays : (payment?.closingDays ?? []);
     final oldTermDays = isEdit ? req!.oldPaymentTermDays : (payment?.paymentTermDays ?? 0);
 
-    final oldPaymentLabel = _paymentMapping[oldPaymentCode] ?? "Theo ngày";
+    final oldPaymentLabel = CustomerPaymentModel.paymentTypeMap[oldPaymentCode] ?? "Theo ngày";
     final oldClosingText = _formatClosingDaysText(oldPaymentCode, oldClosingDays);
 
     final newDebtLimit = toDouble(_debtLimitController.text);

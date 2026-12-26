@@ -33,7 +33,7 @@ class DebtCustomerSummary extends StatefulWidget {
 }
 
 class _DebtCustomerSummaryState extends State<DebtCustomerSummary> {
-  late Future<Map<String, dynamic>> futureDebtSummary;
+  late Future<CustomerDebtSummaryModel> futureDebtSummary;
   late List<GridColumn> columnsDebt;
 
   //controller
@@ -426,18 +426,13 @@ class _DebtCustomerSummaryState extends State<DebtCustomerSummary> {
                     //grand total price
                     Padding(
                       padding: const EdgeInsets.only(right: 7),
-                      child: FutureBuilder<Map<String, dynamic>>(
+                      child: FutureBuilder<CustomerDebtSummaryModel>(
                         future: futureDebtSummary,
                         builder: (context, snapshot) {
                           final isLoading = snapshot.connectionState == ConnectionState.waiting;
 
                           if (snapshot.hasData) {
-                            final grandTotalRaw =
-                                snapshot.data?["grandTotal"] as Map<String, dynamic>?;
-                            final grandTotal =
-                                grandTotalRaw != null
-                                    ? CustomerDebtItemModel.fromJson(grandTotalRaw)
-                                    : null;
+                            final grandTotal = snapshot.data?.grandTotal;
 
                             _lastTotalDebt = grandTotal?.totalDebt ?? 0; // tổng nợ
                             _lastDueDebt = grandTotal?.overdueDebt ?? 0; // nợ quá hạn
@@ -537,7 +532,7 @@ class _DebtCustomerSummaryState extends State<DebtCustomerSummary> {
           );
         } else if (snapshot.hasError) {
           return Center(child: Text("Lỗi: ${snapshot.error}"));
-        } else if (!snapshot.hasData || snapshot.data!["debts"].isEmpty) {
+        } else if (!snapshot.hasData || snapshot.data!.data.isEmpty) {
           return Container(
             color: themeController.backgroundColor.value,
             child: Center(
@@ -550,12 +545,9 @@ class _DebtCustomerSummaryState extends State<DebtCustomerSummary> {
         }
 
         final data = snapshot.data!;
-        final debts = data["debts"] as List<CustomerDebtItemModel>;
-        final currentPg = data["currentPage"];
-        final totalPgs = data["totalPages"];
-
-        // totalPriceByDate = data["totalPriceByDate"] as Map<String, dynamic>;
-        // grandTotal = data["grandTotal"] as Map<String, dynamic>;
+        final debts = data.data;
+        final currentPg = data.currentPage;
+        final totalPgs = data.totalPages;
 
         if (_cachedDataSourceList == null || _cachedDataSourceList != debts) {
           _cachedDataSourceList = debts;
@@ -563,10 +555,7 @@ class _DebtCustomerSummaryState extends State<DebtCustomerSummary> {
             customers: debts,
             currentPage: currentPg,
             pageSize: pageSize,
-            grandTotal:
-                data["grandTotal"] != null
-                    ? CustomerDebtItemModel.fromJson(data["grandTotal"] as Map<String, dynamic>)
-                    : null,
+            grandTotal: data.grandTotal,
             zoom: _zoomNotifier.value,
           );
         }

@@ -191,10 +191,14 @@ class _DialogSetActionPlanTargetsState extends State<DialogSetActionPlanTargets>
 
     setState(() => isSaving = true);
     final targets = List.generate(12, (i) {
-      return <String, dynamic>{
-        "month": i + 1,
-        for (final group in _groups) group.apiKey: group.valueAt(i),
-      };
+      final byKey = {for (final group in _groups) group.apiKey: group.valueAt(i)};
+      return ActionPlanTargetPayload(
+        month: i + 1,
+        targetRevenue: byKey["targetRevenue"] ?? 0,
+        targetDebtOnTimeRate: byKey["targetDebtOnTimeRate"] ?? 0,
+        targetOrderOnTimeRate: byKey["targetOrderOnTimeRate"] ?? 0,
+        targetProductionCompletionRate: byKey["targetProductionCompletionRate"] ?? 0,
+      );
     });
 
     try {

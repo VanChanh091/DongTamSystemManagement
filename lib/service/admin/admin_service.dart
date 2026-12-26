@@ -1,4 +1,5 @@
 import "package:dio/dio.dart";
+import "package:dongtam/data/models/admin/action_plan_model.dart";
 import "package:dongtam/data/models/admin/admin_flute_ratio_model.dart";
 import "package:dongtam/data/models/admin/delivery_lead_time_model.dart";
 import "package:dongtam/data/models/admin/machine/admin_machine_box_model.dart";
@@ -442,21 +443,21 @@ class AdminService {
   }
 
   //===============================ACTION PLAN==============================
-  Future<Map<String, dynamic>?> getYearlyActionPlan({required int year}) async {
-    return HelperService().fetchSingleData<Map<String, dynamic>>(
+  Future<ActionPlanModel?> getYearlyActionPlan({required int year}) async {
+    return HelperService().fetchSingleData<ActionPlanModel>(
       endpoint: "admin/action-plan",
       queryParameters: {"year": year},
-      parser: (json) => json as Map<String, dynamic>,
+      parser: (json) => ActionPlanModel.fromJson(Map<String, dynamic>.from(json as Map)),
     );
   }
 
   Future<bool> saveYearlyTargets({
     required int year,
-    required List<Map<String, dynamic>> targets,
+    required List<ActionPlanTargetPayload> targets,
   }) async {
     return HelperService().addItem(
       endpoint: "admin/action-plan/targets",
-      body: {"year": year, "targets": targets},
+      body: {"year": year, "targets": targets.map((t) => t.toJson()).toList()},
     );
   }
 

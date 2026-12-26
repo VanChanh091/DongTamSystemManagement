@@ -494,8 +494,8 @@ class OrderDialogCoordinator {
             uploadCtrl!.updateProgress(totalProgress, "Đang tải ảnh...");
           },
         );
-        finalImageUrl = uploadResult?["imageUrl"];
-        finalPublicId = uploadResult?["publicId"];
+        finalImageUrl = uploadResult?.imageUrl;
+        finalPublicId = uploadResult?.publicId;
       } else {
         uploadCtrl.updateProgress(0.8, "Bỏ qua tải ảnh...");
       }

@@ -13,7 +13,9 @@ import "package:dongtam/data/models/warehouse/inventory/inventory_wip_sheet_mode
 import "package:dongtam/data/models/warehouse/inventory/liquidation_inventory_model.dart";
 import "package:dongtam/data/models/warehouse/outbound/outbound_detail_model.dart";
 import "package:dongtam/data/models/warehouse/outbound/outbound_history_model.dart";
+import "package:dongtam/data/models/warehouse/outbound/outbound_temp_item.dart";
 import "package:dongtam/utils/handleError/dio_client.dart";
+import "package:dongtam/utils/helper/helper_model.dart";
 import "package:dongtam/utils/helper/helper_service.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
 import "package:dongtam/utils/storage/secure_storage_service.dart";
@@ -110,7 +112,7 @@ class WarehouseService {
   //============================OUTBOUND HISTORY===============================
 
   //get outbound
-  Future<Map<String, dynamic>> getOutboundHistory({
+  Future<OutboundHistoryResponseModel> getOutboundHistory({
     required int page,
     required int pageSize,
     String? field,
@@ -118,7 +120,7 @@ class WarehouseService {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
-    return HelperService().fetchPaginatedData<OutboundHistoryModel>(
+    final raw = await HelperService().fetchPaginatedData<OutboundHistoryModel>(
       endpoint: "warehouse/outbound",
       queryParameters: {
         "page": page,
@@ -130,6 +132,28 @@ class WarehouseService {
       },
       fromJson: (json) => OutboundHistoryModel.fromJson(json),
       dataKey: "outbounds",
+    );
+
+    final rawByDate =
+        raw["totalPriceByDate"] is Map
+            ? (raw["totalPriceByDate"] as Map).map((k, v) => MapEntry(k.toString(), toDouble(v)))
+            : <String, double>{};
+    final grandTotal =
+        raw["grandTotal"] is Map
+            ? OutboundGrandTotalModel.fromJson(
+              Map<String, dynamic>.from(raw["grandTotal"] as Map),
+            )
+            : const OutboundGrandTotalModel();
+
+    final parsedCurrentPage = toInt(raw["currentPage"]);
+    final parsedTotalPages = toInt(raw["totalPages"]);
+
+    return OutboundHistoryResponseModel(
+      outbounds: raw["outbounds"] as List<OutboundHistoryModel>,
+      currentPage: parsedCurrentPage > 0 ? parsedCurrentPage : 1,
+      totalPages: parsedTotalPages > 0 ? parsedTotalPages : 1,
+      totalPriceByDate: rawByDate,
+      grandTotal: grandTotal,
     );
   }
 
@@ -167,21 +191,24 @@ class WarehouseService {
   }
 
   //create outbound
-  Future<bool> createOutbound({required List<Map<String, dynamic>> list}) async {
+  Future<bool> createOutbound({required List<OutboundTempItemModel> items}) async {
     return await HelperService().addItem(
       endpoint: "warehouse/outbound",
-      body: {"outboundDetails": list},
+      body: {"outboundDetails": items.map((e) => e.toOutboundPayload()).toList()},
     );
   }
 
   Future<bool> updateOutbound({
     required int outboundId,
-    required List<Map<String, dynamic>> list,
+    required List<OutboundTempItemModel> items,
   }) async {
     return HelperService().updateItem(
       endpoint: "warehouse/outbound",
       queryParameters: const {},
-      body: {"outboundId": outboundId, "outboundDetails": list},
+      body: {
+        "outboundId": outboundId,
+        "outboundDetails": items.map((e) => e.toOutboundPayload(includeDetailId: true)).toList(),
+      },
     );
   }
 

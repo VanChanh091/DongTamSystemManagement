@@ -19,6 +19,12 @@ int toInt(dynamic val) {
   return int.tryParse(val.toString()) ?? 0;
 }
 
+num? parseNum(dynamic val) {
+  if (val == null) return null;
+  if (val is num) return val;
+  return num.tryParse(val.toString());
+}
+
 TimeOfDay parseTimeOfDay(dynamic timeValue) {
   // Trường hợp đã là TimeOfDay → trả về luôn
   if (timeValue is TimeOfDay) return timeValue;

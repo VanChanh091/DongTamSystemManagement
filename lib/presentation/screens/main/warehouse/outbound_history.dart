@@ -19,7 +19,6 @@ import "package:dongtam/utils/handleError/show_snack_bar.dart";
 import "package:dongtam/presentation/components/shared/other/dialog_shared.dart";
 import "package:dongtam/presentation/components/shared/other/grid_resize_helper.dart";
 import "package:dongtam/presentation/components/shared/other/pagination_controls.dart";
-import "package:dongtam/utils/helper/helper_model.dart";
 import "package:dongtam/utils/helper/picker_date_helper.dart";
 import "package:dongtam/utils/helper/skeleton/skeleton_loading.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
@@ -39,13 +38,13 @@ class OutboundHistory extends StatefulWidget {
 }
 
 class _OutboundHistoryState extends State<OutboundHistory> {
-  late Future<Map<String, dynamic>> futureOutbound;
+  late Future<OutboundHistoryResponseModel> futureOutbound;
   late List<GridColumn> columnsOutbound;
   late List<GridColumn> columnsObDetail;
   final formatter = DateFormat("dd/MM/yyyy");
 
-  late Map<String, dynamic> totalPriceByDate;
-  late Map<String, dynamic> grandTotal;
+  Map<String, double> totalPriceByDate = {};
+  OutboundGrandTotalModel grandTotal = const OutboundGrandTotalModel();
 
   //controller
   final headerScrollController = ScrollController();
@@ -408,9 +407,7 @@ class _OutboundHistoryState extends State<OutboundHistory> {
                                                     ? () async {
                                                       try {
                                                         final data = await futureOutbound;
-                                                        final orders =
-                                                            data["outbounds"]
-                                                                as List<OutboundHistoryModel>;
+                                                        final orders = data.outbounds;
                                                         final selectedOutbound = orders.firstWhere(
                                                           (order) =>
                                                               order.outboundId ==
@@ -491,14 +488,11 @@ class _OutboundHistoryState extends State<OutboundHistory> {
                           final isLoading = snapshot.connectionState == ConnectionState.waiting;
 
                           if (snapshot.hasData) {
-                            final Map<String, dynamic> grandTotalData =
-                                snapshot.hasData
-                                    ? (snapshot.data!["grandTotal"] as Map<String, dynamic>? ?? {})
-                                    : {};
+                            final grandTotalData = snapshot.data!.grandTotal;
 
-                            _lastPriceOrder = toDouble(grandTotalData["totalPriceOrder"]);
-                            _lastPriceVAT = toDouble(grandTotalData["totalPriceVAT"]);
-                            _lastPricePayment = toDouble(grandTotalData["totalPricePayment"]);
+                            _lastPriceOrder = grandTotalData.totalPriceOrder;
+                            _lastPriceVAT = grandTotalData.totalPriceVAT;
+                            _lastPricePayment = grandTotalData.totalPricePayment;
                           }
 
                           return AnimatedOpacity(
@@ -587,7 +581,7 @@ class _OutboundHistoryState extends State<OutboundHistory> {
           );
         } else if (snapshot.hasError) {
           return Center(child: Text("Lỗi: ${snapshot.error}"));
-        } else if (!snapshot.hasData || snapshot.data!["outbounds"].isEmpty) {
+        } else if (!snapshot.hasData || snapshot.data!.outbounds.isEmpty) {
           return Container(
             color: themeController.backgroundColor.value,
             child: Center(
@@ -600,12 +594,12 @@ class _OutboundHistoryState extends State<OutboundHistory> {
         }
 
         final data = snapshot.data!;
-        final outbounds = data["outbounds"] as List<OutboundHistoryModel>;
-        final currentPg = data["currentPage"];
-        final totalPgs = data["totalPages"];
+        final outbounds = data.outbounds;
+        final currentPg = data.currentPage;
+        final totalPgs = data.totalPages;
 
-        totalPriceByDate = data["totalPriceByDate"] as Map<String, dynamic>;
-        grandTotal = data["grandTotal"] as Map<String, dynamic>;
+        totalPriceByDate = data.totalPriceByDate;
+        grandTotal = data.grandTotal;
 
         if (_cachedOutbound != outbounds || _cachedDatasource != null) {
           _cachedOutbound = outbounds;

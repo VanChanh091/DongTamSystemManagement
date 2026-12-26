@@ -1,21 +1,8 @@
-import 'package:dongtam/data/models/admin/machine/admin_machine_paper_model.dart';
+import 'package:dongtam/data/models/admin/machine/raw_machine_result.dart';
 import 'package:dongtam/service/admin/admin_service.dart';
 import 'package:dongtam/utils/logger/app_logger.dart';
 
-class RawMachineResult {
-  final List<String> machineNames;
-  final Map<String, int?> nameToIdMap;
-  final List<AdminMachinePaperModel> rawMachines;
-
-  RawMachineResult({
-    required this.machineNames,
-    required this.nameToIdMap,
-    required this.rawMachines,
-  });
-
-  static RawMachineResult empty() =>
-      RawMachineResult(machineNames: [], nameToIdMap: {}, rawMachines: []);
-}
+export 'package:dongtam/data/models/admin/machine/raw_machine_result.dart';
 
 class MachineHelper {
   static RawMachineResult? _cachedResult;

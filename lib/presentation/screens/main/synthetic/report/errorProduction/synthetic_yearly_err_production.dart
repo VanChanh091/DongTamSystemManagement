@@ -1,6 +1,7 @@
 import 'package:dongtam/data/controller/theme_controller.dart';
 import 'package:dongtam/data/controller/user_controller.dart';
 import 'package:dongtam/data/models/synthetic/errorProduction/yearly_error_production_model.dart';
+import 'package:dongtam/data/models/synthetic/synthetic_report_response.dart';
 import 'package:dongtam/presentation/components/dialog/date/dialog_picker_year.dart';
 import 'package:dongtam/presentation/components/headerTable/synthetic/report/errProduction/header_table_yearly_err_production.dart';
 import 'package:dongtam/presentation/components/shared/other/grid_resize_helper.dart';
@@ -29,7 +30,8 @@ class SyntheticYearlyErrProduction extends StatefulWidget {
 }
 
 class _SyntheticYearlyErrProductionState extends State<SyntheticYearlyErrProduction> {
-  late Future<Map<String, dynamic>> futureSynthetic;
+  late Future<SyntheticReportResponse<YearlyErrorReportRow, YearlyErrorReportSummary>>
+  futureSynthetic;
   late List<GridColumn> columns;
 
   // Controllers
@@ -142,7 +144,7 @@ class _SyntheticYearlyErrProductionState extends State<SyntheticYearlyErrProduct
     final machine = selectedMachine == "Tất cả" ? null : selectedMachine;
 
     futureSynthetic = ensureMinLoading(
-      SyntheticService().getErrorProductionReport<YearlyErrorReportRow>(
+      SyntheticService().getErrorProductionReport<YearlyErrorReportRow, YearlyErrorReportSummary>(
         type: selectedType,
         action: "yearly",
         year: selectedYear,
@@ -150,6 +152,7 @@ class _SyntheticYearlyErrProductionState extends State<SyntheticYearlyErrProduct
         employeeId: empId,
         dataKey: "errorProduction",
         fromJson: (json) => YearlyErrorReportRow.fromJson(json),
+        summaryFromJson: (json) => YearlyErrorReportSummary.fromJson(json),
       ),
     );
   }
@@ -379,10 +382,9 @@ class _SyntheticYearlyErrProductionState extends State<SyntheticYearlyErrProduct
           );
         }
 
-        final responseMap = snapshot.data;
-        var rawList = responseMap?["errorProduction"] as List<YearlyErrorReportRow>?;
+        final response = snapshot.data;
 
-        if (responseMap == null || rawList == null || rawList.isEmpty) {
+        if (response == null || response.rows.isEmpty) {
           return Container(
             color: themeController.backgroundColor.value,
             child: const Center(
@@ -394,12 +396,8 @@ class _SyntheticYearlyErrProductionState extends State<SyntheticYearlyErrProduct
           );
         }
 
-        YearlyErrorReportSummary? summary;
-        if (responseMap['summary'] != null && responseMap['summary'] is Map) {
-          summary = YearlyErrorReportSummary.fromJson(
-            Map<String, dynamic>.from(responseMap['summary'] as Map),
-          );
-        }
+        final rawList = response.rows;
+        final YearlyErrorReportSummary? summary = response.summary;
 
         if (_cachedReportRows != rawList || _cachedDatasource == null) {
           _cachedReportRows = rawList;

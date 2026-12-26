@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:dongtam/data/models/common/uploaded_image_result.dart';
 import 'package:dongtam/utils/handleError/dio_client.dart';
 import 'package:dongtam/utils/logger/app_logger.dart';
 import 'package:dongtam/utils/storage/secure_storage_service.dart';
@@ -18,7 +19,7 @@ class UploadCloudinaryService {
   final Dio dioService = DioClient().dio;
   final SecureStorageService secureStorage = SecureStorageService();
 
-  Future<Map<String, dynamic>?> uploadToCloudinary({
+  Future<UploadedImageResult?> uploadToCloudinary({
     required String folderName,
     required List<int> imageBytes,
     required Function(double) onProgress,
@@ -75,7 +76,11 @@ class UploadCloudinaryService {
 
       // print('Cloudinary response: ${response.data}');
 
-      return {"imageUrl": response.data['secure_url'], "publicId": response.data['public_id']};
+      final imageUrl = response.data['secure_url']?.toString() ?? "";
+      final publicId = response.data['public_id']?.toString() ?? "";
+      if (imageUrl.isEmpty || publicId.isEmpty) return null;
+
+      return UploadedImageResult(imageUrl: imageUrl, publicId: publicId);
     } catch (e) {
       if (e is DioException) {
         AppLogger.e("Lỗi Cloudinary: ${e.response?.data}");
@@ -85,7 +90,7 @@ class UploadCloudinaryService {
     }
   }
 
-  Future<List<Map<String, String>>?> uploadMultipleToCloudinary({
+  Future<List<UploadedImageResult>?> uploadMultipleToCloudinary({
     required String folderName,
     required List<Uint8List> imageBytesList,
     required Function(double) onProgress,
@@ -93,7 +98,7 @@ class UploadCloudinaryService {
   }) async {
     if (imageBytesList.isEmpty) return [];
 
-    final List<Map<String, String>> results = [];
+    final List<UploadedImageResult> results = [];
     final int total = imageBytesList.length;
 
     for (int i = 0; i < total; i++) {
@@ -107,14 +112,11 @@ class UploadCloudinaryService {
         },
       );
 
-      if (result == null || result["imageUrl"] == null || result["publicId"] == null) {
+      if (result == null) {
         return null;
       }
 
-      results.add({
-        "imageUrl": result["imageUrl"].toString(),
-        "publicId": result["publicId"].toString(),
-      });
+      results.add(result);
     }
 
     return results;

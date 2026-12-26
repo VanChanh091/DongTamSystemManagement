@@ -74,10 +74,20 @@ class CustomerDebtSummaryModel {
   final List<CustomerDebtItemModel> data;
   final CustomerDebtItemModel? grandTotal;
   final int totalCustomers;
+  final int currentPage;
+  final int totalPages;
 
-  CustomerDebtSummaryModel({required this.data, this.grandTotal, required this.totalCustomers});
+  CustomerDebtSummaryModel({
+    required this.data,
+    this.grandTotal,
+    required this.totalCustomers,
+    this.currentPage = 1,
+    this.totalPages = 1,
+  });
 
   factory CustomerDebtSummaryModel.fromJson(Map<String, dynamic> json) {
+    final parsedCurrentPage = toInt(json['currentPage']);
+    final parsedTotalPages = toInt(json['totalPages']);
     return CustomerDebtSummaryModel(
       data:
           (json['data'] as List<dynamic>?)
@@ -89,6 +99,8 @@ class CustomerDebtSummaryModel {
               ? CustomerDebtItemModel.fromJson(json['grandTotal'] as Map<String, dynamic>)
               : null,
       totalCustomers: json['totalCustomers'] ?? 0,
+      currentPage: parsedCurrentPage > 0 ? parsedCurrentPage : 1,
+      totalPages: parsedTotalPages > 0 ? parsedTotalPages : 1,
     );
   }
 }

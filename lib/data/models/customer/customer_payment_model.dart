@@ -14,19 +14,62 @@ class CustomerPaymentModel {
     paymentCustomDays,
   ];
 
+  static const Map<String, String> paymentTypeMap = {
+    paymentDaily: "Theo ngày",
+    paymentWeekly: "Theo tuần",
+    paymentMonthly: "Theo tháng",
+    paymentCustomDays: "Tùy chỉnh",
+  };
+
+  static List<String> get paymentTypeLabels => paymentTypeMap.values.toList();
+
   static String paymentTypeLabel(String type) {
-    switch (type) {
-      case paymentDaily:
-        return "Theo ngày";
-      case paymentWeekly:
-        return "Theo tuần";
-      case paymentMonthly:
-        return "Theo tháng";
-      case paymentCustomDays:
-        return "Tùy chỉnh";
-      default:
-        return type;
-    }
+    return paymentTypeMap[type] ?? type;
+  }
+
+  static String paymentTypeCodeFromLabel(String label) {
+    return paymentTypeMap.entries
+        .firstWhere(
+          (e) => e.value == label,
+          orElse: () => const MapEntry(paymentDaily, "Theo ngày"),
+        )
+        .key;
+  }
+
+  static const Map<int, String> closingDayWeekMap = {
+    1: "Thứ 2",
+    2: "Thứ 3",
+    3: "Thứ 4",
+    4: "Thứ 5",
+    5: "Thứ 6",
+    6: "Thứ 7",
+    0: "Chủ nhật",
+  };
+
+  static const Map<int, String> closingDayWeekShortMap = {
+    0: "CN",
+    1: "T2",
+    2: "T3",
+    3: "T4",
+    4: "T5",
+    5: "T6",
+    6: "T7",
+  };
+
+  static List<String> get closingDayWeekLabels => closingDayWeekMap.values.toList();
+
+  static String closingDayWeekLabel(int day, {bool short = false}) {
+    final map = short ? closingDayWeekShortMap : closingDayWeekMap;
+    return map[day] ?? (short ? "$day" : "Thứ $day");
+  }
+
+  static int closingDayWeekCodeFromLabel(String label) {
+    return closingDayWeekMap.entries
+        .firstWhere(
+          (e) => e.value == label,
+          orElse: () => const MapEntry(1, "Thứ 2"),
+        )
+        .key;
   }
 
   final int cusPaymentId;

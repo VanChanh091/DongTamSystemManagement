@@ -1,6 +1,7 @@
 import "package:dio/dio.dart";
 import "package:dongtam/data/models/planning/planning_box_model.dart";
 import "package:dongtam/data/models/planning/planning_paper_model.dart";
+import "package:dongtam/data/models/report/production_paper_report_payload.dart";
 import "package:dongtam/utils/handleError/dio_client.dart";
 import "package:dongtam/utils/helper/helper_service.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
@@ -35,7 +36,7 @@ class ManufactureService {
     required int qtyProduced,
     required DateTime dayCompleted,
     required String reportedBy,
-    required Map<String, dynamic> reportData,
+    required ProductionPaperReportPayload reportData,
     required String action,
     bool isUpdate = false,
   }) async {
@@ -57,7 +58,7 @@ class ManufactureService {
       "qtyProduced": qtyProduced,
       "dayCompleted": fullDateTime.toIso8601String(),
       "reportedBy": reportedBy,
-      ...reportData,
+      ...reportData.toJson(),
     };
 
     try {

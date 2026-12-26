@@ -5,10 +5,12 @@ import "package:dongtam/data/models/order/order_model.dart";
 import "package:dongtam/data/models/synthetic/production/production_entity_comparison_model.dart";
 import "package:dongtam/data/models/synthetic/production/production_multi_year_comparison_model.dart";
 import "package:dongtam/data/models/synthetic/production/production_stage1_report_model.dart";
+import "package:dongtam/data/models/synthetic/synthetic_report_response.dart";
 import "package:dongtam/data/models/planning/planning_box_model.dart";
 import "package:dongtam/data/models/planning/planning_paper_model.dart";
 import "package:dongtam/data/models/planning/planning_stages.dart";
 import "package:dongtam/utils/handleError/dio_client.dart";
+import "package:dongtam/utils/helper/helper_model.dart";
 import "package:dongtam/utils/helper/helper_service.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
 import "package:dongtam/utils/storage/secure_storage_service.dart";
@@ -180,10 +182,11 @@ class SyntheticService {
   }
 
   //========================= REPORTS =========================
-  Future<Map<String, dynamic>> getRevenueReport<T>({
+  Future<SyntheticReportResponse<TRow, TSummary>> getRevenueReport<TRow, TSummary>({
     required String type, // "daily" | "monthly" | "yearly"
     required String dataKey,
-    required T Function(Map<String, dynamic>) fromJson,
+    required TRow Function(Map<String, dynamic>) fromJson,
+    required TSummary Function(Map<String, dynamic>) summaryFromJson,
     int? page,
     int? pageSize,
     int? month,
@@ -207,19 +210,33 @@ class SyntheticService {
       if (all != null) "all": all.toString(),
     };
 
-    return HelperService().fetchPaginatedData<T>(
+    final raw = await HelperService().fetchPaginatedData<TRow>(
       endpoint: "synthetic/report-revenue",
       queryParameters: queryParameters,
       fromJson: fromJson,
       dataKey: dataKey,
     );
+
+    final rawSummary = raw["summary"];
+    final parsedCurrentPage = toInt(raw["currentPage"]);
+    final parsedTotalPages = toInt(raw["totalPages"]);
+
+    return SyntheticReportResponse<TRow, TSummary>(
+      rows: raw[dataKey] as List<TRow>,
+      summary: rawSummary is Map ? summaryFromJson(Map<String, dynamic>.from(rawSummary)) : null,
+      currentPage: parsedCurrentPage > 0 ? parsedCurrentPage : 1,
+      totalPages: parsedTotalPages > 0 ? parsedTotalPages : 1,
+      daysInMonth: toInt(raw["daysInMonth"]),
+      years: (raw["years"] as List<dynamic>? ?? []).map((e) => toInt(e)).toList(),
+    );
   }
 
-  Future<Map<String, dynamic>> getErrorProductionReport<T>({
+  Future<SyntheticReportResponse<TRow, TSummary>> getErrorProductionReport<TRow, TSummary>({
     required String type, // "paper" | "box"
     required String action,
     required String dataKey,
-    required T Function(Map<String, dynamic>) fromJson,
+    required TRow Function(Map<String, dynamic>) fromJson,
+    required TSummary Function(Map<String, dynamic>) summaryFromJson,
     required int year,
     int? month,
     String? machine,
@@ -236,11 +253,23 @@ class SyntheticService {
       if (all != null) "all": all.toString(),
     };
 
-    return HelperService().fetchPaginatedData<T>(
+    final raw = await HelperService().fetchPaginatedData<TRow>(
       endpoint: "synthetic/report-err-production",
       queryParameters: queryParameters,
       fromJson: fromJson,
       dataKey: dataKey,
+    );
+
+    final rawSummary = raw["summary"];
+    final parsedCurrentPage = toInt(raw["currentPage"]);
+    final parsedTotalPages = toInt(raw["totalPages"]);
+
+    return SyntheticReportResponse<TRow, TSummary>(
+      rows: raw[dataKey] as List<TRow>,
+      summary: rawSummary is Map ? summaryFromJson(Map<String, dynamic>.from(rawSummary)) : null,
+      currentPage: parsedCurrentPage > 0 ? parsedCurrentPage : 1,
+      totalPages: parsedTotalPages > 0 ? parsedTotalPages : 1,
+      daysInMonth: toInt(raw["daysInMonth"]),
     );
   }
 

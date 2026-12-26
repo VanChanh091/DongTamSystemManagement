@@ -394,7 +394,7 @@ class _DialogInspectionCheckState extends State<DialogInspectionCheck> {
             uploadCtrl.updateProgress(totalProgress, "Đang tải ảnh...");
           },
         );
-        finalImageUrl = uploadResult?["imageUrl"];
+        finalImageUrl = uploadResult?.imageUrl;
       } else if (isDeleteImage) {
         finalImageUrl = null;
         uploadCtrl.updateProgress(0.8, "Bỏ qua tải ảnh...");

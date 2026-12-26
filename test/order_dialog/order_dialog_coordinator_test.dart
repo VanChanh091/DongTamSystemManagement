@@ -3,6 +3,7 @@ import "dart:typed_data";
 import "package:dongtam/data/controller/badges_controller.dart";
 import "package:dongtam/data/controller/upload_process_controller.dart";
 import "package:dongtam/data/models/admin/delivery_lead_time_model.dart";
+import "package:dongtam/data/models/common/uploaded_image_result.dart";
 import "package:dongtam/data/models/customer/customer_model.dart";
 import "package:dongtam/data/models/order/model_helper/paper_classification_item.dart";
 import "package:dongtam/data/models/order/order_model.dart";
@@ -84,14 +85,17 @@ class _FakeOrderService implements OrderService {
 
 class _FakeUploadService implements UploadCloudinaryService {
   @override
-  Future<Map<String, dynamic>?> uploadToCloudinary({
+  Future<UploadedImageResult?> uploadToCloudinary({
     required String folderName,
     required List<int> imageBytes,
     required Function(double) onProgress,
     String fileName = "order_image.jpg",
   }) async {
     onProgress(1.0);
-    return {"imageUrl": "https://cdn.example.com/a.jpg", "publicId": "pid_1"};
+    return const UploadedImageResult(
+      imageUrl: "https://cdn.example.com/a.jpg",
+      publicId: "pid_1",
+    );
   }
 
   @override

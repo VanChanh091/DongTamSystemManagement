@@ -7,12 +7,12 @@ import "package:flutter/material.dart";
 import "package:dongtam/data/controller/theme_controller.dart";
 import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/synthetic/reportRevenue/report_daily_revenue_model.dart";
+import "package:dongtam/data/models/synthetic/synthetic_report_response.dart";
 import "package:dongtam/presentation/components/headerTable/synthetic/report/sales/header_table_daily_revenue.dart";
 import "package:dongtam/presentation/components/shared/planning/widgets_planning.dart";
 import "package:dongtam/presentation/components/sources/synthetic/report/sales/daily_revenue_data_source.dart";
 import "package:dongtam/utils/helper/sales_user_helper.dart";
 import "package:dongtam/service/synthetic_service.dart";
-import "package:dongtam/utils/helper/helper_model.dart";
 import "package:dongtam/utils/helper/skeleton/skeleton_loading.dart";
 import "package:dongtam/utils/storage/sharedPreferences/column_width_table.dart";
 import "package:dongtam/presentation/screens/main/synthetic/report/sales/top_tab_synthetic_revenue.dart";
@@ -30,7 +30,8 @@ class SyntheticDailyRevenue extends StatefulWidget {
 }
 
 class _SyntheticDailyRevenueState extends State<SyntheticDailyRevenue> {
-  late Future<Map<String, dynamic>> futureSynthetic;
+  late Future<SyntheticReportResponse<CustomerDailyRevenueRow, DailyRevenueSummary>>
+  futureSynthetic;
   late List<GridColumn> columns;
 
   // Controllers
@@ -107,7 +108,7 @@ class _SyntheticDailyRevenueState extends State<SyntheticDailyRevenue> {
     final bool isAll = widget.scope == RevenueScope.synthetic || selectedUserId == null;
 
     futureSynthetic = ensureMinLoading(
-      SyntheticService().getRevenueReport<CustomerDailyRevenueRow>(
+      SyntheticService().getRevenueReport<CustomerDailyRevenueRow, DailyRevenueSummary>(
         type: "daily",
         page: currentPage,
         pageSize: pageSize,
@@ -118,6 +119,7 @@ class _SyntheticDailyRevenueState extends State<SyntheticDailyRevenue> {
         all: isAll,
         dataKey: "dailyRevenue",
         fromJson: (json) => CustomerDailyRevenueRow.fromJson(json),
+        summaryFromJson: (json) => DailyRevenueSummary.fromJson(json),
       ),
     );
 
@@ -356,10 +358,9 @@ class _SyntheticDailyRevenueState extends State<SyntheticDailyRevenue> {
           return Center(child: Text("Lỗi: ${snapshot.error}"));
         }
 
-        final responseMap = snapshot.data;
-        final rawList = responseMap?["dailyRevenue"] as List<CustomerDailyRevenueRow>?;
+        final response = snapshot.data;
 
-        if (responseMap == null || rawList == null || rawList.isEmpty) {
+        if (response == null || response.rows.isEmpty) {
           return Container(
             color: themeController.backgroundColor.value,
             child: Center(
@@ -371,16 +372,11 @@ class _SyntheticDailyRevenueState extends State<SyntheticDailyRevenue> {
           );
         }
 
-        final List<CustomerDailyRevenueRow> customers = rawList;
-
-        final int daysInMonth = toInt(responseMap["daysInMonth"]);
-        final currentPg = toInt(responseMap["currentPage"]);
-        final totalPgs = toInt(responseMap["totalPages"]);
-
-        DailyRevenueSummary? summary;
-        if (responseMap["summary"] != null && responseMap["summary"] is Map<String, dynamic>) {
-          summary = DailyRevenueSummary.fromJson(responseMap["summary"] as Map<String, dynamic>);
-        }
+        final List<CustomerDailyRevenueRow> customers = response.rows;
+        final int daysInMonth = response.daysInMonth;
+        final currentPg = response.currentPage;
+        final totalPgs = response.totalPages;
+        final DailyRevenueSummary? summary = response.summary;
 
         // Rebuild columns nếu daysInMonth thay đổi
         columns = buildDailyRevenueColumn(

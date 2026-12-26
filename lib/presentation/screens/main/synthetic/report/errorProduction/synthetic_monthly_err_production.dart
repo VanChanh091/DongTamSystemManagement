@@ -1,6 +1,7 @@
 import "package:dongtam/data/controller/theme_controller.dart";
 import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/synthetic/errorProduction/monthly_error_production_model.dart";
+import "package:dongtam/data/models/synthetic/synthetic_report_response.dart";
 import "package:dongtam/presentation/components/dialog/date/dialog_picker_month.dart";
 import "package:dongtam/presentation/components/headerTable/synthetic/report/errProduction/header_table_monthly_err_production.dart";
 import "package:dongtam/presentation/components/shared/other/grid_resize_helper.dart";
@@ -11,7 +12,6 @@ import "package:dongtam/presentation/components/sources/synthetic/report/errProd
 import "package:dongtam/service/admin/admin_service.dart";
 import "package:dongtam/service/employee_service.dart";
 import "package:dongtam/service/synthetic_service.dart";
-import "package:dongtam/utils/helper/helper_model.dart";
 import "package:dongtam/utils/helper/machine_helper.dart";
 import "package:dongtam/utils/helper/skeleton/skeleton_loading.dart";
 import "package:dongtam/utils/logger/app_logger.dart";
@@ -31,7 +31,8 @@ class SyntheticMonthlyErrProduction extends StatefulWidget {
 }
 
 class _SyntheticMonthlyErrProductionState extends State<SyntheticMonthlyErrProduction> {
-  late Future<Map<String, dynamic>> futureSynthetic;
+  late Future<SyntheticReportResponse<MonthlyErrorReportRow, MonthlyErrorReportSummary>>
+  futureSynthetic;
   late List<GridColumn> columns;
 
   // Controllers
@@ -158,7 +159,7 @@ class _SyntheticMonthlyErrProductionState extends State<SyntheticMonthlyErrProdu
     final machine = selectedMachine == "Tất cả" ? null : selectedMachine;
 
     futureSynthetic = ensureMinLoading(
-      SyntheticService().getErrorProductionReport<MonthlyErrorReportRow>(
+      SyntheticService().getErrorProductionReport<MonthlyErrorReportRow, MonthlyErrorReportSummary>(
         type: selectedType,
         action: "monthly",
         year: selectedYear,
@@ -167,6 +168,7 @@ class _SyntheticMonthlyErrProductionState extends State<SyntheticMonthlyErrProdu
         employeeId: empId,
         dataKey: "errorProduction",
         fromJson: (json) => MonthlyErrorReportRow.fromJson(json),
+        summaryFromJson: (json) => MonthlyErrorReportSummary.fromJson(json),
       ),
     );
   }
@@ -402,10 +404,9 @@ class _SyntheticMonthlyErrProductionState extends State<SyntheticMonthlyErrProdu
           );
         }
 
-        final responseMap = snapshot.data;
-        var rawList = responseMap?["errorProduction"] as List<MonthlyErrorReportRow>?;
+        final response = snapshot.data;
 
-        if (responseMap == null || rawList == null || rawList.isEmpty) {
+        if (response == null || response.rows.isEmpty) {
           return Container(
             color: themeController.backgroundColor.value,
             child: const Center(
@@ -417,15 +418,10 @@ class _SyntheticMonthlyErrProductionState extends State<SyntheticMonthlyErrProdu
           );
         }
 
-        final int daysInMonth = toInt(responseMap["daysInMonth"]);
+        final rawList = response.rows;
+        final int daysInMonth = response.daysInMonth;
         final effectiveDaysInMonth = daysInMonth > 0 ? daysInMonth : 31;
-
-        MonthlyErrorReportSummary? summary;
-        if (responseMap["summary"] != null && responseMap["summary"] is Map<String, dynamic>) {
-          summary = MonthlyErrorReportSummary.fromJson(
-            responseMap["summary"] as Map<String, dynamic>,
-          );
-        }
+        final MonthlyErrorReportSummary? summary = response.summary;
 
         // Rebuild columns nếu daysInMonth thay đổi
         if (_cachedDaysInMonth != effectiveDaysInMonth) {

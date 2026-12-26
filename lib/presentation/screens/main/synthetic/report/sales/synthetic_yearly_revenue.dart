@@ -2,6 +2,7 @@ import "package:dongtam/data/controller/theme_controller.dart";
 import "package:dongtam/presentation/components/dialog/date/dialog_picker_year.dart";
 import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/synthetic/reportRevenue/report_yearly_revenue_model.dart";
+import "package:dongtam/data/models/synthetic/synthetic_report_response.dart";
 import "package:dongtam/presentation/components/headerTable/synthetic/report/sales/header_table_yearly_revenue.dart";
 import "package:dongtam/presentation/components/shared/other/grid_resize_helper.dart";
 import "package:dongtam/presentation/components/shared/other/left_button_search.dart";
@@ -11,7 +12,6 @@ import "package:dongtam/presentation/components/shared/planning/widgets_planning
 import "package:dongtam/presentation/components/sources/synthetic/report/sales/yearly_revenue_data_source.dart";
 import "package:dongtam/utils/helper/sales_user_helper.dart";
 import "package:dongtam/service/synthetic_service.dart";
-import "package:dongtam/utils/helper/helper_model.dart";
 import "package:dongtam/utils/helper/skeleton/skeleton_loading.dart";
 import "package:dongtam/utils/storage/sharedPreferences/column_width_table.dart";
 import "package:flutter/material.dart";
@@ -34,7 +34,7 @@ class _SyntheticYearlyRevenueState extends State<SyntheticYearlyRevenue>
   @override
   bool get wantKeepAlive => true;
 
-  late Future<Map<String, dynamic>> futureSynthetic;
+  late Future<SyntheticReportResponse<CustomerYearRevenue, MultiYearSummary>> futureSynthetic;
   late List<GridColumn> columns;
 
   // Controllers
@@ -115,7 +115,7 @@ class _SyntheticYearlyRevenueState extends State<SyntheticYearlyRevenue>
     final bool isAll = widget.scope == RevenueScope.synthetic || selectedUserId == null;
 
     futureSynthetic = ensureMinLoading(
-      SyntheticService().getRevenueReport<CustomerYearRevenue>(
+      SyntheticService().getRevenueReport<CustomerYearRevenue, MultiYearSummary>(
         type: "yearly",
         page: currentPage,
         pageSize: pageSize,
@@ -126,6 +126,7 @@ class _SyntheticYearlyRevenueState extends State<SyntheticYearlyRevenue>
         all: isAll,
         dataKey: "yearlyRevenue",
         fromJson: (json) => CustomerYearRevenue.fromJson(json),
+        summaryFromJson: (json) => MultiYearSummary.fromJson(json),
       ),
     );
 
@@ -365,10 +366,9 @@ class _SyntheticYearlyRevenueState extends State<SyntheticYearlyRevenue>
           return Center(child: Text("Lỗi: ${snapshot.error}"));
         }
 
-        final responseMap = snapshot.data;
-        final rawList = responseMap?["yearlyRevenue"] as List<CustomerYearRevenue>?;
+        final response = snapshot.data;
 
-        if (responseMap == null || rawList == null || rawList.isEmpty) {
+        if (response == null || response.rows.isEmpty) {
           return Container(
             color: themeController.backgroundColor.value,
             child: Center(
@@ -380,19 +380,11 @@ class _SyntheticYearlyRevenueState extends State<SyntheticYearlyRevenue>
           );
         }
 
-        final List<CustomerYearRevenue> customers = rawList;
-
-        final currentPg = toInt(responseMap["currentPage"]);
-        final totalPgs = toInt(responseMap["totalPages"]);
-
-        // Parse summary an toàn qua factory từ Map thô
-        final MultiYearSummary summary = MultiYearSummary.fromJson(
-          responseMap["summary"] as Map<String, dynamic>? ?? {},
-        );
-
-        // Lấy danh sách năm trả về từ API (ví dụ [2024, 2025, 2026])
-        final List<int> years =
-            (responseMap["years"] as List<dynamic>? ?? []).map((e) => toInt(e)).toList();
+        final List<CustomerYearRevenue> customers = response.rows;
+        final currentPg = response.currentPage;
+        final totalPgs = response.totalPages;
+        final MultiYearSummary summary = response.summary ?? MultiYearSummary.fromJson({});
+        final List<int> years = response.years;
 
         // Tự động rebuild columns nếu số năm thay đổi
         columns = buildYearlyRevenueColumn(

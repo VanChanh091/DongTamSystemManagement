@@ -1,28 +1,7 @@
 import "package:dongtam/data/models/admin/delivery_lead_time_model.dart";
+import "package:dongtam/data/models/admin/delivery_lead_time_result.dart";
 
-class DeliveryLeadTimeResult {
-  final bool requiresPlanConfirm;
-  final bool isRollPaper;
-  final int layerCount;
-  final bool isBox;
-  final int paperDays;
-  final int boxDays;
-  final int minRequiredDays;
-  final DateTime? earliestValidDate;
-
-  const DeliveryLeadTimeResult({
-    required this.requiresPlanConfirm,
-    this.isRollPaper = false,
-    required this.layerCount,
-    required this.isBox,
-    required this.paperDays,
-    required this.boxDays,
-    required this.minRequiredDays,
-    this.earliestValidDate,
-  });
-
-  bool get hasRule => minRequiredDays > 0;
-}
+export "package:dongtam/data/models/admin/delivery_lead_time_result.dart";
 
 class DeliveryLeadTimeHelper {
   static const int msPerDay = 24 * 60 * 60 * 1000;

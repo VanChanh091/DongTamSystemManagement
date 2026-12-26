@@ -145,9 +145,8 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
   Future<void> loadActionPlan() async {
     setState(() => isLoading = true);
     try {
-      final rawData = await adminService.getYearlyActionPlan(year: selectedYear);
+      final model = await adminService.getYearlyActionPlan(year: selectedYear);
       if (!mounted) return;
-      final model = rawData != null ? ActionPlanModel.fromJson(rawData) : null;
       setState(() {
         actionPlanModel = model;
         _sections = model != null ? _createSections(model) : [];

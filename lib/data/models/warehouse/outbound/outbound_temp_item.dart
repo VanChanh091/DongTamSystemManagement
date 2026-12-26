@@ -177,4 +177,12 @@ class OutboundTempItemModel {
       isPromotion: false,
     );
   }
+
+  Map<String, dynamic> toOutboundPayload({bool includeDetailId = false}) => {
+    "orderId": orderId,
+    "outboundQty": qtyOutbound,
+    "deliveryItemId": deliveryItemId,
+    "isPromotion": isPromotion,
+    if (includeDetailId) "outboundDetailId": outboundDetailId,
+  };
 }

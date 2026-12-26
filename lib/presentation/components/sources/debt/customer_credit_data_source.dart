@@ -1,4 +1,5 @@
 import "package:dongtam/data/models/customer/customer_credit_request_model.dart";
+import "package:dongtam/data/models/customer/customer_payment_model.dart";
 import "package:dongtam/data/models/order/order_model.dart";
 import "package:dongtam/utils/helper/build_color_row.dart";
 import "package:dongtam/utils/helper/image/paste_multi_images.dart";
@@ -18,23 +19,6 @@ class CustomerCreditDataSource extends DataGridSource {
 
   late List<DataGridRow> _rows;
 
-  static const Map<String, String> _paymentTypeLabels = {
-    "daily": "Theo ngày",
-    "weekly": "Theo tuần",
-    "monthly": "Theo tháng",
-    "custom_days": "Tùy chỉnh",
-  };
-
-  static const Map<int, String> _weekLabels = {
-    0: "CN",
-    1: "T2",
-    2: "T3",
-    3: "T4",
-    4: "T5",
-    5: "T6",
-    6: "T7",
-  };
-
   CustomerCreditDataSource({
     required this.context,
     required this.creditRequests,
@@ -52,7 +36,7 @@ class CustomerCreditDataSource extends DataGridSource {
   String _formatClosingDays(String paymentType, List<int> days) {
     if (paymentType == "daily" || days.isEmpty) return "-";
     if (paymentType == "weekly") {
-      return days.map((d) => _weekLabels[d] ?? "$d").join(", ");
+      return days.map((d) => CustomerPaymentModel.closingDayWeekLabel(d, short: true)).join(", ");
     }
     return days.join(", ");
   }
@@ -60,7 +44,7 @@ class CustomerCreditDataSource extends DataGridSource {
   String _formatOldConfig(CustomerCreditRequestModel r) {
     if (!r.oldHasCredit) return "Khách hàng mới";
 
-    final type = _paymentTypeLabels[r.oldPaymentType] ?? r.oldPaymentType;
+    final type = CustomerPaymentModel.paymentTypeLabel(r.oldPaymentType);
     return "HM: ${OrderModel.formatCurrency(r.oldDebtLimit)} đ | $type | ${r.oldPaymentTermDays} ngày";
   }
 
@@ -77,7 +61,7 @@ class CustomerCreditDataSource extends DataGridSource {
       DataGridCell<double>(columnName: "proposedDebtLimit", value: item.proposedDebtLimit),
       DataGridCell<String>(
         columnName: "proposedPaymentType",
-        value: _paymentTypeLabels[item.proposedPaymentType] ?? item.proposedPaymentType,
+        value: CustomerPaymentModel.paymentTypeLabel(item.proposedPaymentType),
       ),
       DataGridCell<String>(
         columnName: "proposedClosingDays",
