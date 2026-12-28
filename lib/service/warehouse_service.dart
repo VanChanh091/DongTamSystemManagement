@@ -371,6 +371,13 @@ class WarehouseService {
     return HelperService().addItem(endpoint: "warehouse/inventory", body: payload);
   }
 
+  Future<bool> deleteFeeOrder({required String orderId}) async {
+    return HelperService().deleteItem(
+      endpoint: "warehouse/inventory/fee-order",
+      queryParameters: {"orderId": orderId},
+    );
+  }
+
   //export inventory logs
   Future<File?> exportExcelInventory({DateTime? targetDate}) async {
     try {

@@ -158,6 +158,11 @@ Future<void> showDeleteConfirmHelper({
       "CANNOT_DELETE_PROCESSED_REQUEST" => e.message!,
       "CANNOT_DELETE_OTHERS_REQUEST" => e.message!,
       "REQUEST_NOT_FOUND" => e.message ?? "Không tìm thấy yêu cầu",
+      "ORDER_ID_REQUIRED" => e.message ?? "Thiếu mã đơn hàng phí",
+      "ORDER_NOT_FOUND" => e.message ?? "Không tìm thấy đơn hàng",
+      "NOT_FEE_ORDER" => e.message ?? "Chỉ được phép huỷ các đơn hàng thuộc loại Phí Khác",
+      "FEE_ORDER_HAS_OUTBOUND" =>
+        e.message ?? "Đơn phí đã được xuất kèm vào PXK, vui lòng gỡ ra trước khi huỷ",
       _ => "Có lỗi xảy ra, vui lòng thử lại",
     };
 

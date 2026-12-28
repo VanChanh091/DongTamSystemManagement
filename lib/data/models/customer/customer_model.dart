@@ -25,6 +25,8 @@ class CustomerModel {
   final int? userId;
   final CustomerPaymentModel? payment;
   final bool hasOverdueDebt;
+  final int maxOverdueDays;
+  final double totalOverdueAmount;
   final double? minDepositRate;
   final List<OutboundHistoryModel>? outboundHistory;
   final List<PaymentReceiptModel>? PaymentReceipt;
@@ -51,6 +53,8 @@ class CustomerModel {
     this.userId,
     this.payment,
     this.hasOverdueDebt = false,
+    this.maxOverdueDays = 0,
+    this.totalOverdueAmount = 0,
     this.minDepositRate,
     this.outboundHistory,
     this.PaymentReceipt,
@@ -80,6 +84,8 @@ class CustomerModel {
               : null,
       payment: json["payment"] != null ? CustomerPaymentModel.fromJson(json["payment"]) : null,
       hasOverdueDebt: json["hasOverdueDebt"] ?? false,
+      maxOverdueDays: toInt(json["maxOverdueDays"]),
+      totalOverdueAmount: toDouble(json["totalOverdueAmount"]),
       minDepositRate: json["minDepositRate"] != null ? toDouble(json["minDepositRate"]) : null,
       outboundHistory:
           json["OutboundHistory"] != null

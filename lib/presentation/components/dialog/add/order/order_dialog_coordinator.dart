@@ -37,12 +37,16 @@ class CustomerBannerState {
   final CustomerModel? customer;
   final bool showDebtBanner;
   final bool hasOverdueDebt;
+  final int maxOverdueDays;
+  final double totalOverdueAmount;
   final double minDepositRate;
 
   const CustomerBannerState({
     this.customer,
     this.showDebtBanner = false,
     this.hasOverdueDebt = false,
+    this.maxOverdueDays = 0,
+    this.totalOverdueAmount = 0,
     this.minDepositRate = 0.3,
   });
 
@@ -172,10 +176,20 @@ class OrderStageOneActions {
 }
 
 /// Formatter cảnh báo ngày giao hàng gấp
-String buildLeadTimeWarningText(DeliveryLeadTimeResult eval) {
+String buildLeadTimeWarningText(
+  DeliveryLeadTimeResult eval, {
+  DateTime? selectedShippingDate,
+}) {
+  final sameCalendarDay =
+      eval.earliestValidDate != null &&
+      selectedShippingDate != null &&
+      eval.earliestValidDate!.toLocal().year == selectedShippingDate.toLocal().year &&
+      eval.earliestValidDate!.toLocal().month == selectedShippingDate.toLocal().month &&
+      eval.earliestValidDate!.toLocal().day == selectedShippingDate.toLocal().day;
   final earliestText =
       eval.earliestValidDate != null
-          ? DateFormat("dd/MM/yyyy").format(eval.earliestValidDate!)
+          ? DateFormat(sameCalendarDay ? "dd/MM/yyyy HH:mm" : "dd/MM/yyyy")
+              .format(eval.earliestValidDate!.toLocal())
           : "";
   final breakdown =
       eval.isBox && eval.boxDays > 0
@@ -247,7 +261,8 @@ class OrderDialogCoordinator {
       customerBanner: customerBanner,
       rejectedPlan: rejectedPlan,
       leadTimeListenable: leadTimeListenable,
-      evaluateLeadTime: () => evaluateLeadTime(),
+      evaluateLeadTime:
+          () => evaluateLeadTime(syncTimeWithNow: !isEdit || form.hasChangedShippingDate),
     );
   }
 
@@ -274,6 +289,8 @@ class OrderDialogCoordinator {
         customer: selectedOrder.customer,
         showDebtBanner: fromTemplate ? true : customerBanner.value.showDebtBanner,
         hasOverdueDebt: selectedOrder.hasOverdueDebt,
+        maxOverdueDays: selectedOrder.maxOverdueDays,
+        totalOverdueAmount: selectedOrder.totalOverdueAmount,
         minDepositRate: selectedOrder.minDepositRate ?? 0.3,
       );
     } else {
@@ -314,6 +331,8 @@ class OrderDialogCoordinator {
         customer: detailed,
         showDebtBanner: true,
         hasOverdueDebt: detailed.hasOverdueDebt,
+        maxOverdueDays: detailed.maxOverdueDays,
+        totalOverdueAmount: detailed.totalOverdueAmount,
         minDepositRate: detailed.minDepositRate ?? 0.3,
       );
     } catch (_) {}
@@ -385,6 +404,8 @@ class OrderDialogCoordinator {
       customer: customer,
       showDebtBanner: true,
       hasOverdueDebt: customer.hasOverdueDebt,
+      maxOverdueDays: customer.maxOverdueDays,
+      totalOverdueAmount: customer.totalOverdueAmount,
       minDepositRate: customer.minDepositRate ?? 0.3,
     );
     form.applySelectedCustomer(customer);
@@ -450,14 +471,26 @@ class OrderDialogCoordinator {
   DeliveryLeadTimeResult evaluateLeadTime({
     DateTime? referenceNow,
     DateTime? shippingDateOverride,
+    bool syncTimeWithNow = false,
   }) {
     final now = referenceNow ?? DateTime.now();
+    DateTime? effectiveShipping = shippingDateOverride ?? form.dateShippingNotifier.value;
+    if (effectiveShipping != null && shippingDateOverride == null && syncTimeWithNow) {
+      effectiveShipping = DateTime(
+        effectiveShipping.year,
+        effectiveShipping.month,
+        effectiveShipping.day,
+        now.hour,
+        now.minute,
+        now.second,
+      );
+    }
     return DeliveryLeadTimeHelper.evaluate(
       layerCount: form.countLayersFromForm(),
       isBox: form.isBoxChecked.value,
       typeProduct: selectedProduct.value?.typeProduct ?? form.typeProduct.text,
       baseDate: now,
-      shippingDate: shippingDateOverride ?? form.dateShippingNotifier.value,
+      shippingDate: effectiveShipping,
       rules: _deliveryLeadTimes,
     );
   }

@@ -1,3 +1,4 @@
+import "package:dongtam/data/models/customer/customer_model.dart";
 import "package:dongtam/data/models/customer/customer_payment_model.dart";
 import "package:dongtam/data/models/order/order_model.dart";
 import "package:dongtam/presentation/components/shared/other/debt_warning_banner.dart";
@@ -64,12 +65,29 @@ void main() {
         "usableDeposit": 20000000,
         "itemCount": 3,
         "minDepositRate": 0.3,
+        "hasOverdueDebt": true,
+        "maxOverdueDays": 8,
+        "totalOverdueAmount": 125000.5,
       });
       expect(order.groupTotalPriceVAT, 100000000);
       expect(order.approvedDeposit, 30000000);
       expect(order.usableDeposit, 20000000);
       expect(order.itemCount, 3);
       expect(order.minDepositRate, 0.3);
+      expect(order.hasOverdueDebt, isTrue);
+      expect(order.maxOverdueDays, 8);
+      expect(order.totalOverdueAmount, 125000.5);
+
+      final customer = CustomerModel.fromJson({
+        "customerId": "KH0001",
+        "customerName": "KH Test",
+        "hasOverdueDebt": true,
+        "maxOverdueDays": 4,
+        "totalOverdueAmount": 0.2,
+      });
+      expect(customer.hasOverdueDebt, isTrue);
+      expect(customer.maxOverdueDays, 4);
+      expect(customer.totalOverdueAmount, 0.2);
     });
   });
 
@@ -452,5 +470,83 @@ void main() {
       );
       expect(find.text("VƯỢT HẠN MỨC CÔNG NỢ: Tổng nợ vượt hạn mức được cấp"), findsOneWidget);
     });
+
+    testWidgets(
+      "Phân cấp PXK quá hạn theo độ ưu tiên: > 5 ngày (kể cả 0.2đ), <= 5 ngày & > 50k, <= 5 ngày & <= 50k",
+      (tester) async {
+        // 1. Ưu tiên ngày quá hạn: Quá hạn 12 ngày (> 5 ngày) dù chỉ còn nợ 0.2đ -> Banner Đỏ chặn
+        await pumpBanner(
+          tester,
+          DebtWarningBanner(
+            payment: buildOldPayment(debtCurrent: 1, debtLimit: 100000000),
+            orderPrice: 10000000,
+            hasOverdueDebt: true,
+            maxOverdueDays: 12,
+            totalOverdueAmount: 0.2,
+            alwaysShow: true,
+          ),
+        );
+        expect(
+          find.text(
+            "TRỄ HẠN THANH TOÁN (Quá hạn: 12 ngày): Quá hạn > 5 ngày - Cần gửi Admin duyệt",
+          ),
+          findsOneWidget,
+        );
+        expect(find.textContaining("Nợ hiện tại: 1 / 100,000,000 đ"), findsOneWidget);
+
+        // 2. Quá hạn <= 5 ngày (3 ngày) nhưng tổng tiền quá hạn > 50,000đ (50,001đ) -> Banner Đỏ chặn
+        await pumpBanner(
+          tester,
+          DebtWarningBanner(
+            payment: buildOldPayment(debtCurrent: 50001, debtLimit: 100000000),
+            orderPrice: 10000000,
+            hasOverdueDebt: true,
+            maxOverdueDays: 3,
+            totalOverdueAmount: 50001,
+            alwaysShow: true,
+          ),
+        );
+        expect(
+          find.text(
+            "TRỄ HẠN THANH TOÁN (Quá hạn: 3 ngày): Tổng nợ quá hạn > 50,000 đ - Cần gửi Admin duyệt",
+          ),
+          findsOneWidget,
+        );
+        expect(find.textContaining("Nợ hiện tại: 50,001 / 100,000,000 đ"), findsOneWidget);
+
+        // 3. Quá hạn <= 5 ngày (biên 5 ngày) và tổng tiền quá hạn <= 50,000đ (biên 50,000đ) -> Banner Vàng cảnh báo
+        await pumpBanner(
+          tester,
+          DebtWarningBanner(
+            payment: buildOldPayment(debtCurrent: 50000, debtLimit: 100000000),
+            orderPrice: 10000000,
+            hasOverdueDebt: true,
+            maxOverdueDays: 5,
+            totalOverdueAmount: 50000,
+            alwaysShow: true,
+          ),
+        );
+        expect(
+          find.text("CẢNH BÁO TRỄ HẠN (Quá hạn: 5 ngày): Quá hạn ≤ 5 ngày & sai số ≤ 50,000 đ"),
+          findsOneWidget,
+        );
+        expect(find.textContaining("Nợ hiện tại: 50,000 / 100,000,000 đ"), findsOneWidget);
+
+        // 4. Quá hạn trong ngưỡng (2 ngày, 10,000đ) nhưng đơn đồng thời Vượt hạn mức -> ưu tiên hiện Banner Vượt HM
+        await pumpBanner(
+          tester,
+          DebtWarningBanner(
+            payment: buildOldPayment(debtCurrent: 95000000, debtLimit: 100000000),
+            orderPrice: 10000000,
+            hasOverdueDebt: true,
+            maxOverdueDays: 2,
+            totalOverdueAmount: 10000,
+            alwaysShow: true,
+          ),
+        );
+        expect(find.text("VƯỢT HẠN MỨC CÔNG NỢ: Tổng nợ vượt hạn mức được cấp"), findsOneWidget);
+        expect(find.textContaining("Nợ hiện tại: 95,000,000 đ"), findsOneWidget);
+      },
+    );
   });
 }

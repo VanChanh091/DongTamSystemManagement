@@ -75,6 +75,8 @@ class OrderModel {
   final int? itemCount;
   final double? minDepositRate;
   final bool hasOverdueDebt;
+  final int maxOverdueDays;
+  final double totalOverdueAmount;
 
   //association
   final String customerId, productId;
@@ -146,6 +148,8 @@ class OrderModel {
     this.itemCount,
     this.minDepositRate,
     this.hasOverdueDebt = false,
+    this.maxOverdueDays = 0,
+    this.totalOverdueAmount = 0,
 
     //association
     this.customer,
@@ -304,6 +308,8 @@ class OrderModel {
       itemCount: json["itemCount"] != null ? toInt(json["itemCount"]) : null,
       minDepositRate: json["minDepositRate"] != null ? toDouble(json["minDepositRate"]) : null,
       hasOverdueDebt: json["hasOverdueDebt"] ?? false,
+      maxOverdueDays: toInt(json["maxOverdueDays"]),
+      totalOverdueAmount: toDouble(json["totalOverdueAmount"]),
 
       //association
       customer: json["Customer"] != null ? CustomerModel.fromJson(json["Customer"]) : null,

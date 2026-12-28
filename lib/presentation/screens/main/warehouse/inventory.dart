@@ -79,6 +79,7 @@ class _InventoryState extends State<Inventory> {
   //flag
   late bool canEdit;
   late bool canViewTotalValue;
+  late bool canDeleteFeeOrder;
   bool isTextFieldEnabled = false;
   bool isSearching = false; //dùng để phân trang cho tìm kiếm
   bool _isSelectionChange = false;
@@ -97,6 +98,11 @@ class _InventoryState extends State<Inventory> {
     );
     canViewTotalValue =
         canEdit || userController.canAccess(departments: ["Sale"], requireDept: true);
+    canDeleteFeeOrder = userController.canAccess(
+      departments: ["Accountant"],
+      permissions: ["accountant"],
+      requireDept: true,
+    );
 
     loadInventory();
 
@@ -312,92 +318,92 @@ class _InventoryState extends State<Inventory> {
                                   children: [
                                     if (canEdit) ...[
                                       //outbound
-                                    AnimatedButton(
-                                      onPressed: () async {
-                                        if (!context.mounted) return;
+                                      AnimatedButton(
+                                        onPressed: () async {
+                                          if (!context.mounted) return;
 
-                                        if (selectedInventoryId.isNotEmpty) {
-                                          try {
-                                            final data = await futureInventory;
-                                            final inventoryList =
-                                                data["inventories"] as List<InventoryModel>;
-                                            final selectedModels =
-                                                inventoryList
-                                                    .where(
-                                                      (i) => selectedInventoryId.contains(
-                                                        i.inventoryId,
-                                                      ),
-                                                    )
-                                                    .toList();
-                                            initialItems =
-                                                selectedModels
-                                                    .map(
-                                                      (i) =>
-                                                          OutboundTempItemModel.fromInventoryModel(
-                                                            i,
-                                                          ),
-                                                    )
-                                                    .toList();
-                                          } catch (e) {
-                                            if (!context.mounted) return;
-                                            showSnackBarError(
-                                              context,
-                                              "Lấy dữ liệu xuất kho thất bại",
-                                            );
-                                            return;
-                                          }
-                                        }
-
-                                        if (!context.mounted) return;
-                                        showDialog(
-                                          context: context,
-                                          barrierDismissible: false,
-                                          builder:
-                                              (_) => OutBoundDialog(
-                                                outbound: null,
-                                                onOutboundHistory: () {
-                                                  loadInventory();
-                                                },
-                                                initialItems: initialItems,
-                                              ),
-                                        );
-                                      },
-                                      label: "Xuất Kho",
-                                      icon: Symbols.input,
-                                      backgroundColor: themeController.buttonColor,
-                                    ),
-                                    const SizedBox(width: 8),
-
-                                    //transfer qty to other order
-                                    AnimatedButton(
-                                      onPressed:
-                                          selectedInventoryId.length == 1
-                                              ? () async {
-                                                final inventory = await futureInventory;
-                                                final selectedInv = inventory["inventories"]
-                                                    .firstWhere(
-                                                      (i) =>
-                                                          i.inventoryId ==
-                                                          selectedInventoryId.first,
-                                                    );
-
-                                                if (context.mounted) {
-                                                  showDialog(
-                                                    context: context,
-                                                    builder:
-                                                        (_) => DialogTransferQty(
-                                                          inventory: selectedInv,
-                                                          onLoad: () => loadInventory(),
+                                          if (selectedInventoryId.isNotEmpty) {
+                                            try {
+                                              final data = await futureInventory;
+                                              final inventoryList =
+                                                  data["inventories"] as List<InventoryModel>;
+                                              final selectedModels =
+                                                  inventoryList
+                                                      .where(
+                                                        (i) => selectedInventoryId.contains(
+                                                          i.inventoryId,
                                                         ),
-                                                  );
+                                                      )
+                                                      .toList();
+                                              initialItems =
+                                                  selectedModels
+                                                      .map(
+                                                        (i) =>
+                                                            OutboundTempItemModel.fromInventoryModel(
+                                                              i,
+                                                            ),
+                                                      )
+                                                      .toList();
+                                            } catch (e) {
+                                              if (!context.mounted) return;
+                                              showSnackBarError(
+                                                context,
+                                                "Lấy dữ liệu xuất kho thất bại",
+                                              );
+                                              return;
+                                            }
+                                          }
+
+                                          if (!context.mounted) return;
+                                          showDialog(
+                                            context: context,
+                                            barrierDismissible: false,
+                                            builder:
+                                                (_) => OutBoundDialog(
+                                                  outbound: null,
+                                                  onOutboundHistory: () {
+                                                    loadInventory();
+                                                  },
+                                                  initialItems: initialItems,
+                                                ),
+                                          );
+                                        },
+                                        label: "Xuất Kho",
+                                        icon: Symbols.input,
+                                        backgroundColor: themeController.buttonColor,
+                                      ),
+                                      const SizedBox(width: 8),
+
+                                      //transfer qty to other order
+                                      AnimatedButton(
+                                        onPressed:
+                                            selectedInventoryId.length == 1
+                                                ? () async {
+                                                  final inventory = await futureInventory;
+                                                  final selectedInv = inventory["inventories"]
+                                                      .firstWhere(
+                                                        (i) =>
+                                                            i.inventoryId ==
+                                                            selectedInventoryId.first,
+                                                      );
+
+                                                  if (context.mounted) {
+                                                    showDialog(
+                                                      context: context,
+                                                      builder:
+                                                          (_) => DialogTransferQty(
+                                                            inventory: selectedInv,
+                                                            onLoad: () => loadInventory(),
+                                                          ),
+                                                    );
+                                                  }
                                                 }
-                                              }
-                                              : null,
-                                      label: "Chuyển SL",
-                                      icon: Symbols.input,
-                                      backgroundColor: themeController.buttonColor,
-                                    ),
-                                    const SizedBox(width: 8),
+                                                : null,
+                                        label: "Chuyển SL",
+                                        icon: Symbols.input,
+                                        backgroundColor: themeController.buttonColor,
+                                      ),
+                                      const SizedBox(width: 8),
                                     ],
 
                                     //filter
@@ -420,137 +426,202 @@ class _InventoryState extends State<Inventory> {
 
                                       //popup menu
                                       PopupMenuButton<String>(
-                                      icon: const Icon(Icons.more_vert, color: Colors.black),
-                                      color: Colors.white,
-                                      onSelected: (value) async {
-                                        if (value == "liquidation") {
-                                          if (selectedInventoryId.length > 1) {
-                                            showSnackBarError(
-                                              context,
-                                              "Chỉ được chọn 1 tồn kho để thanh lý trong 1 thời điểm",
-                                            );
-                                            return;
-                                          }
+                                        icon: const Icon(Icons.more_vert, color: Colors.black),
+                                        color: Colors.white,
+                                        onSelected: (value) async {
+                                          if (value == "liquidation") {
+                                            if (selectedInventoryId.length > 1) {
+                                              showSnackBarError(
+                                                context,
+                                                "Chỉ được chọn 1 tồn kho để thanh lý trong 1 thời điểm",
+                                              );
+                                              return;
+                                            }
 
-                                          await showInputQtyDialog(
-                                            context: context,
-                                            title: "Thanh Lý Tồn Kho",
-                                            onConfirm: (inputQty, inputReason) async {
-                                              try {
-                                                final success = await WarehouseService()
-                                                    .handleChangeQtyInventory(
-                                                      action: "TRANSFER_TO_LIQUIDATION",
-                                                      inventoryId: [selectedInventoryId.first],
-                                                      qtyTransfer: inputQty,
-                                                      reason: inputReason,
-                                                    );
+                                            await showInputQtyDialog(
+                                              context: context,
+                                              title: "Thanh Lý Tồn Kho",
+                                              onConfirm: (inputQty, inputReason) async {
+                                                try {
+                                                  final success = await WarehouseService()
+                                                      .handleChangeQtyInventory(
+                                                        action: "TRANSFER_TO_LIQUIDATION",
+                                                        inventoryId: [selectedInventoryId.first],
+                                                        qtyTransfer: inputQty,
+                                                        reason: inputReason,
+                                                      );
 
-                                                if (success) {
+                                                  if (success) {
+                                                    if (context.mounted) {
+                                                      showSnackBarSuccess(
+                                                        context,
+                                                        "Xác nhận thanh lý tồn kho thành công",
+                                                      );
+                                                    }
+
+                                                    if (context.mounted) {
+                                                      // Show loading
+                                                      showLoadingDialog(context);
+                                                      await Future.delayed(
+                                                        const Duration(seconds: 1),
+                                                      );
+
+                                                      if (!context.mounted) return false;
+                                                      Navigator.pop(context); // Hide loading
+                                                    }
+
+                                                    loadInventory();
+                                                    return true;
+                                                  }
+                                                  return false;
+                                                } on ApiException catch (e) {
+                                                  final errorText = switch (e.errorCode) {
+                                                    "INSUFFICIENT_QUANTITY" =>
+                                                      "Không đủ số lượng trong tồn kho để chuyển giao",
+                                                    _ => "Có lỗi xảy ra, vui lòng thử lại",
+                                                  };
+
+                                                  if (!context.mounted) return false;
+
+                                                  showSnackBarError(context, errorText);
+                                                  return false;
+                                                } catch (e) {
                                                   if (context.mounted) {
-                                                    showSnackBarSuccess(
+                                                    showSnackBarError(
                                                       context,
-                                                      "Xác nhận thanh lý tồn kho thành công",
+                                                      "Thanh lý tồn kho thất bại",
                                                     );
                                                   }
+                                                  return false;
+                                                }
+                                              },
+                                            );
+                                          } else if (value == "transferToVariance") {
+                                            final bool success = await showConfirmDialog(
+                                              context: context,
+                                              title: "Xử lý giá trị tồn âm",
+                                              content:
+                                                  "Xác nhận chuyển số lượng tồn âm này sang sai số?",
+                                              confirmText: "Xác nhận",
+                                            );
 
-                                                  if (context.mounted) {
-                                                    // Show loading
-                                                    showLoadingDialog(context);
-                                                    await Future.delayed(
-                                                      const Duration(seconds: 1),
-                                                    );
+                                            if (success) {
+                                              try {
+                                                await WarehouseService().handleChangeQtyInventory(
+                                                  action: "TRANSFER_TO_VARIANCE",
+                                                  inventoryId: selectedInventoryId,
+                                                );
 
-                                                    if (!context.mounted) return false;
-                                                    Navigator.pop(context); // Hide loading
-                                                  }
+                                                if (context.mounted) {
+                                                  showSnackBarSuccess(
+                                                    context,
+                                                    "Xử lý tồn âm thành công",
+                                                  );
 
                                                   loadInventory();
-                                                  return true;
                                                 }
-                                                return false;
-                                              } on ApiException catch (e) {
-                                                final errorText = switch (e.errorCode) {
-                                                  "INSUFFICIENT_QUANTITY" =>
-                                                    "Không đủ số lượng trong tồn kho để chuyển giao",
-                                                  _ => "Có lỗi xảy ra, vui lòng thử lại",
-                                                };
-
-                                                if (!context.mounted) return false;
-
-                                                showSnackBarError(context, errorText);
-                                                return false;
                                               } catch (e) {
                                                 if (context.mounted) {
                                                   showSnackBarError(
                                                     context,
-                                                    "Thanh lý tồn kho thất bại",
+                                                    "Xử lý tồn âm thất bại",
                                                   );
                                                 }
-                                                return false;
-                                              }
-                                            },
-                                          );
-                                        } else if (value == "transferToVariance") {
-                                          final bool success = await showConfirmDialog(
-                                            context: context,
-                                            title: "Xử lý giá trị tồn âm",
-                                            content:
-                                                "Xác nhận chuyển số lượng tồn âm này sang sai số?",
-                                            confirmText: "Xác nhận",
-                                          );
-
-                                          if (success) {
-                                            try {
-                                              await WarehouseService().handleChangeQtyInventory(
-                                                action: "TRANSFER_TO_VARIANCE",
-                                                inventoryId: selectedInventoryId,
-                                              );
-
-                                              if (context.mounted) {
-                                                showSnackBarSuccess(
-                                                  context,
-                                                  "Xử lý tồn âm thành công",
-                                                );
-
-                                                loadInventory();
-                                              }
-                                            } catch (e) {
-                                              if (context.mounted) {
-                                                showSnackBarError(context, "Xử lý tồn âm thất bại");
                                               }
                                             }
+                                          } else if (value == "deleteFeeOrder") {
+                                            if (!canDeleteFeeOrder) return;
+
+                                            if (selectedInventoryId.length != 1) {
+                                              showSnackBarError(
+                                                context,
+                                                "Vui lòng chọn đúng 1 đơn hàng phí để huỷ",
+                                              );
+                                              return;
+                                            }
+
+                                            final selectedInv = _cachedInventory
+                                                ?.cast<InventoryModel?>()
+                                                .firstWhere(
+                                                  (i) =>
+                                                      i?.inventoryId == selectedInventoryId.first,
+                                                  orElse: () => null,
+                                                );
+
+                                            if (selectedInv == null) {
+                                              showSnackBarError(
+                                                context,
+                                                "Không tìm thấy dữ liệu đơn hàng đã chọn",
+                                              );
+                                              return;
+                                            }
+
+                                            if (selectedInv.order?.product?.typeProduct !=
+                                                "Phí Khác") {
+                                              showSnackBarError(
+                                                context,
+                                                "Chỉ được phép huỷ các đơn hàng thuộc loại Phí Khác",
+                                              );
+                                              return;
+                                            }
+
+                                            await showDeleteConfirmHelper(
+                                              context: context,
+                                              title: "Xác nhận huỷ đơn phí",
+                                              content:
+                                                  "Bạn có chắc chắn muốn huỷ đơn phí ${selectedInv.orderId}?\nĐơn hàng và tồn kho tương ứng sẽ bị xoá vĩnh viễn khỏi hệ thống.",
+                                              confirmText: "Huỷ đơn",
+                                              loadingMessage: "Đang huỷ đơn phí...",
+                                              successMessage: "Huỷ đơn phí thành công",
+                                              errorMessage: "Huỷ đơn phí thất bại",
+                                              onDelete: () async {
+                                                await WarehouseService().deleteFeeOrder(
+                                                  orderId: selectedInv.orderId,
+                                                );
+                                              },
+                                              onSuccess: () {
+                                                loadInventory();
+                                              },
+                                            );
+                                          } else if (value == "export") {
+                                            showDialog(
+                                              context: context,
+                                              builder: (_) => DialogExportInventory(),
+                                            );
                                           }
-                                        } else if (value == "export") {
-                                          showDialog(
-                                            context: context,
-                                            builder: (_) => DialogExportInventory(),
-                                          );
-                                        }
-                                      },
-                                      itemBuilder:
-                                          (BuildContext context) => [
-                                            const PopupMenuItem<String>(
-                                              value: "liquidation",
-                                              child: ListTile(
-                                                leading: Icon(Symbols.output),
-                                                title: Text("Thanh Lý Tồn"),
+                                        },
+                                        itemBuilder:
+                                            (BuildContext context) => [
+                                              const PopupMenuItem<String>(
+                                                value: "liquidation",
+                                                child: ListTile(
+                                                  leading: Icon(Symbols.output),
+                                                  title: Text("Thanh Lý Tồn"),
+                                                ),
                                               ),
-                                            ),
-                                            const PopupMenuItem<String>(
-                                              value: "transferToVariance",
-                                              child: ListTile(
-                                                leading: Icon(Symbols.swap_horiz),
-                                                title: Text("Xử Lý Tồn Âm"),
+                                              const PopupMenuItem<String>(
+                                                value: "transferToVariance",
+                                                child: ListTile(
+                                                  leading: Icon(Symbols.swap_horiz),
+                                                  title: Text("Xử Lý Tồn Âm"),
+                                                ),
                                               ),
-                                            ),
-                                            const PopupMenuItem<String>(
-                                              value: "export",
-                                              child: ListTile(
-                                                leading: Icon(Symbols.file_download),
-                                                title: Text("Xuất Excel"),
+                                              const PopupMenuItem<String>(
+                                                value: "export",
+                                                child: ListTile(
+                                                  leading: Icon(Symbols.file_download),
+                                                  title: Text("Xuất Excel"),
+                                                ),
                                               ),
-                                            ),
-                                          ],
+                                              if (canDeleteFeeOrder)
+                                                const PopupMenuItem<String>(
+                                                  value: "deleteFeeOrder",
+                                                  child: ListTile(
+                                                    leading: Icon(Symbols.delete),
+                                                    title: Text("Huỷ Đơn Phí"),
+                                                  ),
+                                                ),
+                                            ],
                                       ),
                                     ],
                                     const SizedBox(width: 5),

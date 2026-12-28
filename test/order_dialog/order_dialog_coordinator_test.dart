@@ -230,6 +230,55 @@ void main() {
       expect(bannerText, contains("Giấy 5 lớp: 3 ngày + CĐ 2: 2 ngày"));
       expect(bannerText, contains("30/12/2026"));
     });
+
+    test("hiển thị thêm HH:mm khi earliestValidDate trùng ngày lịch với selectedShippingDate", () {
+      final eval = DeliveryLeadTimeResult(
+        requiresPlanConfirm: true,
+        layerCount: 5,
+        isBox: false,
+        paperDays: 10,
+        boxDays: 0,
+        minRequiredDays: 10,
+        earliestValidDate: DateTime(2027, 1, 7, 15, 22),
+      );
+
+      final bannerText = buildLeadTimeWarningText(
+        eval,
+        selectedShippingDate: DateTime(2027, 1, 7, 9, 0),
+      );
+      expect(bannerText, contains("07/01/2027 15:22"));
+    });
+
+    test("syncTimeWithNow đồng bộ giờ shippingDate theo now khi chờ quá 1 phút sau lúc chọn ngày", () async {
+      lookup.leadTimes = [
+        DeliveryLeadTimeModel(
+          leadTimeId: 1,
+          category: "PAPER",
+          layerCount: 3,
+          minDays: 10,
+          isActive: true,
+        ),
+      ];
+      await coordinator.loadDeliveryLeadTimes();
+      form.dayController.text = "M";
+      form.songEController.text = "E";
+      form.matEController.text = "M";
+      // User picks 07/01/2027 at 15:20:00 on Saturday 26/12/2026 (2 Sundays skipped -> 10 working days)
+      form.setShippingDate(DateTime(2027, 1, 7), now: DateTime(2026, 12, 26, 15, 20));
+
+      final laterNow = DateTime(2026, 12, 26, 15, 30);
+      final withoutSync = coordinator.evaluateLeadTime(
+        referenceNow: laterNow,
+        syncTimeWithNow: false,
+      );
+      final withSync = coordinator.evaluateLeadTime(
+        referenceNow: laterNow,
+        syncTimeWithNow: true,
+      );
+
+      expect(withoutSync.requiresPlanConfirm, isTrue);
+      expect(withSync.requiresPlanConfirm, isFalse);
+    });
   });
 
   group("OrderDialogCoordinator state & race guards", () {

@@ -33,6 +33,10 @@ class DebtWarningBanner extends StatelessWidget {
   final double? usableDeposit;
   final double minDepositRate;
   final bool hasOverdueDebt;
+  final int maxOverdueDays;
+  final double totalOverdueAmount;
+  final int maxAllowedOverdueDays;
+  final double overdueToleranceAmount;
   final bool isForAdmin;
   final bool alwaysShow;
   final EdgeInsetsGeometry margin;
@@ -46,6 +50,10 @@ class DebtWarningBanner extends StatelessWidget {
     this.usableDeposit,
     this.minDepositRate = 0.3,
     this.hasOverdueDebt = false,
+    this.maxOverdueDays = 0,
+    this.totalOverdueAmount = 0,
+    this.maxAllowedOverdueDays = 5,
+    this.overdueToleranceAmount = 50000,
     this.isForAdmin = false,
     this.alwaysShow = false,
     this.margin = const EdgeInsets.only(bottom: 14),
@@ -103,6 +111,24 @@ class DebtWarningBanner extends StatelessWidget {
             ? "  |  Cọc đã duyệt: ${fmt(currentDeposit)} (chưa đạt tối thiểu $depositPercent%: ${fmt(requiredDeposit)})"
             : "";
 
+    final effectiveHasOverdue = hasOverdueDebt || maxOverdueDays > 0;
+    final isLegacyOverdueFlagOnly =
+        hasOverdueDebt && maxOverdueDays <= 0 && totalOverdueAmount <= 0;
+    final isOverdueDaysExceeded = maxOverdueDays > maxAllowedOverdueDays;
+    final isOverdueAmountExceeded = totalOverdueAmount > overdueToleranceAmount;
+    final isBlockingOverdue =
+        effectiveHasOverdue &&
+        (isOverdueDaysExceeded || isOverdueAmountExceeded || isLegacyOverdueFlagOnly);
+    final isToleratedOverdue = effectiveHasOverdue && !isBlockingOverdue;
+
+    final overdueDaysLabel = maxOverdueDays > 0 ? " (Quá hạn: $maxOverdueDays ngày)" : "";
+    final blockingOverdueTitle =
+        isOverdueDaysExceeded // quá hạn > 5 ngày
+            ? "TRỄ HẠN THANH TOÁN$overdueDaysLabel: Quá hạn > $maxAllowedOverdueDays ngày - Cần gửi Admin duyệt"
+            : isOverdueAmountExceeded // tổng nợ quá hạn > 50k
+            ? "TRỄ HẠN THANH TOÁN$overdueDaysLabel: Tổng nợ quá hạn > ${fmt(overdueToleranceAmount)} - Cần gửi Admin duyệt"
+            : "TRỄ HẠN THANH TOÁN$overdueDaysLabel: Không thể duyệt đơn vì đang có PXK quá hạn thanh toán";
+
     final overdueDesc = [
       // Khách cũ có hạn mức công nợ
       if (debtLimit > 0) "Nợ hiện tại: ${fmt(debtCurrent, unit: false)} / ${fmt(debtLimit)}",
@@ -125,8 +151,7 @@ class DebtWarningBanner extends StatelessWidget {
       "Đơn này: ${fmt(safeOrderPrice)} (Đã cọc: ${fmt(effectiveUsableDeposit)})",
       "Nợ hiện tại: ${fmt(debtCurrent)}$pendingOutboundSuffix",
       if (debtLimit > 0) "Hạn mức: ${fmt(debtLimit)}",
-      if (isExistingDebtOverLimit)
-        "Đang vượt HM cũ — chỉ cho phép duyệt riêng đơn đã cọc 100% này",
+      if (isExistingDebtOverLimit) "Đang vượt HM cũ — chỉ cho phép duyệt riêng đơn đã cọc 100% này",
     ].join("  |  ");
 
     final exceededDesc =
@@ -153,14 +178,14 @@ class DebtWarningBanner extends StatelessWidget {
                 : "Khách hàng chưa được Admin cho phép bán hàng. Vui lòng liên hệ Admin để được hỗ trợ.",
       ),
 
-      // Trễ hạn thanh toán (áp dụng cho cả khách mới và khách cũ)
+      // Trễ hạn thanh toán mức chặn (> 5 ngày HOẶC tổng nợ quá hạn > 50k)
       _BannerItem(
-        when: hasOverdueDebt,
+        when: isBlockingOverdue,
         bgColor: const Color(0xFFFEF2F2),
         borderColor: const Color(0xFFF87171),
         textColor: const Color(0xFF991B1B),
         icon: Icons.event_busy_rounded,
-        title: "TRỄ HẠN THANH TOÁN: Không thể duyệt đơn vì đang có PXK quá hạn thanh toán",
+        title: blockingOverdueTitle,
         desc: overdueDesc,
       ),
 
@@ -198,6 +223,18 @@ class DebtWarningBanner extends StatelessWidget {
             "Yêu cầu tối thiểu $depositPercent% (Tổng: ${OrderModel.formatCurrency(effectiveGroupTotal)} đ): "
             "${OrderModel.formatCurrency(requiredDeposit)} đ  |  "
             "Đã duyệt cọc: ${OrderModel.formatCurrency(currentDeposit)} đ",
+      ),
+
+      // Trễ hạn thanh toán mức cho phép QLKD duyệt (<= 5 ngày VÀ tổng nợ quá hạn <= 50k)
+      _BannerItem(
+        when: isToleratedOverdue,
+        bgColor: const Color(0xFFFFFBEB),
+        borderColor: const Color(0xFFF59E0B),
+        textColor: const Color(0xFF92400E),
+        icon: Icons.schedule_rounded,
+        title:
+            "CẢNH BÁO TRỄ HẠN$overdueDaysLabel: Quá hạn ≤ $maxAllowedOverdueDays ngày & sai số ≤ ${fmt(overdueToleranceAmount)}",
+        desc: overdueDesc,
       ),
 
       // Khách mới + đã pass hết chặn & đủ cọc tối thiểu

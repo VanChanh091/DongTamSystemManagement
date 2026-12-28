@@ -578,6 +578,8 @@ class AdminOrderDetailPanel extends StatelessWidget {
                 usableDeposit: order.usableDeposit,
                 minDepositRate: order.minDepositRate ?? 0.3,
                 hasOverdueDebt: order.hasOverdueDebt,
+                maxOverdueDays: order.maxOverdueDays,
+                totalOverdueAmount: order.totalOverdueAmount,
                 isForAdmin: true,
                 alwaysShow: true,
               ),

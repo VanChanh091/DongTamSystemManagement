@@ -111,7 +111,7 @@ class OrderDeliveryBanner extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      buildLeadTimeWarningText(leadTimeEval),
+                      buildLeadTimeWarningText(leadTimeEval, selectedShippingDate: shippingDate),
                       style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF78350F)),
                     ),
                   ],
@@ -187,6 +187,8 @@ class OrderStageOneSection extends StatelessWidget {
                 payment: banner.customer?.payment,
                 minDepositRate: banner.minDepositRate,
                 hasOverdueDebt: banner.hasOverdueDebt,
+                maxOverdueDays: banner.maxOverdueDays,
+                totalOverdueAmount: banner.totalOverdueAmount,
                 isForAdmin: banner.showDebtBanner,
                 alwaysShow: banner.showDebtBanner,
               ),
