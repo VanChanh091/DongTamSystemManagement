@@ -130,20 +130,27 @@ class _DeliveryPlanningState extends State<DeliveryPlanning> {
   }
 
   Future<void> loadVehicles() async {
-    final data = await AdminService().getAllVehicle();
+    try {
+      final data = await AdminService().getAllVehicle();
 
-    setState(() {
-      vehicles = data;
-      vehicleOrders.clear();
+      if (!mounted) return;
+      setState(() {
+        vehicles = data;
 
-      trips = [
-        DeliveryTrip(sequence: "1", vehicles: vehicles),
-        DeliveryTrip(sequence: "2", vehicles: vehicles),
-        DeliveryTrip(sequence: "3", vehicles: vehicles),
-        DeliveryTrip(sequence: "Xe Ngoài", vehicles: vehicles),
-        DeliveryTrip(sequence: "Tại Kho", vehicles: vehicles),
-      ];
-    });
+        trips = [
+          DeliveryTrip(sequence: "1", vehicles: vehicles),
+          DeliveryTrip(sequence: "2", vehicles: vehicles),
+          DeliveryTrip(sequence: "3", vehicles: vehicles),
+          DeliveryTrip(sequence: "Xe Ngoài", vehicles: vehicles),
+          DeliveryTrip(sequence: "Tại Kho", vehicles: vehicles),
+        ];
+      });
+    } catch (e) {
+      debugPrint("Error loadVehicles: $e");
+      if (mounted) {
+        showSnackBarError(context, "Không thể tải danh sách xe");
+      }
+    }
   }
 
   Future<void> loadPlannedOrders() async {
@@ -565,7 +572,9 @@ class _DeliveryPlanningState extends State<DeliveryPlanning> {
 
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
+          if (_isLoading) return;
           unsavedChangeController.runSafe(() async {
+            if (_isLoading || !mounted) return;
             setState(() {
               vehicleOrders.clear();
               originalVehicleOrders.forEach((key, list) {
