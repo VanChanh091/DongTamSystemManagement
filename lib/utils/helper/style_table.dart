@@ -15,12 +15,13 @@ Widget styleCellAdmin({
   required String text,
   required ValueChanged<String>? onChanged,
   double width = 100,
+  TextInputType keyboardType = TextInputType.number,
 }) {
   return SizedBox(
     width: double.infinity,
     child: TextFormField(
       initialValue: text,
-      keyboardType: TextInputType.number,
+      keyboardType: keyboardType,
       decoration: const InputDecoration(
         isDense: true,
         border: InputBorder.none,

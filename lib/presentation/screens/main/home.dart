@@ -1,4 +1,5 @@
 import "package:dongtam/presentation/screens/main/admin/admin_action_plan.dart";
+import "package:dongtam/presentation/screens/main/admin/admin_position.dart";
 import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper_code.dart";
 import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper_type.dart";
 import "package:dongtam/presentation/screens/main/admin/toptab/top_tab_delivery_time.dart";
@@ -166,6 +167,7 @@ class _HomePageState extends State<HomePage> {
       TopTabAdminPaper(),
       TopTabAdminBox(),
       AdminMangeUser(),
+      AdminPosition(),
       TopTabDeliveryTime(),
       TopTabAdminPaperType(),
       TopTabAdminPaperCode(),

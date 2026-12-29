@@ -1,6 +1,7 @@
 import "package:dio/dio.dart";
 import "package:dongtam/data/models/admin/action_plan_model.dart";
 import "package:dongtam/data/models/admin/admin_flute_ratio_model.dart";
+import "package:dongtam/data/models/admin/admin_position_model.dart";
 import "package:dongtam/data/models/admin/delivery_lead_time_model.dart";
 import "package:dongtam/data/models/admin/machine/admin_machine_box_model.dart";
 import "package:dongtam/data/models/admin/machine/admin_machine_paper_model.dart";
@@ -502,6 +503,39 @@ class AdminService {
     return HelperService().deleteItem(
       endpoint: "admin/delivery-lead-times",
       queryParameters: {"leadTimeId": leadTimeId},
+    );
+  }
+
+  //===============================COMPANY POSITIONS==============================
+  Future<List<AdminPositionModel>> getCompanyPositions() async {
+    return HelperService().fetchingData<AdminPositionModel>(
+      endpoint: "admin/positions",
+      fromJson: (json) => AdminPositionModel.fromJson(json),
+    );
+  }
+
+  Future<bool> createCompanyPosition({required Map<String, dynamic> data}) async {
+    return HelperService().addItem(
+      endpoint: "admin/positions",
+      body: data,
+    );
+  }
+
+  Future<bool> updateCompanyPosition({
+    required int positionId,
+    required Map<String, dynamic> data,
+  }) async {
+    return HelperService().updateItem(
+      endpoint: "admin/positions",
+      queryParameters: {"positionId": positionId},
+      body: data,
+    );
+  }
+
+  Future<bool> deleteCompanyPositions({required List<int> positionIds}) async {
+    return HelperService().deleteItem(
+      endpoint: "admin/positions",
+      body: {"positionIds": positionIds},
     );
   }
 }

@@ -1,5 +1,7 @@
+import "package:dongtam/data/models/admin/admin_position_model.dart";
 import "package:dongtam/data/models/employee/employee_basic_info.dart";
 import "package:dongtam/data/models/employee/employee_company_info.dart";
+import "package:dongtam/service/admin/admin_service.dart";
 import "package:dongtam/service/employee_service.dart";
 import "package:dongtam/utils/extension/extension_helper.dart";
 import "package:dongtam/utils/handleError/api_exception.dart";
@@ -47,10 +49,15 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
   final _temporaryAddressController = TextEditingController();
   final _ethnicityController = TextEditingController();
   final _employeeCodeController = TextEditingController();
-  final _departmentController = TextEditingController();
-  final _positionController = TextEditingController();
   final _emergencyPhoneController = TextEditingController();
   final _emergencyContactController = TextEditingController();
+
+  List<AdminPositionModel> _positions = [];
+  bool _isLoadingPositions = true;
+  String? _positionsLoadError;
+  String? _selectedDepartment;
+  String? _selectedPosition;
+  String? _initialDepartment;
 
   final _birthdayController = TextEditingController();
   final _citizenIssuedDateController = TextEditingController();
@@ -64,6 +71,28 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
     super.initState();
     if (widget.employee != null) {
       employeeInitState();
+    }
+    _loadPositions();
+  }
+
+  Future<void> _loadPositions() async {
+    try {
+      final items = await AdminService().getCompanyPositions();
+      if (!mounted) return;
+      setState(() {
+        _positions = items;
+        _isLoadingPositions = false;
+        _positionsLoadError = null;
+      });
+      AppLogger.i("Đã tải ${items.length} chức vụ vào form nhân viên");
+    } catch (e, s) {
+      AppLogger.e("Không thể tải danh sách chức vụ", error: e, stackTrace: s);
+      if (!mounted) return;
+      setState(() {
+        _positions = [];
+        _isLoadingPositions = false;
+        _positionsLoadError = "Không tải được danh sách chức vụ";
+      });
     }
   }
 
@@ -85,8 +114,11 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
     _temporaryAddressController.text = employee.temporaryAddress;
     _ethnicityController.text = employee.ethnicity;
     _employeeCodeController.text = companyInfo?.employeeCode ?? "";
-    _departmentController.text = companyInfo?.department ?? "";
-    _positionController.text = companyInfo?.position ?? "";
+    final initDept = companyInfo?.department.trim() ?? "";
+    final initPos = companyInfo?.position.trim() ?? "";
+    _initialDepartment = initDept.isNotEmpty ? initDept : null;
+    _selectedDepartment = _initialDepartment;
+    _selectedPosition = initPos.isNotEmpty ? initPos : null;
     _emergencyPhoneController.text = companyInfo?.emergencyPhone ?? "";
     _emergencyContactController.text = companyInfo?.emergencyContact ?? "";
 
@@ -125,8 +157,8 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
         companyInfoId: 0,
         employeeCode: _employeeCodeController.trimmed.toUpperCase(),
         joinDate: joinDate ?? DateTime.now(),
-        department: _departmentController.superClean,
-        position: _positionController.superClean,
+        department: (_selectedDepartment ?? "").trim(),
+        position: (_selectedPosition ?? "").trim(),
         emergencyPhone: _emergencyPhoneController.trimmed,
         emergencyContact: _emergencyContactController.superClean,
         status: typeStatusWorking,
@@ -221,8 +253,6 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
     _temporaryAddressController.dispose();
     _ethnicityController.dispose();
     _employeeCodeController.dispose();
-    _departmentController.dispose();
-    _positionController.dispose();
     _emergencyPhoneController.dispose();
     _emergencyContactController.dispose();
     _birthdayController.dispose();
@@ -416,6 +446,25 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
       },
     ];
 
+    final departmentItems = AdminPositionModel.departmentOptions(
+      _positions,
+      currentDepartment: _selectedDepartment,
+    );
+    final resolvedDepartment = AdminPositionModel.resolveMatchingOption(
+      departmentItems,
+      _selectedDepartment,
+    );
+    final positionItems = AdminPositionModel.positionOptions(
+      _positions,
+      department: resolvedDepartment ?? _selectedDepartment,
+      currentPosition: _selectedPosition,
+      initialDepartment: _initialDepartment,
+    );
+    final resolvedPosition = AdminPositionModel.resolveMatchingOption(
+      positionItems,
+      _selectedPosition,
+    );
+
     final List<Map<String, dynamic>> companyInfoRows = [
       {
         "leftKey": "Mã Nhân Viên",
@@ -467,16 +516,50 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
 
       {
         "leftKey": "Bộ Phận",
-        "leftValue": ValidationHelper.employeeInput(
-          label: "Bộ Phận",
-          controller: _departmentController,
-          icon: Symbols.business,
+        "leftValue": ValidationHelper.dropdownForTypes<String>(
+          items: departmentItems,
+          type: resolvedDepartment,
+          hintText:
+              _isLoadingPositions
+                  ? "Đang tải..."
+                  : (_positionsLoadError ??
+                      (departmentItems.isEmpty
+                          ? "Chưa có bộ phận"
+                          : "Chọn bộ phận")),
+          onChanged: (value) {
+            setState(() {
+              _selectedDepartment = value;
+              final nextPositions = AdminPositionModel.positionOptions(
+                _positions,
+                department: value,
+                currentPosition: _selectedPosition,
+                initialDepartment: _initialDepartment,
+              );
+              _selectedPosition = AdminPositionModel.resolveMatchingOption(
+                nextPositions,
+                _selectedPosition,
+              );
+            });
+          },
         ),
         "rightKey": "Chức Vụ",
-        "rightValue": ValidationHelper.employeeInput(
-          label: "Chức Vụ",
-          controller: _positionController,
-          icon: Symbols.home_repair_service,
+        "rightValue": ValidationHelper.dropdownForTypes<String>(
+          items: positionItems,
+          type: resolvedPosition,
+          hintText:
+              _isLoadingPositions
+                  ? "Đang tải..."
+                  : (_positionsLoadError ??
+                      (positionItems.isEmpty
+                          ? "Chưa có chức vụ"
+                          : "Chọn chức vụ")),
+          validator:
+              (value) => (value == null || value.trim().isEmpty) ? "Không được để trống" : null,
+          onChanged: (value) {
+            setState(() {
+              _selectedPosition = value;
+            });
+          },
         ),
       },
 

@@ -214,12 +214,14 @@ class HelperService {
   //delete item
   Future<bool> deleteItem({
     required String endpoint,
-    required Map<String, dynamic> queryParameters,
+    Map<String, dynamic> queryParameters = const {},
+    dynamic body,
   }) async {
     try {
       await dioService.delete(
         "/api/$endpoint",
         queryParameters: queryParameters,
+        data: body,
         options: Options(headers: {"Content-Type": "application/json"}),
       );
       return true;

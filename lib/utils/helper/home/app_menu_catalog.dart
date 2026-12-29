@@ -9,6 +9,7 @@ import 'package:dongtam/presentation/screens/main/admin/admin_action_plan.dart';
 import 'package:dongtam/presentation/screens/main/admin/admin_criteria.dart';
 import 'package:dongtam/presentation/screens/main/admin/admin_mange_user.dart';
 import 'package:dongtam/presentation/screens/main/admin/admin_order.dart';
+import 'package:dongtam/presentation/screens/main/admin/admin_position.dart';
 import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_box.dart';
 import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_criteria_check.dart';
 import 'package:dongtam/presentation/screens/main/admin/toptab/top_tab_admin_paper.dart';
@@ -325,6 +326,9 @@ class AppMenuCatalog {
 
   LeafMenuConfig adminUser([PageRule? rule]) =>
       _leaf(Icons.people, "Người Dùng", page: AdminMangeUser, rule: rule);
+
+  LeafMenuConfig adminPosition([PageRule? rule]) =>
+      _leaf(Icons.badge, "Chức Vụ Công Ty", page: AdminPosition, rule: rule);
 
   LeafMenuConfig adminPaperType([PageRule? rule]) =>
       _leaf(Symbols.category, "Phân Loại Giấy", page: TopTabAdminPaperType, rule: rule);

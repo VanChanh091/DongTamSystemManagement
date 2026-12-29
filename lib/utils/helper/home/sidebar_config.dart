@@ -246,7 +246,13 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
         GroupMenuConfig(
           icon: Icons.settings_applications,
           label: "Danh Mục",
-          items: [c.adminPaper(), c.adminBox(), c.adminUser(), c.vehicleAnddeliveryTime()],
+          items: [
+            c.adminPaper(),
+            c.adminBox(),
+            c.adminUser(),
+            c.adminPosition(),
+            c.vehicleAnddeliveryTime(),
+          ],
         ),
         GroupMenuConfig(
           icon: Icons.account_balance_wallet,

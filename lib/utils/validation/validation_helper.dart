@@ -439,12 +439,16 @@ class ValidationHelper {
     required ValueChanged<T?> onChanged,
     String Function(T item)? itemLabelBuilder,
     double menuMaxHeight = 300,
+    String? hintText,
+    String? Function(T?)? validator,
   }) {
     return DropdownButtonFormField<T>(
       isExpanded: true,
       isDense: true,
       menuMaxHeight: menuMaxHeight,
       value: items.contains(type) ? type : null,
+      hint: hintText != null ? Text(hintText, overflow: TextOverflow.ellipsis) : null,
+      validator: validator,
       items:
           items
               .map(
