@@ -613,7 +613,12 @@ class _OutboundHistoryState extends State<OutboundHistory> {
             onOpenAllocationHistory: (outbound) {
               showDialog(
                 context: context,
-                builder: (_) => DialogOutboundAllocation(outbound: outbound),
+                barrierDismissible: false,
+                builder:
+                    (_) => DialogOutboundAllocation(
+                      outbound: outbound,
+                      onReversedSuccess: () => loadOutbound(),
+                    ),
               );
             },
             zoom: _zoomNotifier.value,

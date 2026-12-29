@@ -6,17 +6,21 @@ class PaymentAllocationModel {
   final double amountAllocation;
   final String paymentMethod;
   final DateTime? createdAt;
+  final String? note;
 
   //association
   final int outboundId;
   final int? surplusId;
   final OutboundHistoryModel? outbound;
 
+  bool get isReversal => paymentMethod == "reversal" || amountAllocation < 0;
+
   PaymentAllocationModel({
     required this.allocationId,
     required this.amountAllocation,
     required this.paymentMethod,
     this.createdAt,
+    this.note,
 
     //association
     required this.outboundId,
@@ -33,6 +37,7 @@ class PaymentAllocationModel {
           json["createdAt"] != null
               ? DateTime.tryParse(json["createdAt"].toString())?.toLocal()
               : null,
+      note: json["note"]?.toString(),
 
       //association
       outboundId: json["outboundId"] ?? 0,

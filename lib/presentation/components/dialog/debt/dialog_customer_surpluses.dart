@@ -31,6 +31,7 @@ class _DialogCustomerSurplusesState extends State<DialogCustomerSurpluses> {
     "Cọc đơn hàng": "ORDER_DEPOSIT",
     "Thanh toán trực tiếp": "DIRECT_PAYMENT",
     "Import Excel": "EXCEL_IMPORT",
+    "Hoàn từ PXK": "PAYMENT_REVERSAL",
   };
 
   late Future<List<CustomerSurplusModel>> _futureSurpluses;
@@ -617,6 +618,7 @@ class _DialogCustomerSurplusesState extends State<DialogCustomerSurpluses> {
         const Color(0xFFB45309),
       ),
       "EXCEL_IMPORT" => ("Import Excel", const Color(0xFFDCFCE7), const Color(0xFF166534)),
+      "PAYMENT_REVERSAL" => ("Hoàn từ PXK", const Color(0xFFDBEAFE), const Color(0xFF1D4ED8)),
       _ => (sourceType, const Color(0xFFF1F5F9), const Color(0xFF334155)),
     };
 

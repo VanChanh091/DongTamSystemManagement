@@ -399,6 +399,17 @@ class DebtService {
     );
   }
 
+  // Hoàn toàn bộ thanh toán của 1 PXK về tiền dư khách hàng (Admin / Kế toán trưởng)
+  Future<bool> reverseOutboundPayments({
+    required int outboundId,
+    required String reason,
+  }) async {
+    return await HelperService().addItem(
+      endpoint: "debts/allocations/reverse",
+      body: {"outboundId": outboundId, "reason": reason.trim()},
+    );
+  }
+
   // Xuất Excel lịch sử cấn trừ công nợ
   Future<File?> exportExcelPaymentAllocations({
     required DateTime fromDate,
