@@ -5,6 +5,7 @@ class ProductionReportModel {
   final double totalPaperTon;
   final double totalLength;
   final double totalScrapKg;
+  final double? palletScrapKg;
   final double scrapRate;
   final double averageSpeed;
   final double totalRevenue;
@@ -18,6 +19,7 @@ class ProductionReportModel {
     required this.totalPaperTon,
     required this.totalLength,
     required this.totalScrapKg,
+    this.palletScrapKg,
     required this.scrapRate,
     required this.averageSpeed,
     required this.totalRevenue,
@@ -33,6 +35,7 @@ class ProductionReportModel {
       totalPaperTon: toDouble(json['totalPaperTon']),
       totalLength: toDouble(json['totalLength']),
       totalScrapKg: toDouble(json['totalScrapKg']),
+      palletScrapKg: json['palletScrapKg'] != null ? toDouble(json['palletScrapKg']) : null,
       scrapRate: toDouble(json['scrapRate']),
       averageSpeed: toDouble(json['averageSpeed']),
       totalRevenue: toDouble(json['totalRevenue']),

@@ -7,6 +7,7 @@ enum ProductionMetricType {
   totalPaperTon,
   totalLength,
   totalScrapKg,
+  palletScrapKg,
   scrapRate,
   averageSpeed,
   totalRevenue,
@@ -64,6 +65,12 @@ class ProductionChartHelper {
     MetricOption(type: ProductionMetricType.totalLength, label: "Số Mét Chạy", unit: "Mét"),
     MetricOption(type: ProductionMetricType.totalScrapKg, label: "Số Kg Phế", unit: "Kg"),
     MetricOption(
+      type: ProductionMetricType.palletScrapKg,
+      label: "Số Kg Phế Pallet",
+      unit: "Kg",
+      onlyMachine: true,
+    ),
+    MetricOption(
       type: ProductionMetricType.scrapRate,
       label: "% Phế Liệu",
       unit: "%",
@@ -114,6 +121,8 @@ class ProductionChartHelper {
         return item.totalLength;
       case ProductionMetricType.totalScrapKg:
         return item.totalScrapKg;
+      case ProductionMetricType.palletScrapKg:
+        return item.palletScrapKg ?? 0;
       case ProductionMetricType.scrapRate:
         return item.scrapRate;
       case ProductionMetricType.averageSpeed:

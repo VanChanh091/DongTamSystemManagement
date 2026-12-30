@@ -1,10 +1,12 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:dongtam/data/models/scrap/scrap_pallet_model.dart';
 import 'package:dongtam/data/models/scrap/scrap_report_model.dart';
 import 'package:dongtam/utils/handleError/dio_client.dart';
 import 'package:dongtam/utils/helper/helper_service.dart';
 import 'package:dongtam/utils/logger/app_logger.dart';
 import 'package:dongtam/utils/storage/secure_storage_service.dart';
+import 'package:intl/intl.dart';
 
 class ScrapReportService {
   final Dio dioService = DioClient().dio;
@@ -95,6 +97,66 @@ class ScrapReportService {
     return HelperService().deleteItem(
       endpoint: "scrapReports",
       queryParameters: {"scrapId": scrapId},
+    );
+  }
+
+  // ==================== SCRAP PALLET (PHẾ LIỆU PALLET) ====================
+  Future<Map<String, dynamic>> getScrapPalletReports({
+    required int page,
+    required int pageSize,
+    String? status,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    final dateFmt = DateFormat("yyyy-MM-dd");
+    return HelperService().fetchPaginatedData<ScrapPalletReportModel>(
+      endpoint: "scrapReports/pallet",
+      queryParameters: {
+        "page": page,
+        "pageSize": pageSize,
+        if (status != null && status.isNotEmpty && status != "all") "status": status,
+        if (startDate != null) "startDate": dateFmt.format(startDate),
+        if (endDate != null) "endDate": dateFmt.format(endDate),
+      },
+      fromJson: (json) => ScrapPalletReportModel.fromJson(json),
+      dataKey: "scrapPallets",
+    );
+  }
+
+  Future<bool> createScrapPalletReport({
+    required DateTime dayCompleted,
+    required double qtyPalletScrap,
+    String? note,
+  }) async {
+    final body = {
+      "dayCompleted": DateFormat("yyyy-MM-dd").format(dayCompleted),
+      "qtyPalletScrap": qtyPalletScrap,
+      if (note != null && note.trim().isNotEmpty) "note": note.trim(),
+    };
+
+    return HelperService().addItem(endpoint: "scrapReports/pallet", body: body);
+  }
+
+  Future<bool> updateScrapPalletReport({
+    required int palletScrapId,
+    required DateTime dayCompleted,
+    required double qtyPalletScrap,
+    String? note,
+  }) async {
+    final body = {
+      "palletScrapId": palletScrapId,
+      "dayCompleted": DateFormat("yyyy-MM-dd").format(dayCompleted),
+      "qtyPalletScrap": qtyPalletScrap,
+      "note": note?.trim() ?? "",
+    };
+
+    return HelperService().updateItem(endpoint: "scrapReports/pallet", body: body);
+  }
+
+  Future<bool> deleteScrapPalletReport({required int palletScrapId}) async {
+    return HelperService().deleteItem(
+      endpoint: "scrapReports/pallet",
+      queryParameters: {"palletScrapId": palletScrapId},
     );
   }
 

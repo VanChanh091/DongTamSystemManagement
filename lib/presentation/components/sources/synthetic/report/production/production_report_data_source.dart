@@ -14,6 +14,7 @@ class ProductionReportDataSource extends DataGridSource {
   double _sumPaperTon = 0;
   double _sumLength = 0;
   double _sumScrapKg = 0;
+  double _sumPalletScrapKg = 0;
   double _sumRevenue = 0;
   int _sumQcErrors = 0;
   double _avgSpeed = 0;
@@ -37,6 +38,7 @@ class ProductionReportDataSource extends DataGridSource {
       _sumPaperTon += item.totalPaperTon;
       _sumLength += item.totalLength;
       _sumScrapKg += item.totalScrapKg;
+      _sumPalletScrapKg += item.palletScrapKg ?? 0;
       _sumRevenue += item.totalRevenue;
       _sumQcErrors += item.totalQcErrors;
       _avgSpeed += item.averageSpeed;
@@ -57,6 +59,8 @@ class ProductionReportDataSource extends DataGridSource {
       DataGridCell<double>(columnName: "totalPaperTon", value: item.totalPaperTon),
       DataGridCell<double>(columnName: "totalLength", value: item.totalLength),
       DataGridCell<double>(columnName: "totalScrapKg", value: item.totalScrapKg),
+      if (isMachine)
+        DataGridCell<double>(columnName: "palletScrapKg", value: item.palletScrapKg ?? 0),
       DataGridCell<double>(columnName: "scrapRate", value: item.scrapRate),
       DataGridCell<double>(columnName: "averageSpeed", value: item.averageSpeed),
       DataGridCell<double>(columnName: "totalRevenue", value: item.totalRevenue),
@@ -164,6 +168,8 @@ class ProductionReportDataSource extends DataGridSource {
         return NumberFormat("#,##0.##").format(_sumLength);
       case "totalScrapKg":
         return NumberFormat("#,##0.##").format(_sumScrapKg);
+      case "palletScrapKg":
+        return isMachine ? NumberFormat("#,##0.##").format(_sumPalletScrapKg) : "-";
       case "totalRevenue":
         return OrderModel.formatCurrency(_sumRevenue);
       case "totalQcErrors":

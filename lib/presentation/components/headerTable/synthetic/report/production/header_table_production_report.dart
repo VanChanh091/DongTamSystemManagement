@@ -14,6 +14,7 @@ List<GridColumn> buildProductionReportColumns({
     {"key": "totalPaperTon", "title": "Số Tấn Giấy SD"},
     {"key": "totalLength", "title": "Số Mét Chạy"},
     {"key": "totalScrapKg", "title": "Số Kg Phế"},
+    if (isMachine) {"key": "palletScrapKg", "title": "Số Kg Phế Pallet"},
     {"key": "scrapRate", "title": "% Phế Liệu"},
     {"key": "averageSpeed", "title": "Tốc Độ Máy"},
     {"key": "totalRevenue", "title": "Tổng Doanh Số"},

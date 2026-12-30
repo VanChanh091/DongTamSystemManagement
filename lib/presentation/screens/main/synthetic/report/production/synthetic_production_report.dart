@@ -389,6 +389,7 @@ class _SyntheticProductionReportState extends State<SyntheticProductionReport> {
                 Expanded(
                   child: _buildTableCard(
                     zoom: zoom,
+                    isMachine: true,
                     title: "BẢNG TỔNG HỢP THEO MÁY",
                     icon: Icons.precision_manufacturing_outlined,
                     columns: machineColumns,
@@ -417,6 +418,7 @@ class _SyntheticProductionReportState extends State<SyntheticProductionReport> {
                 Expanded(
                   child: _buildTableCard(
                     zoom: zoom,
+                    isMachine: false,
                     title: "BẢNG TỔNG HỢP THEO THỢ",
                     icon: Icons.people_alt_outlined,
                     columns: workerColumns,
@@ -449,6 +451,7 @@ class _SyntheticProductionReportState extends State<SyntheticProductionReport> {
 
   Widget _buildTableCard({
     double zoom = 1.0,
+    required bool isMachine,
     required String title,
     required IconData icon,
     required List<GridColumn> columns,
@@ -523,28 +526,34 @@ class _SyntheticProductionReportState extends State<SyntheticProductionReport> {
                         showSummaryInRow: false,
                         title: "Tổng cộng",
                         position: GridTableSummaryRowPosition.bottom,
-                        columns: const [
-                          GridSummaryColumn(
+                        columns: [
+                          const GridSummaryColumn(
                             name: "totalPaperTon",
                             columnName: "totalPaperTon",
                             summaryType: GridSummaryType.sum,
                           ),
-                          GridSummaryColumn(
+                          const GridSummaryColumn(
                             name: "totalLength",
                             columnName: "totalLength",
                             summaryType: GridSummaryType.sum,
                           ),
-                          GridSummaryColumn(
+                          const GridSummaryColumn(
                             name: "totalScrapKg",
                             columnName: "totalScrapKg",
                             summaryType: GridSummaryType.sum,
                           ),
-                          GridSummaryColumn(
+                          if (isMachine)
+                            const GridSummaryColumn(
+                              name: "palletScrapKg",
+                              columnName: "palletScrapKg",
+                              summaryType: GridSummaryType.sum,
+                            ),
+                          const GridSummaryColumn(
                             name: "totalRevenue",
                             columnName: "totalRevenue",
                             summaryType: GridSummaryType.sum,
                           ),
-                          GridSummaryColumn(
+                          const GridSummaryColumn(
                             name: "totalQcErrors",
                             columnName: "totalQcErrors",
                             summaryType: GridSummaryType.sum,

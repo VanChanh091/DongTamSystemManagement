@@ -5,6 +5,22 @@ import "package:diacritic/diacritic.dart";
 import "package:dongtam/presentation/components/shared/other/base_validate_input.dart";
 
 class ValidationHelper {
+  /// Validator thuần cho khối lượng phế liệu pallet (bắt buộc > 0)
+  static String? validatePalletScrapQty(String? value) {
+    final cleanValue = value?.trim().replaceAll(RegExp(r"[\r\n]+"), " ") ?? "";
+    if (cleanValue.isEmpty) {
+      return "Không được để trống";
+    }
+    final parsed = double.tryParse(cleanValue);
+    if (parsed == null || !parsed.isFinite) {
+      return "Vui lòng nhập một giá trị số hợp lệ";
+    }
+    if (parsed <= 0) {
+      return "Khối lượng phế liệu pallet phải lớn hơn 0";
+    }
+    return null;
+  }
+
   //----------------------------HELPER INPUT-----------------------------------
   static Widget scrapReport({
     required String label,
@@ -24,9 +40,13 @@ class ValidationHelper {
       onTap: onTap,
       prefixText: prefix,
       validator: (value) {
+        if (label == "Số Kg Phế Liệu Pallet") {
+          return validatePalletScrapQty(value);
+        }
+
         final cleanValue = value?.trim().replaceAll(RegExp(r"[\r\n]+"), " ") ?? "";
 
-        final requiredFields = ["Phế Liệu Sản Xuất"];
+        final requiredFields = ["Phế Liệu Sản Xuất", "Ngày Sản Xuất"];
         final numericFields = [
           "Phế Liệu Sản Xuất",
           "Phế Liệu Xe Nâng",

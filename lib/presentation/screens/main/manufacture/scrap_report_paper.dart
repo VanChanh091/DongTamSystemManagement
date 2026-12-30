@@ -1,9 +1,15 @@
+import 'package:dongtam/data/controller/badges_controller.dart';
 import 'package:dongtam/data/controller/theme_controller.dart';
 import 'package:dongtam/data/controller/user_controller.dart';
+import 'package:dongtam/data/models/scrap/scrap_pallet_model.dart';
 import 'package:dongtam/data/models/scrap/scrap_report_model.dart';
+import 'package:dongtam/presentation/components/dialog/add/dialog_add_scrap_pallet.dart';
 import 'package:dongtam/presentation/components/dialog/add/dialog_add_scrap_report.dart';
+import 'package:dongtam/presentation/components/headerTable/other/header_table_scrap_pallet.dart';
 import 'package:dongtam/presentation/components/headerTable/other/header_table_scrap_report.dart';
 import 'package:dongtam/presentation/components/shared/other/dialog_shared.dart';
+import 'package:dongtam/presentation/components/shared/other/pagination_controls.dart';
+import 'package:dongtam/presentation/components/sources/other/scrap_pallet_data_source.dart';
 import 'package:dongtam/presentation/components/sources/other/scrap_report_data_source.dart';
 import 'package:dongtam/presentation/components/shared/other/slider_zoom.dart';
 import 'package:dongtam/presentation/components/shared/animation/animated_button.dart';
@@ -24,7 +30,8 @@ class ScrapReportPaper extends StatefulWidget {
   State<ScrapReportPaper> createState() => _ScrapReportPaperState();
 }
 
-class _ScrapReportPaperState extends State<ScrapReportPaper> {
+class _ScrapReportPaperState extends State<ScrapReportPaper>
+    with SingleTickerProviderStateMixin {
   late Future<List<ScrapReportModel>> futureScrap;
   late ScrapReportDataSource scrapReportDatasource;
   late List<GridColumn> columns;
@@ -41,16 +48,45 @@ class _ScrapReportPaperState extends State<ScrapReportPaper> {
   List<int> selectedScrapIds = [];
   Map<String, double> columnWidths = {}; //map header table
 
+  // ==================== TAB PHẾ LIỆU PALLET ====================
+  late final TabController _tabController;
+  int _activeTab = 0; // 0: Phế liệu theo Ca, 1: Phế liệu Pallet
+  late Future<Map<String, dynamic>> futurePallet;
+  final palletGridController = DataGridController();
+  late List<GridColumn> palletColumns;
+  Map<String, double> palletColumnWidths = {};
+  List<ScrapPalletReportModel>? _cachedPallets;
+  ScrapPalletDataSource? _cachedPalletDatasource;
+  ScrapPalletReportModel? selectedPalletReport;
+  int palletCurrentPage = 1;
+  final int palletPageSize = 35;
+
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(length: 2, vsync: this);
     loadScrapReports();
+    _fetchPalletReports();
 
     columns = buildScrapReportColumn(themeController: themeController, zoomNotifier: _zoomNotifier);
     ColumnWidthTable.loadWidths(tableKey: 'scrapReport', columns: columns).then((w) {
-      setState(() {
-        columnWidths = w;
-      });
+      if (mounted) {
+        setState(() {
+          columnWidths = w;
+        });
+      }
+    });
+
+    palletColumns = buildScrapPalletColumns(
+      themeController: themeController,
+      zoomNotifier: _zoomNotifier,
+    );
+    ColumnWidthTable.loadWidths(tableKey: 'scrapPallet', columns: palletColumns).then((w) {
+      if (mounted) {
+        setState(() {
+          palletColumnWidths = w;
+        });
+      }
     });
   }
 
@@ -64,6 +100,25 @@ class _ScrapReportPaperState extends State<ScrapReportPaper> {
     });
   }
 
+  void _fetchPalletReports() {
+    // Màn Sản xuất chỉ xem phiếu Chờ Xác Nhận và Bị Từ Chối giống hệt báo cáo phế liệu theo ca
+    futurePallet = ensureMinLoading(
+      ScrapReportService().getScrapPalletReports(
+        page: palletCurrentPage,
+        pageSize: palletPageSize,
+        status: "pending,rejected",
+      ),
+    );
+    selectedPalletReport = null;
+    palletGridController.selectedRows = [];
+    palletGridController.selectedRow = null;
+    palletGridController.selectedIndex = -1;
+  }
+
+  void loadPalletReports() {
+    setState(() => _fetchPalletReports());
+  }
+
   void _updateZoom(double newZoom) {
     final clamped = newZoom.clamp(0.5, 1.5);
     _zoomNotifier.value = clamped;
@@ -71,10 +126,15 @@ class _ScrapReportPaperState extends State<ScrapReportPaper> {
       _cachedDatasource!.zoom = clamped;
       _cachedDatasource!.notifyListeners();
     }
+    if (_cachedPalletDatasource != null) {
+      _cachedPalletDatasource!.zoom = clamped;
+      _cachedPalletDatasource!.notifyListeners();
+    }
   }
 
   @override
   void dispose() {
+    _tabController.dispose();
     _zoomNotifier.dispose();
     super.dispose();
   }
@@ -95,6 +155,31 @@ class _ScrapReportPaperState extends State<ScrapReportPaper> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // TabBar chuẩn toàn app (đồng bộ TopTabOrder / TopTabInspectionCheck)
+                Container(
+                  color: themeController.backgroundColor.value,
+                  child: TabBar(
+                    controller: _tabController,
+                    labelColor: Colors.black,
+                    unselectedLabelColor: Colors.grey,
+                    indicatorColor: Colors.red,
+                    overlayColor: WidgetStateProperty.all(Colors.transparent),
+                    onTap: (index) {
+                      if (index == _activeTab) return;
+                      setState(() => _activeTab = index);
+                      if (index == 1) {
+                        loadPalletReports();
+                      } else {
+                        loadScrapReports();
+                      }
+                    },
+                    tabs: const [
+                      Tab(text: "Phế Liệu Theo Ca"),
+                      Tab(text: "Phế Liệu Pallet"),
+                    ],
+                  ),
+                ),
+
                 // title & buttons
                 Container(padding: const EdgeInsets.all(12), child: _buildHeaderBar()),
 
@@ -105,7 +190,7 @@ class _ScrapReportPaperState extends State<ScrapReportPaper> {
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: _buildTableSection(),
+                    child: _activeTab == 0 ? _buildTableSection() : _buildPalletTableSection(),
                   ),
                 ),
               ],
@@ -126,7 +211,7 @@ class _ScrapReportPaperState extends State<ScrapReportPaper> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => loadScrapReports(),
+        onPressed: () => _activeTab == 0 ? loadScrapReports() : loadPalletReports(),
         child: const Icon(Icons.refresh),
       ),
     );
@@ -148,86 +233,158 @@ class _ScrapReportPaperState extends State<ScrapReportPaper> {
 
         //button
         Row(
+          mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            //left button
-            Expanded(flex: 2, child: const SizedBox()),
-
-            //right button
-            if (!userController.isReadOnly)
-            Expanded(
-              flex: 3,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  // update
-                  AnimatedButton(
-                    onPressed:
-                        selectedScrapIds.isNotEmpty
-                            ? () async {
-                              try {
-                                final data = await futureScrap;
-                                final scraps = data;
-                                final selectedScrapReport = scraps.firstWhere(
-                                  (scrap) => selectedScrapIds.contains(scrap.scrapId),
-                                );
-
-                                if (mounted) {
-                                  showDialog(
-                                    barrierDismissible: false,
-                                    context: context,
-                                    builder:
-                                        (_) => ScrapReportDialog(
-                                          scrapReport: selectedScrapReport,
-                                          onSubmit: () => loadScrapReports(),
-                                        ),
-                                  );
-                                }
-                              } catch (e, s) {
-                                AppLogger.e(
-                                  "Lỗi khi mở dialog sửa báo cáo phế liệu",
-                                  error: e,
-                                  stackTrace: s,
-                                );
-                              }
-                            }
-                            : null,
-                    label: "Sửa Báo Cáo",
-                    icon: Symbols.construction,
-                    backgroundColor: themeController.buttonColor,
-                  ),
-                  const SizedBox(width: 8),
-
-                  //delete
-                  AnimatedButton(
-                    onPressed:
-                        selectedScrapIds.isNotEmpty
-                            ? () async {
-                              await showDeleteConfirmHelper(
-                                context: context,
-                                title: "⚠️ Xác nhận xoá",
-                                content: "Bạn có chắc chắn muốn xoá báo cáo này?",
-                                onDelete: () async {
-                                  await ScrapReportService().deleteScrapReport(
-                                    scrapId: selectedScrapIds.first,
-                                  );
-                                },
-                                onSuccess: () {
-                                  setState(() => selectedScrapIds.clear());
-                                  loadScrapReports();
-                                },
-                              );
-                            }
-                            : null,
-                    label: "Xóa",
-                    icon: Icons.delete,
-                    backgroundColor: const Color(0xffEA4346),
-                  ),
-                  const SizedBox(width: 5),
-                ],
-              ),
-            ),
+            _activeTab == 0 ? _buildShiftScrapActions() : _buildPalletScrapActions(),
           ],
         ),
+      ],
+    );
+  }
+
+  Widget _buildShiftScrapActions() {
+    if (userController.isReadOnly) return const SizedBox.shrink();
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        // update
+        AnimatedButton(
+          onPressed:
+              selectedScrapIds.isNotEmpty
+                  ? () async {
+                    try {
+                      final data = await futureScrap;
+                      final scraps = data;
+                      final selectedScrapReport = scraps.firstWhere(
+                        (scrap) => selectedScrapIds.contains(scrap.scrapId),
+                      );
+
+                      if (mounted) {
+                        showDialog(
+                          barrierDismissible: false,
+                          context: context,
+                          builder:
+                              (_) => ScrapReportDialog(
+                                scrapReport: selectedScrapReport,
+                                onSubmit: () => loadScrapReports(),
+                              ),
+                        );
+                      }
+                    } catch (e, s) {
+                      AppLogger.e(
+                        "Lỗi khi mở dialog sửa báo cáo phế liệu",
+                        error: e,
+                        stackTrace: s,
+                      );
+                    }
+                  }
+                  : null,
+          label: "Sửa Báo Cáo",
+          icon: Symbols.construction,
+          backgroundColor: themeController.buttonColor,
+        ),
+        const SizedBox(width: 8),
+
+        //delete
+        AnimatedButton(
+          onPressed:
+              selectedScrapIds.isNotEmpty
+                  ? () async {
+                    await showDeleteConfirmHelper(
+                      context: context,
+                      title: "⚠️ Xác nhận xoá",
+                      content: "Bạn có chắc chắn muốn xoá báo cáo này?",
+                      onDelete: () async {
+                        await ScrapReportService().deleteScrapReport(
+                          scrapId: selectedScrapIds.first,
+                        );
+                      },
+                      onSuccess: () {
+                        setState(() => selectedScrapIds.clear());
+                        loadScrapReports();
+                      },
+                    );
+                  }
+                  : null,
+          label: "Xóa",
+          icon: Icons.delete,
+          backgroundColor: const Color(0xffEA4346),
+        ),
+        const SizedBox(width: 5),
+      ],
+    );
+  }
+
+  Widget _buildPalletScrapActions() {
+    if (userController.isReadOnly) return const SizedBox.shrink();
+    final selected = selectedPalletReport;
+    final canEditOrDelete = selected != null && selected.canEditOrDelete;
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        AnimatedButton(
+          onPressed: () {
+            showDialog(
+              barrierDismissible: false,
+              context: context,
+              builder: (_) => DialogAddScrapPallet(onSubmit: loadPalletReports),
+            );
+          },
+          label: "Thêm Phiếu Pallet",
+          icon: Icons.add,
+          backgroundColor: const Color(0xFF16A34A),
+        ),
+        const SizedBox(width: 8),
+
+        AnimatedButton(
+          onPressed:
+              canEditOrDelete
+                  ? () {
+                    showDialog(
+                      barrierDismissible: false,
+                      context: context,
+                      builder:
+                          (_) => DialogAddScrapPallet(
+                            palletReport: selected,
+                            onSubmit: loadPalletReports,
+                          ),
+                    );
+                  }
+                  : null,
+          label: "Sửa",
+          icon: Symbols.construction,
+          backgroundColor: themeController.buttonColor,
+        ),
+        const SizedBox(width: 8),
+
+        AnimatedButton(
+          onPressed:
+              canEditOrDelete
+                  ? () async {
+                    await showDeleteConfirmHelper(
+                      context: context,
+                      title: "⚠️ Xác nhận xoá",
+                      content: "Bạn có chắc chắn muốn xoá phiếu phế liệu pallet này?",
+                      onDelete: () async {
+                        await ScrapReportService().deleteScrapPalletReport(
+                          palletScrapId: selected.palletScrapId,
+                        );
+                      },
+                      onSuccess: () {
+                        if (Get.isRegistered<BadgesController>()) {
+                          Get.find<BadgesController>().fetchScrapReportWaitingCheck();
+                        }
+                        loadPalletReports();
+                      },
+                    );
+                  }
+                  : null,
+          label: "Xóa",
+          icon: Icons.delete,
+          backgroundColor: const Color(0xffEA4346),
+        ),
+        const SizedBox(width: 5),
       ],
     );
   }
@@ -249,7 +406,7 @@ class _ScrapReportPaperState extends State<ScrapReportPaper> {
         } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
           return Container(
             color: themeController.backgroundColor.value,
-            child: Center(
+            child: const Center(
               child: Text(
                 "Không có báo cáo phế liệu nào",
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22),
@@ -328,6 +485,134 @@ class _ScrapReportPaperState extends State<ScrapReportPaper> {
                   scrapReportDatasource.notifyListeners();
                 });
               },
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildPalletTableSection() {
+    return FutureBuilder<Map<String, dynamic>>(
+      future: futurePallet,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4.0),
+            child: SizedBox(
+              height: 400,
+              child: buildShimmerSkeletonTable(context: context, rowCount: 10),
+            ),
+          );
+        } else if (snapshot.hasError) {
+          return Center(child: Text("Lỗi: ${snapshot.error}"));
+        }
+
+        final data = snapshot.data;
+        final pallets = (data?["scrapPallets"] as List<ScrapPalletReportModel>?) ?? [];
+        final currentPg = (data?["currentPage"] as int?) ?? 1;
+        final totalPgs = (data?["totalPages"] as int?) ?? 1;
+
+        if (pallets.isEmpty) {
+          return Container(
+            color: themeController.backgroundColor.value,
+            child: const Center(
+              child: Text(
+                "Không có phiếu phế liệu pallet nào",
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22),
+              ),
+            ),
+          );
+        }
+
+        if (_cachedPallets == null ||
+            _cachedPallets != pallets ||
+            _cachedPalletDatasource == null) {
+          _cachedPallets = pallets;
+          _cachedPalletDatasource = ScrapPalletDataSource(
+            scrapPallets: pallets,
+            selectedPalletScrapId: selectedPalletReport?.palletScrapId,
+            currentPage: currentPg,
+            pageSize: palletPageSize,
+            zoom: _zoomNotifier.value,
+          );
+        }
+
+        return ValueListenableBuilder<double>(
+          valueListenable: _zoomNotifier,
+          builder: (context, zoom, _) {
+            return Column(
+              children: [
+                Expanded(
+                  child: SfDataGrid(
+                    controller: palletGridController,
+                    source: _cachedPalletDatasource!,
+                    isScrollbarAlwaysShown: true,
+                    columnWidthMode: ColumnWidthMode.fill,
+                    selectionMode: SelectionMode.single,
+                    headerRowHeight: (35 * zoom).clamp(24.0, 60.0),
+                    rowHeight: (40 * zoom).clamp(24.0, 60.0),
+                    columns: ColumnWidthTable.applySavedWidths(
+                      columns: palletColumns,
+                      widths: palletColumnWidths,
+                      zoom: zoom,
+                    ),
+                    allowColumnsResizing: true,
+                    columnResizeMode: ColumnResizeMode.onResize,
+                    onColumnResizeStart: GridResizeHelper.onResizeStart,
+                    onColumnResizeUpdate:
+                        (details) => GridResizeHelper.onResizeUpdate(
+                          details: details,
+                          columns: palletColumns,
+                          setState: setState,
+                        ),
+                    onColumnResizeEnd:
+                        (details) => GridResizeHelper.onResizeEnd(
+                          details: details,
+                          tableKey: 'scrapPallet',
+                          columnWidths: palletColumnWidths,
+                          setState: setState,
+                        ),
+                    onSelectionChanged: (addedRows, removedRows) {
+                      if (addedRows.isEmpty && removedRows.isEmpty) return;
+                      setState(() {
+                        final selectedRow = palletGridController.selectedRow;
+                        if (selectedRow == null) {
+                          selectedPalletReport = null;
+                        } else {
+                          final id =
+                              selectedRow
+                                  .getCells()
+                                  .firstWhere((c) => c.columnName == "palletScrapId")
+                                  .value as int;
+                          selectedPalletReport = pallets.firstWhereOrNull(
+                            (p) => p.palletScrapId == id,
+                          );
+                        }
+                        _cachedPalletDatasource?.selectedPalletScrapId =
+                            selectedPalletReport?.palletScrapId;
+                        _cachedPalletDatasource?.notifyListeners();
+                      });
+                    },
+                  ),
+                ),
+                PaginationControls(
+                  currentPage: currentPg,
+                  totalPages: totalPgs,
+                  onPrevious: () {
+                    palletCurrentPage--;
+                    loadPalletReports();
+                  },
+                  onNext: () {
+                    palletCurrentPage++;
+                    loadPalletReports();
+                  },
+                  onJumpToPage: (page) {
+                    palletCurrentPage = page;
+                    loadPalletReports();
+                  },
+                ),
+              ],
             );
           },
         );
