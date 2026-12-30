@@ -72,8 +72,7 @@ class _AdminMachineBoxState extends State<AdminMachineBox> {
             userController.canViewAll
                 ? FloatingActionButton(
                   onPressed: loadMachine,
-                  backgroundColor: themeController.buttonColor.value,
-                  child: const Icon(Icons.refresh, color: Colors.white),
+                  child: const Icon(Icons.refresh),
                 )
                 : SizedBox.shrink(),
       ),

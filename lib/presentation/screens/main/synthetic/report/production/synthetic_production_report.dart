@@ -150,7 +150,7 @@ class _SyntheticProductionReportState extends State<SyntheticProductionReport> {
                   zoomLevel: zoom,
                   onZoomChanged: _updateZoom,
                   initialMargin: const Offset(75, 150),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -159,8 +159,7 @@ class _SyntheticProductionReportState extends State<SyntheticProductionReport> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _loadReport,
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

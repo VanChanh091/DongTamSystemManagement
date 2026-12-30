@@ -271,7 +271,7 @@ class _OutboundHistoryState extends State<OutboundHistory> {
                   onZoomChanged: _updateZoom,
                   // initialMargin: Offset(73, 125),
                   initialMargin: Offset(73, 152),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -281,8 +281,7 @@ class _OutboundHistoryState extends State<OutboundHistory> {
 
       floatingActionButton: FloatingActionButton(
         onPressed: () => loadOutbound(),
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

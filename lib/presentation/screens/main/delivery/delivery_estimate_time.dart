@@ -304,7 +304,7 @@ class _DeliveryEstimateTimeState extends State<DeliveryEstimateTime> {
                   onZoomChanged: _updateZoom,
                   // initialMargin: Offset(73, 125),
                   initialMargin: Offset(73, 152),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -314,8 +314,7 @@ class _DeliveryEstimateTimeState extends State<DeliveryEstimateTime> {
 
       floatingActionButton: FloatingActionButton(
         onPressed: () => loadPlanningEstimate(),
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

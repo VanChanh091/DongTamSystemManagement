@@ -207,7 +207,7 @@ class _ReportInboundHistoryState extends State<ReportInboundHistory> {
                     zoomLevel: zoom,
                     onZoomChanged: _updateZoom,
                     initialMargin: const Offset(73, 200),
-                    buttonColor: themeController.buttonColor.value,
+                    buttonColor: themeController.buttonColor,
                   ),
             ),
           ],
@@ -215,8 +215,7 @@ class _ReportInboundHistoryState extends State<ReportInboundHistory> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => loadReportInbound(),
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

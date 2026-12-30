@@ -86,12 +86,9 @@ class _AdminCriteriaBoxCheckState extends State<AdminCriteriaBoxCheck> {
           ),
         ],
       ),
-      floatingActionButton: Obx(
-        () => FloatingActionButton(
-          onPressed: loadCriteria,
-          backgroundColor: themeController.buttonColor.value,
-          child: const Icon(Icons.refresh, color: Colors.white),
-        ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: loadCriteria,
+        child: const Icon(Icons.refresh),
       ),
     );
   }

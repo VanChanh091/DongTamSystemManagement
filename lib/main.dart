@@ -44,19 +44,25 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final themeController = Get.find<ThemeController>();
 
-    return Obx(
-      () => GetMaterialApp(
+    return Obx(() {
+      final btnColor = themeController.buttonColor.value;
+
+      return GetMaterialApp(
         navigatorKey: navigatorKey,
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: themeController.currentColor.value),
+          floatingActionButtonTheme: FloatingActionButtonThemeData(
+            backgroundColor: btnColor,
+            foregroundColor: ThemeController.contrastForeground(btnColor),
+          ),
           useMaterial3: true,
         ),
         builder: (context, child) {
           return ProgressUploadOrverlay(child: child!);
         },
         home: SplashScreenAnimation(),
-      ),
-    );
+      );
+    });
   }
 }

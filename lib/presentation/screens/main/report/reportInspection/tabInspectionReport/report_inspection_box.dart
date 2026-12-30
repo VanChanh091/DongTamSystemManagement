@@ -225,7 +225,7 @@ class _ReportInspectionBoxState extends State<ReportInspectionBox> {
                   onZoomChanged: _updateZoom,
                   // initialMargin: Offset(73, 173),
                   initialMargin: Offset(73, 200),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -235,8 +235,7 @@ class _ReportInspectionBoxState extends State<ReportInspectionBox> {
 
       floatingActionButton: FloatingActionButton(
         onPressed: () => loadInspectionBox(),
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

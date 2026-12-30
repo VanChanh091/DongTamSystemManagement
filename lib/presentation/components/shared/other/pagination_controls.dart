@@ -66,20 +66,24 @@ class _PaginationControlsState extends State<PaginationControls> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           // Nút trang trước
-          ElevatedButton(
-            onPressed: widget.currentPage > 1 ? widget.onPrevious : null,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: themeController.buttonColor.value,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-              shadowColor: Colors.black.withValues(alpha: 0.2),
-              elevation: 5,
-            ),
-            child: const Text(
-              "Trang trước",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-          ),
+          Obx(() {
+            final btnColor = themeController.buttonColor.value;
+            final fgColor = ThemeController.contrastForeground(btnColor);
+            return ElevatedButton(
+              onPressed: widget.currentPage > 1 ? widget.onPrevious : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: btnColor,
+                foregroundColor: fgColor,
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+                shadowColor: Colors.black.withValues(alpha: 0.2),
+                elevation: 5,
+              ),
+              child: const Text(
+                "Trang trước",
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+            );
+          }),
           const SizedBox(width: 20),
 
           // TextField nhập trang
@@ -109,20 +113,24 @@ class _PaginationControlsState extends State<PaginationControls> {
           const SizedBox(width: 20),
 
           // Nút trang sau
-          ElevatedButton(
-            onPressed: widget.currentPage < widget.totalPages ? widget.onNext : null,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: themeController.buttonColor.value,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-              shadowColor: Colors.black.withValues(alpha: 0.2),
-              elevation: 5,
-            ),
-            child: const Text(
-              "Trang sau",
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-          ),
+          Obx(() {
+            final btnColor = themeController.buttonColor.value;
+            final fgColor = ThemeController.contrastForeground(btnColor);
+            return ElevatedButton(
+              onPressed: widget.currentPage < widget.totalPages ? widget.onNext : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: btnColor,
+                foregroundColor: fgColor,
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+                shadowColor: Colors.black.withValues(alpha: 0.2),
+                elevation: 5,
+              ),
+              child: const Text(
+                "Trang sau",
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+            );
+          }),
         ],
       ),
     );

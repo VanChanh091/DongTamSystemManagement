@@ -208,7 +208,7 @@ class _DebtCustomerSummaryState extends State<DebtCustomerSummary> {
                   onZoomChanged: _updateZoom,
                   // initialMargin: Offset(73, 125),
                   initialMargin: Offset(73, 152),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -218,8 +218,7 @@ class _DebtCustomerSummaryState extends State<DebtCustomerSummary> {
 
       floatingActionButton: FloatingActionButton(
         onPressed: () => loadDebtCustomer(),
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

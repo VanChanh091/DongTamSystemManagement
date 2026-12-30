@@ -159,7 +159,7 @@ class _InspectionBoxCheckState extends State<InspectionBoxCheck> {
                   onZoomChanged: _updateZoom,
 
                   initialMargin: const Offset(73, 200),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -169,8 +169,7 @@ class _InspectionBoxCheckState extends State<InspectionBoxCheck> {
 
       floatingActionButton: FloatingActionButton(
         onPressed: () => loadPlanning(),
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

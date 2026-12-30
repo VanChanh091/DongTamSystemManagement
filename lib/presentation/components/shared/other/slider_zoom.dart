@@ -1,11 +1,12 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:get/get.dart';
 
 class SliderZoom extends StatefulWidget {
   final double zoomLevel;
   final ValueChanged<double> onZoomChanged;
-  final Color buttonColor;
+  final dynamic buttonColor;
   final double min;
   final double max;
   final int divisions;
@@ -63,8 +64,27 @@ class _SliderZoomState extends State<SliderZoom> {
     );
   }
 
+  Color _resolveColor(dynamic color, Color defaultColor) {
+    if (color == null) return defaultColor;
+    if (color is Rx<Color>) return color.value;
+    if (color is Color) return color;
+    return defaultColor;
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (widget.buttonColor is Rx<Color>) {
+      return Obx(
+        () => _buildContent(
+          context,
+          _resolveColor(widget.buttonColor, const Color(0xff78D761)),
+        ),
+      );
+    }
+    return _buildContent(context, _resolveColor(widget.buttonColor, const Color(0xff78D761)));
+  }
+
+  Widget _buildContent(BuildContext context, Color buttonColor) {
     final screenSize = MediaQuery.of(context).size;
 
     const double collapsedWidth = 65.0;
@@ -107,7 +127,7 @@ class _SliderZoomState extends State<SliderZoom> {
         child: Center(
           child: Text(
             '${(widget.zoomLevel * 100).round()}%',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: widget.buttonColor),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: buttonColor),
           ),
         ),
       ),
@@ -147,9 +167,9 @@ class _SliderZoomState extends State<SliderZoom> {
                 width: 100,
                 child: SliderTheme(
                   data: SliderTheme.of(context).copyWith(
-                    activeTrackColor: widget.buttonColor,
-                    inactiveTrackColor: widget.buttonColor.withValues(alpha: 0.2),
-                    thumbColor: widget.buttonColor,
+                    activeTrackColor: buttonColor,
+                    inactiveTrackColor: buttonColor.withValues(alpha: 0.2),
+                    thumbColor: buttonColor,
                     trackHeight: 3.0,
                     thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5.0),
                     overlayShape: const RoundSliderOverlayShape(overlayRadius: 10.0),
@@ -230,8 +250,7 @@ class _SliderZoomState extends State<SliderZoom> {
                   ),
                 ],
                 border: Border.all(
-                  color:
-                      _isDragging ? widget.buttonColor : widget.buttonColor.withValues(alpha: 0.3),
+                  color: _isDragging ? buttonColor : buttonColor.withValues(alpha: 0.3),
                   width: _isDragging ? 2 : 1,
                 ),
               ),

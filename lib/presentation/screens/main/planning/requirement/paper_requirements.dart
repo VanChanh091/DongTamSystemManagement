@@ -283,7 +283,7 @@ class _PaperRequirementsState extends State<PaperRequirements> {
                   onZoomChanged: _updateZoom,
                   // initialMargin: Offset(73, 125),
                   initialMargin: Offset(73, 152),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -293,8 +293,7 @@ class _PaperRequirementsState extends State<PaperRequirements> {
 
       floatingActionButton: FloatingActionButton(
         onPressed: () => loadPaperRequirements(),
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }
@@ -358,7 +357,7 @@ class _PaperRequirementsState extends State<PaperRequirements> {
                   },
                   label: "Tính Định Mức",
                   icon: Icons.calculate_outlined,
-                  backgroundColor: themeController.buttonColor.value,
+                  backgroundColor: themeController.buttonColor,
                 ),
                 const SizedBox(width: 12),
 

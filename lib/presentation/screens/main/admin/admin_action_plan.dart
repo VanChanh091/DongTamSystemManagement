@@ -352,19 +352,16 @@ class _AdminActionPlanPageState extends State<AdminActionPlanPage> {
                     zoomLevel: zoom,
                     onZoomChanged: _updateZoom,
                     initialMargin: const Offset(73, 152),
-                    buttonColor: themeController.buttonColor.value,
+                    buttonColor: themeController.buttonColor,
                   ),
             ),
           ],
         ),
       ),
 
-      floatingActionButton: Obx(
-        () => FloatingActionButton(
-          onPressed: loadActionPlan,
-          backgroundColor: themeController.buttonColor.value,
-          child: const Icon(Icons.refresh, color: Colors.white),
-        ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: loadActionPlan,
+        child: const Icon(Icons.refresh),
       ),
     );
   }

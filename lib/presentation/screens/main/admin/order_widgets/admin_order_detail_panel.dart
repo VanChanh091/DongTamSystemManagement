@@ -40,7 +40,7 @@ class AdminOrderDetailPanel extends StatelessWidget {
   final OrderModel? selectedOrder;
   final DateFormat formatter;
   final Color accentColor;
-  final Color buttonColor;
+  final dynamic buttonColor;
   final bool isOverLimit;
   final int otpRemainingSeconds;
   final TextEditingController otpController;

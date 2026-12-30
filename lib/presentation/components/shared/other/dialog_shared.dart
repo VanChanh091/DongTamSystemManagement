@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dongtam/data/controller/theme_controller.dart';
 import 'package:dongtam/utils/handleError/api_exception.dart';
 import 'package:dongtam/utils/handleError/show_snack_bar.dart';
 import 'package:dongtam/utils/logger/app_logger.dart';
@@ -337,6 +338,8 @@ List<Widget> buildDialogActions({
   bool showConfirm = true,
   double fontSize = 17,
 }) {
+  final confirmFgColor = ThemeController.contrastForeground(confirmColor);
+
   return [
     // Các nút nằm trước nút Hủy
     if (leadingActions != null) ...leadingActions,
@@ -369,17 +372,17 @@ List<Widget> buildDialogActions({
           ),
           child:
               isLoading
-                  ? const SizedBox(
+                  ? SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    child: CircularProgressIndicator(color: confirmFgColor, strokeWidth: 2),
                   )
                   : Text(
                     confirmText,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: fontSize,
-                      color: Colors.white,
+                      color: confirmFgColor,
                     ),
                   ),
         ),

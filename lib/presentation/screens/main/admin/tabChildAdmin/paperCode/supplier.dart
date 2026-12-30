@@ -79,12 +79,9 @@ class _SupplierState extends State<Supplier> {
           ),
         ],
       ),
-      floatingActionButton: Obx(
-        () => FloatingActionButton(
-          onPressed: loadSupplier,
-          backgroundColor: themeController.buttonColor.value,
-          child: const Icon(Icons.refresh, color: Colors.white),
-        ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: loadSupplier,
+        child: const Icon(Icons.refresh),
       ),
     );
   }

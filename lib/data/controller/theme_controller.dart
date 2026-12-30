@@ -42,17 +42,45 @@ class ThemeController extends GetxController {
     isThemeCustomized.value = customizedFlag ?? false;
   }
 
-  Future<void> updateColor({required Color newColor}) async {
+  /// Chọn màu chữ/icon dễ đọc trên nền [background].
+  /// Ngưỡng 0.65 giữ chữ trắng cho màu nút mặc định #78D761 (luminance ~0.5346)
+  /// và chuyển sang chữ tối khi user chọn màu nền sáng (vàng, pastel, trắng...).
+  static Color contrastForeground(Color background) {
+    return background.computeLuminance() > 0.65 ? Colors.black87 : Colors.white;
+  }
+
+  Color get buttonForegroundColor => contrastForeground(buttonColor.value);
+
+  Future<void> updateThemeColor({required Color newColor}) async {
     currentColor.value = newColor;
-    buttonColor.value = newColor;
     isThemeCustomized.value = true;
 
     _prefs ??= await SharedPreferences.getInstance();
-
-    // Lưu mã màu ARGB 32-bit và cờ boolean trực tiếp
     await _prefs!.setInt(_keyThemeColor, newColor.toARGB32());
-    await _prefs!.setInt(_keyButtonColor, newColor.toARGB32());
     await _prefs!.setBool(_keyIsThemeCustomized, true);
+  }
+
+  Future<void> updateButtonColor({required Color newColor}) async {
+    buttonColor.value = newColor;
+
+    _prefs ??= await SharedPreferences.getInstance();
+    await _prefs!.setInt(_keyButtonColor, newColor.toARGB32());
+  }
+
+  Future<void> resetThemeColor() async {
+    currentColor.value = defaultThemeColor;
+    isThemeCustomized.value = false;
+
+    _prefs ??= await SharedPreferences.getInstance();
+    await _prefs!.setInt(_keyThemeColor, defaultThemeColor.toARGB32());
+    await _prefs!.setBool(_keyIsThemeCustomized, false);
+  }
+
+  Future<void> resetButtonColor() async {
+    buttonColor.value = defaultButtonColor;
+
+    _prefs ??= await SharedPreferences.getInstance();
+    await _prefs!.setInt(_keyButtonColor, defaultButtonColor.toARGB32());
   }
 
   Future<void> resetColor() async {

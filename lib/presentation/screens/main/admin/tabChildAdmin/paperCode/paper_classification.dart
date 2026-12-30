@@ -146,7 +146,7 @@ class _PaperClassificationState extends State<PaperClassification> {
                   zoomLevel: zoom,
                   onZoomChanged: _updateZoom,
                   initialMargin: Offset(73, 200),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -156,8 +156,7 @@ class _PaperClassificationState extends State<PaperClassification> {
 
       floatingActionButton: FloatingActionButton(
         onPressed: () => loadPaperClassification(),
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

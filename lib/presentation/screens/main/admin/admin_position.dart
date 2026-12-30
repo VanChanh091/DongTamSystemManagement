@@ -83,16 +83,13 @@ class _AdminPositionState extends State<AdminPosition> {
           ),
         ],
       ),
-      floatingActionButton: Obx(
-        () =>
-            isAdmin
-                ? FloatingActionButton(
-                  onPressed: loadPositions,
-                  backgroundColor: themeController.buttonColor.value,
-                  child: const Icon(Icons.refresh, color: Colors.white),
-                )
-                : const SizedBox.shrink(),
-      ),
+      floatingActionButton:
+          isAdmin
+              ? FloatingActionButton(
+                onPressed: loadPositions,
+                child: const Icon(Icons.refresh),
+              )
+              : const SizedBox.shrink(),
     );
   }
 

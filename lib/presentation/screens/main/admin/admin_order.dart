@@ -449,7 +449,7 @@ class _ManageOrderState extends State<AdminOrder> {
                     selectedOrder: selectedOrder,
                     formatter: formatter,
                     accentColor: themeController.currentColor.value,
-                    buttonColor: themeController.buttonColor.value,
+                    buttonColor: themeController.buttonColor,
                     isOverLimit: _isOverLimit,
                     otpRemainingSeconds:
                         selectedOrder == null
@@ -479,8 +479,7 @@ class _ManageOrderState extends State<AdminOrder> {
             _isOverLimit = false;
           });
         },
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

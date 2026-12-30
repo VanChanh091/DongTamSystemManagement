@@ -233,7 +233,7 @@ class _InventoryState extends State<Inventory> {
                   zoomLevel: zoom,
                   onZoomChanged: _updateZoom,
                   initialMargin: Offset(75, 200),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -243,8 +243,7 @@ class _InventoryState extends State<Inventory> {
 
       floatingActionButton: FloatingActionButton(
         onPressed: () => loadInventory(),
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

@@ -203,7 +203,7 @@ class _InventoryWipState extends State<InventoryWip> {
                   zoomLevel: zoom,
                   onZoomChanged: _updateZoom,
                   initialMargin: Offset(75, 200),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -212,8 +212,7 @@ class _InventoryWipState extends State<InventoryWip> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => loadInventoryWip(),
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

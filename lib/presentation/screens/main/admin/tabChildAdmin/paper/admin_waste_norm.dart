@@ -75,8 +75,7 @@ class _AdminWasteNormState extends State<AdminWasteNorm> {
             userController.canViewAll
                 ? FloatingActionButton(
                   onPressed: loadWasteNorm,
-                  backgroundColor: themeController.buttonColor.value,
-                  child: const Icon(Icons.refresh, color: Colors.white),
+                  child: const Icon(Icons.refresh),
                 )
                 : SizedBox.shrink(),
       ),

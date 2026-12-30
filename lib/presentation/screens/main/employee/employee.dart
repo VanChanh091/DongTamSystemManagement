@@ -192,7 +192,7 @@ class _EmployeeState extends State<Employee> {
                   onZoomChanged: _updateZoom,
                   // initialMargin: Offset(142, 90),
                   initialMargin: Offset(73, 152),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -202,8 +202,7 @@ class _EmployeeState extends State<Employee> {
 
       floatingActionButton: FloatingActionButton(
         onPressed: () => loadEmployee(),
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

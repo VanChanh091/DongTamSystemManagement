@@ -143,7 +143,7 @@ class _PlanningStopState extends State<PlanningStop> {
                   zoomLevel: zoom,
                   onZoomChanged: _updateZoom,
                   initialMargin: const Offset(73, 152),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -152,8 +152,7 @@ class _PlanningStopState extends State<PlanningStop> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => loadPlanning(),
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

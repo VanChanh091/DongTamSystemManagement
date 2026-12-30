@@ -220,7 +220,7 @@ class WaitingForPlanningState extends State<WaitingForPlanning> {
                   onZoomChanged: _updateZoom,
                   // initialMargin: Offset(73, 125),
                   initialMargin: Offset(73, 152),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -230,8 +230,7 @@ class WaitingForPlanningState extends State<WaitingForPlanning> {
 
       floatingActionButton: FloatingActionButton(
         onPressed: () => loadOrders(),
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

@@ -66,12 +66,9 @@ class _AdminVehicleState extends State<AdminVehicle> {
           ),
         ],
       ),
-      floatingActionButton: Obx(
-        () => FloatingActionButton(
-          onPressed: () => loadVehicle(),
-          backgroundColor: themeController.buttonColor.value,
-          child: const Icon(Icons.refresh, color: Colors.white),
-        ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => loadVehicle(),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

@@ -209,7 +209,7 @@ class _ReportInspectionPaperState extends State<ReportInspectionPaper> {
                   onZoomChanged: _updateZoom,
                   // initialMargin: Offset(73, 173),
                   initialMargin: Offset(73, 200),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -219,8 +219,7 @@ class _ReportInspectionPaperState extends State<ReportInspectionPaper> {
 
       floatingActionButton: FloatingActionButton(
         onPressed: () => loadInspectionPaper(),
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

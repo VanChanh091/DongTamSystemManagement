@@ -110,8 +110,7 @@ class _AdminDeliveryLeadTimeState extends State<AdminDeliveryLeadTime> {
             userController.canViewAll
                 ? FloatingActionButton(
                   onPressed: loadLeadTimes,
-                  backgroundColor: themeController.buttonColor.value,
-                  child: const Icon(Icons.refresh, color: Colors.white),
+                  child: const Icon(Icons.refresh),
                 )
                 : const SizedBox.shrink(),
       ),

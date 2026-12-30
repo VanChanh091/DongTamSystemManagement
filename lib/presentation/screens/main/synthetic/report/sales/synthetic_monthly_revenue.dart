@@ -172,7 +172,7 @@ class _SyntheticMonthlyRevenueState extends State<SyntheticMonthlyRevenue> {
                   zoomLevel: zoom,
                   onZoomChanged: _updateZoom,
                   initialMargin: Offset(73, 200),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -181,8 +181,7 @@ class _SyntheticMonthlyRevenueState extends State<SyntheticMonthlyRevenue> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _loadMonthlyRevenue(),
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

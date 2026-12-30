@@ -186,7 +186,7 @@ class _DeliveryPrepareGoodsState extends State<DeliveryPrepareGoods> {
                   onZoomChanged: _updateZoom,
                   // initialMargin: Offset(73, 125),
                   initialMargin: Offset(73, 152),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -194,12 +194,9 @@ class _DeliveryPrepareGoodsState extends State<DeliveryPrepareGoods> {
         ),
       ),
 
-      floatingActionButton: Obx(
-        () => FloatingActionButton(
-          onPressed: () => loadDeliveryPrepareGoods(),
-          backgroundColor: themeController.buttonColor.value,
-          child: const Icon(Icons.refresh, color: Colors.white),
-        ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => loadDeliveryPrepareGoods(),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

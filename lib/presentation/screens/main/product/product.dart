@@ -180,7 +180,7 @@ class _ProductPageState extends State<ProductPage> {
                   zoomLevel: zoom,
                   onZoomChanged: _updateZoom,
                   initialMargin: Offset(73, 152),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -190,8 +190,7 @@ class _ProductPageState extends State<ProductPage> {
 
       floatingActionButton: FloatingActionButton(
         onPressed: () => loadProduct(),
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

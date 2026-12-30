@@ -144,7 +144,7 @@ class _OrderRejectAndPendingState extends State<OrderRejectAndPending> {
                   onZoomChanged: _updateZoom,
 
                   initialMargin: const Offset(73, 200),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -152,12 +152,9 @@ class _OrderRejectAndPendingState extends State<OrderRejectAndPending> {
         ),
       ),
 
-      floatingActionButton: Obx(
-        () => FloatingActionButton(
-          onPressed: () => loadOrders(ownOnly: isSeenOrder),
-          backgroundColor: themeController.buttonColor.value,
-          child: const Icon(Icons.refresh, color: Colors.white),
-        ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => loadOrders(ownOnly: isSeenOrder),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

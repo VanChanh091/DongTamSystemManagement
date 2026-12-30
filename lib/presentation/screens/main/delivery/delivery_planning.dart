@@ -585,8 +585,7 @@ class _DeliveryPlanningState extends State<DeliveryPlanning> {
             await _initializeData();
           });
         },
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

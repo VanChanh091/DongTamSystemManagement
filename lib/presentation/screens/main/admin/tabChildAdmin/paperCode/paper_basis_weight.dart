@@ -77,12 +77,9 @@ class _PaperBasisWeightState extends State<PaperBasisWeight> {
         ],
       ),
 
-      floatingActionButton: Obx(
-        () => FloatingActionButton(
-          onPressed: loadBasisWeight,
-          backgroundColor: themeController.buttonColor.value,
-          child: const Icon(Icons.refresh, color: Colors.white),
-        ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: loadBasisWeight,
+        child: const Icon(Icons.refresh),
       ),
     );
   }

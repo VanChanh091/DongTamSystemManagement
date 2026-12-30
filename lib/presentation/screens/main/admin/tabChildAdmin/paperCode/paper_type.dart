@@ -77,12 +77,9 @@ class _PaperTypeState extends State<PaperType> {
         ],
       ),
 
-      floatingActionButton: Obx(
-        () => FloatingActionButton(
-          onPressed: loadPaperType,
-          backgroundColor: themeController.buttonColor.value,
-          child: const Icon(Icons.refresh, color: Colors.white),
-        ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: loadPaperType,
+        child: const Icon(Icons.refresh),
       ),
     );
   }

@@ -72,8 +72,7 @@ class AdminWaveCrestState extends State<AdminWaveCrest> {
             userController.canViewAll
                 ? FloatingActionButton(
                   onPressed: loadWaveCrest,
-                  backgroundColor: themeController.buttonColor.value,
-                  child: const Icon(Icons.refresh, color: Colors.white),
+                  child: const Icon(Icons.refresh),
                 )
                 : SizedBox.shrink(),
       ),

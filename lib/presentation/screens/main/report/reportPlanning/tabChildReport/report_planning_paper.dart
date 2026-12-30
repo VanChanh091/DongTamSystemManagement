@@ -259,7 +259,7 @@ class _ReportPlanningPaperState extends State<ReportPlanningPaper> {
                   zoomLevel: zoom,
                   onZoomChanged: _updateZoom,
                   initialMargin: Offset(73, 200),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -269,8 +269,7 @@ class _ReportPlanningPaperState extends State<ReportPlanningPaper> {
 
       floatingActionButton: FloatingActionButton(
         onPressed: () => loadReportPaper(),
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

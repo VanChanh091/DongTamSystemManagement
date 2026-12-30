@@ -211,7 +211,7 @@ class _DeliveryScheduleState extends State<DeliverySchedule> {
                   onZoomChanged: _updateZoom,
                   // initialMargin: Offset(73, 125),
                   initialMargin: Offset(73, 152),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -219,12 +219,9 @@ class _DeliveryScheduleState extends State<DeliverySchedule> {
         ),
       ),
 
-      floatingActionButton: Obx(
-        () => FloatingActionButton(
-          onPressed: () => loadDeliverySchedule(),
-          backgroundColor: themeController.buttonColor.value,
-          child: const Icon(Icons.refresh, color: Colors.white),
-        ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => loadDeliverySchedule(),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

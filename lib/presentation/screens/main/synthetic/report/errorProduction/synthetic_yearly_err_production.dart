@@ -217,7 +217,7 @@ class _SyntheticYearlyErrProductionState extends State<SyntheticYearlyErrProduct
                   zoomLevel: zoom,
                   onZoomChanged: _updateZoom,
                   initialMargin: const Offset(73, 200),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -226,8 +226,7 @@ class _SyntheticYearlyErrProductionState extends State<SyntheticYearlyErrProduct
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _loadReport,
-        backgroundColor: themeController.buttonColor.value,
-        child: const Icon(Icons.refresh, color: Colors.white),
+        child: const Icon(Icons.refresh),
       ),
     );
   }

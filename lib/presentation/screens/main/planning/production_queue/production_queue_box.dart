@@ -255,7 +255,7 @@ class _ProductionQueueBoxState extends State<ProductionQueueBox> {
                   zoomLevel: zoom,
                   onZoomChanged: _updateZoom,
                   initialMargin: Offset(73, 152),
-                  buttonColor: themeController.buttonColor.value,
+                  buttonColor: themeController.buttonColor,
                 );
               },
             ),
@@ -263,17 +263,14 @@ class _ProductionQueueBoxState extends State<ProductionQueueBox> {
         ),
       ),
 
-      floatingActionButton: Obx(
-        () => FloatingActionButton(
-          onPressed:
-              () => {
-                unsavedChangeController.runSafe(() {
-                  loadPlanning();
-                }),
-              },
-          backgroundColor: themeController.buttonColor.value,
-          child: const Icon(Icons.refresh, color: Colors.white),
-        ),
+      floatingActionButton: FloatingActionButton(
+        onPressed:
+            () => {
+              unsavedChangeController.runSafe(() {
+                loadPlanning();
+              }),
+            },
+        child: const Icon(Icons.refresh),
       ),
     );
   }

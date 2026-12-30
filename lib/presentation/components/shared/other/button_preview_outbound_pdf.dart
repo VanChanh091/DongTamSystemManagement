@@ -95,7 +95,7 @@ class ButtonPreviewOutboundPdf extends StatelessWidget {
           label: "Xem và Xuất Phiếu",
           icon: Symbols.receipt_long,
           backgroundColor: isEnabled ? themeController.buttonColor : Colors.grey.shade300,
-          foregroundColor: isEnabled ? Colors.white : Colors.grey.shade500,
+          foregroundColor: isEnabled ? null : Colors.grey.shade500,
         ),
       ),
     );
