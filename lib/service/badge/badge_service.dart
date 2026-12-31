@@ -51,6 +51,11 @@ class BadgeService {
     return countForBadge("count-waiting-check", queryParameters: {"type": type});
   }
 
+  //scrap report rejected (shift + pallet)
+  Future<int> countScrapRejected() async {
+    return countForBadge("count-scrap-rejected");
+  }
+
   //delivery request
   Future<int> countDeliveryRequest() async {
     return countForBadge("count-delivery-request");

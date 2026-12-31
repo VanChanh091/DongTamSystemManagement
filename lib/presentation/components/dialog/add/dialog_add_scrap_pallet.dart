@@ -117,7 +117,11 @@ class _DialogAddScrapPalletState extends State<DialogAddScrapPallet> {
 
       if (success && mounted) {
         if (Get.isRegistered<BadgesController>()) {
-          Get.find<BadgesController>().fetchScrapReportWaitingCheck();
+          final badges = Get.find<BadgesController>();
+          badges.fetchScrapReportWaitingCheck();
+          if (_isEdit) {
+            badges.fetchScrapReportRejected();
+          }
         }
         showSnackBarSuccess(
           context,

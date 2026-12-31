@@ -71,6 +71,7 @@ class AppMenuCatalog {
     String label, {
     Type? page,
     RxInt? badge,
+    bool includeInParentBadge = true,
     VoidCallback? onTap,
     PageRule? rule,
   }) => LeafMenuConfig(
@@ -78,6 +79,7 @@ class AppMenuCatalog {
     label: label,
     pageType: page,
     badge: badge,
+    includeInParentBadge: includeInParentBadge,
     onTap: onTap,
     rule: rule,
   );
@@ -277,8 +279,14 @@ class AppMenuCatalog {
   LeafMenuConfig boxProduction([PageRule? rule]) =>
       _leaf(Symbols.package_2, "Sản Xuất Công Đoạn 2", page: BoxProduction, rule: rule);
 
-  LeafMenuConfig scrapReport([PageRule? rule]) =>
-      _leaf(Symbols.delete_sweep, "Báo Cáo Phế Liệu", page: ScrapReportPaper, rule: rule);
+  LeafMenuConfig scrapReport([PageRule? rule]) => _leaf(
+    Symbols.delete_sweep,
+    "Báo Cáo Phế Liệu",
+    page: ScrapReportPaper,
+    badge: badges.numberScrapRejected,
+    includeInParentBadge: false,
+    rule: rule,
+  );
 
   // --- QC ---
   LeafMenuConfig waitingCheckPaper([PageRule? rule]) => _leaf(

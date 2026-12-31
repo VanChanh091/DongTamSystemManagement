@@ -2,7 +2,6 @@ import "package:dio/dio.dart";
 import "package:dongtam/data/models/qualityControl/qcWaitingCheck/qc_sample_submit_model.dart";
 import "package:dongtam/data/models/qualityControl/qc_shift.dart";
 import "package:dongtam/data/models/qualityControl/qcInspection/inspection_request_model.dart";
-import "package:dongtam/data/models/scrap/scrap_pallet_model.dart";
 import "package:dongtam/utils/handleError/dio_client.dart";
 import "package:dongtam/utils/helper/helper_service.dart";
 
@@ -122,18 +121,7 @@ class QualityControlService {
     );
   }
 
-  /// Xem trước bảng phân bổ phế liệu pallet theo từng máy (chưa lưu DB)
-  Future<ScrapPalletPreviewModel?> previewAllocateScrapPallet({
-    required int palletScrapId,
-  }) async {
-    return HelperService().fetchSingleData<ScrapPalletPreviewModel>(
-      endpoint: "qc/scrap-pallet/preview-allocate",
-      queryParameters: {"palletScrapId": palletScrapId},
-      parser: (json) => ScrapPalletPreviewModel.fromJson(json as Map<String, dynamic>),
-    );
-  }
-
-  /// Thực hiện phân bổ chính thức / phân bổ lại phiếu phế liệu pallet
+  /// QC xác nhận phân bổ phiếu phế liệu pallet (tính vào tỷ lệ phân bổ theo tháng)
   Future<bool> allocateScrapPallet({required int palletScrapId}) async {
     return HelperService().addItem(
       endpoint: "qc/scrap-pallet/allocate",

@@ -186,6 +186,9 @@ class _ScrapReportDialogState extends State<ScrapReportDialog> {
         Navigator.pop(context); // đóng dialog loading
 
         badgesController.fetchScrapReportWaitingCheck();
+        if (!isAdd) {
+          badgesController.fetchScrapReportRejected();
+        }
 
         // Thông báo thành công
         if (!mounted) return;

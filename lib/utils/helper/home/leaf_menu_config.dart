@@ -24,6 +24,7 @@ class LeafMenuConfig extends SidebarItem {
   final Type? pageType; // Null nếu là Action tùy chỉnh (như đổi màu, đăng xuất)
   final VoidCallback? onTap;
   final RxInt? badge;
+  final bool includeInParentBadge;
   final PageRule? rule;
 
   LeafMenuConfig({
@@ -32,6 +33,7 @@ class LeafMenuConfig extends SidebarItem {
     this.pageType,
     this.onTap,
     this.badge,
+    this.includeInParentBadge = true,
     this.rule,
   });
   bool get showBadge => badge != null;
@@ -85,7 +87,8 @@ class GroupMenuConfig {
     if (!_canAccessRule(rule, userController)) return 0;
 
     return items.fold(0, (sum, leaf) {
-      if (!leaf.isVisible(pageTypeMap: pageTypeMap, userController: userController)) {
+      if (!leaf.includeInParentBadge ||
+          !leaf.isVisible(pageTypeMap: pageTypeMap, userController: userController)) {
         return sum;
       }
       return sum + leaf.getBadgeValue();
@@ -131,7 +134,10 @@ class DepartmentMenuConfig extends SidebarItem {
         return sum + child.getBadgeValue(pageTypeMap: pageTypeMap, userController: userController);
       }
       if (child is LeafMenuConfig) {
-        if (!child.isVisible(pageTypeMap: pageTypeMap, userController: userController)) return sum;
+        if (!child.includeInParentBadge ||
+            !child.isVisible(pageTypeMap: pageTypeMap, userController: userController)) {
+          return sum;
+        }
         return sum + child.getBadgeValue();
       }
       return sum;

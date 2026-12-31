@@ -28,6 +28,9 @@ class BadgesController extends GetxController {
   RxInt numberBoxWaiting = 0.obs;
   RxInt numberScrapWaiting = 0.obs;
 
+  //scrap report rejected (shift + pallet)
+  RxInt numberScrapRejected = 0.obs;
+
   //delivery
   RxInt numberDeliveryRequest = 0.obs;
   RxInt numberPrepareGoods = 0.obs;
@@ -148,6 +151,12 @@ class BadgesController extends GetxController {
       numberScrapWaiting.value = 0;
     }
 
+    if (_userController.canView(departments: ["Production"], requireDept: true)) {
+      tasks.add(fetchScrapReportRejected());
+    } else {
+      numberScrapRejected.value = 0;
+    }
+
     //badge cho chuẩn bị hàng
     if (_userController.canView(
       departments: ["Delivery"],
@@ -265,6 +274,17 @@ class BadgesController extends GetxController {
     );
   }
 
+  Future<void> fetchScrapReportRejected() async {
+    if (!_userController.canView(departments: ["Production"], requireDept: true)) {
+      numberScrapRejected.value = 0;
+      return;
+    }
+    await fetchBadgeCount(
+      badgeCount: numberScrapRejected,
+      fetcher: () => BadgeService().countScrapRejected(),
+    );
+  }
+
   //hàm api để lấy đơn chờ giao hàng
   Future<void> fetchDeliveryRequest() async {
     await fetchBadgeCount(
@@ -326,6 +346,7 @@ class BadgesController extends GetxController {
     numberDeliveryRequest.value = 0;
     numberPrepareGoods.value = 0;
     numberScrapWaiting.value = 0;
+    numberScrapRejected.value = 0;
     numberDebtDeduction.value = 0;
     numberCreditRequest.value = 0;
     numberSaleManagerCreditRequest.value = 0;

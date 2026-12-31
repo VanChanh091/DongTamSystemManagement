@@ -21,6 +21,7 @@ import 'package:dongtam/utils/storage/sharedPreferences/column_width_table.dart'
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
+import 'package:syncfusion_flutter_core/theme.dart';
 import 'package:syncfusion_flutter_datagrid/datagrid.dart';
 
 class ScrapReportPaper extends StatefulWidget {
@@ -94,8 +95,6 @@ class _ScrapReportPaperState extends State<ScrapReportPaper>
     setState(() {
       futureScrap = ensureMinLoading(ScrapReportService().getScrapReportWaitingCheck());
       selectedScrapIds = [];
-      dataGridController.selectedRows = [];
-      dataGridController.selectedRow = null;
       dataGridController.selectedIndex = -1;
     });
   }
@@ -110,8 +109,6 @@ class _ScrapReportPaperState extends State<ScrapReportPaper>
       ),
     );
     selectedPalletReport = null;
-    palletGridController.selectedRows = [];
-    palletGridController.selectedRow = null;
     palletGridController.selectedIndex = -1;
   }
 
@@ -211,7 +208,16 @@ class _ScrapReportPaperState extends State<ScrapReportPaper>
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => _activeTab == 0 ? loadScrapReports() : loadPalletReports(),
+        onPressed: () {
+          if (Get.isRegistered<BadgesController>()) {
+            Get.find<BadgesController>().fetchScrapReportRejected();
+          }
+          if (_activeTab == 0) {
+            loadScrapReports();
+          } else {
+            loadPalletReports();
+          }
+        },
         child: const Icon(Icons.refresh),
       ),
     );
@@ -300,6 +306,9 @@ class _ScrapReportPaperState extends State<ScrapReportPaper>
                         );
                       },
                       onSuccess: () {
+                        if (Get.isRegistered<BadgesController>()) {
+                          Get.find<BadgesController>().fetchScrapReportRejected();
+                        }
                         setState(() => selectedScrapIds.clear());
                         loadScrapReports();
                       },
@@ -373,7 +382,9 @@ class _ScrapReportPaperState extends State<ScrapReportPaper>
                       },
                       onSuccess: () {
                         if (Get.isRegistered<BadgesController>()) {
-                          Get.find<BadgesController>().fetchScrapReportWaitingCheck();
+                          final badges = Get.find<BadgesController>();
+                          badges.fetchScrapReportWaitingCheck();
+                          badges.fetchScrapReportRejected();
                         }
                         loadPalletReports();
                       },
@@ -433,58 +444,61 @@ class _ScrapReportPaperState extends State<ScrapReportPaper>
         return ValueListenableBuilder<double>(
           valueListenable: _zoomNotifier,
           builder: (context, zoom, _) {
-            return SfDataGrid(
-              controller: dataGridController,
-              source: scrapReportDatasource,
-              isScrollbarAlwaysShown: true,
-              columnWidthMode: ColumnWidthMode.auto,
-              selectionMode: SelectionMode.single,
-              headerRowHeight: (35 * zoom).clamp(24.0, 60.0),
-              rowHeight: (40 * zoom).clamp(24.0, 60.0),
-              columns: ColumnWidthTable.applySavedWidths(
-                columns: columns,
-                widths: columnWidths,
-                zoom: zoom,
+            return SfDataGridTheme(
+              data: SfDataGridThemeData(selectionColor: Colors.blue.withValues(alpha: 0.3)),
+              child: SfDataGrid(
+                controller: dataGridController,
+                source: scrapReportDatasource,
+                isScrollbarAlwaysShown: true,
+                columnWidthMode: ColumnWidthMode.auto,
+                selectionMode: SelectionMode.single,
+                headerRowHeight: (35 * zoom).clamp(24.0, 60.0),
+                rowHeight: (40 * zoom).clamp(24.0, 60.0),
+                columns: ColumnWidthTable.applySavedWidths(
+                  columns: columns,
+                  widths: columnWidths,
+                  zoom: zoom,
+                ),
+                stackedHeaderRows: buildScrapReportSHR(themeController: themeController, zoom: zoom),
+
+                //auto resize
+                allowColumnsResizing: true,
+                columnResizeMode: ColumnResizeMode.onResize,
+
+                onColumnResizeStart: GridResizeHelper.onResizeStart,
+                onColumnResizeUpdate:
+                    (details) => GridResizeHelper.onResizeUpdate(
+                      details: details,
+                      columns: columns,
+                      setState: setState,
+                    ),
+                onColumnResizeEnd:
+                    (details) => GridResizeHelper.onResizeEnd(
+                      details: details,
+                      tableKey: 'scrapReport',
+                      columnWidths: columnWidths,
+                      setState: setState,
+                    ),
+
+                onSelectionChanged: (addedRows, removedRows) async {
+                  if (addedRows.isEmpty && removedRows.isEmpty) return;
+
+                  setState(() {
+                    // Lấy selection thật sự từ controller
+                    final selectedRows = dataGridController.selectedRows;
+
+                    selectedScrapIds =
+                        selectedRows.map((row) {
+                          final cell = row.getCells().firstWhere((c) => c.columnName == 'scrapId');
+                          return cell.value as int;
+                        }).toList();
+
+                    // cập nhật cho datasource
+                    scrapReportDatasource.selectedScrapIds = selectedScrapIds;
+                    scrapReportDatasource.notifyListeners();
+                  });
+                },
               ),
-              stackedHeaderRows: buildScrapReportSHR(themeController: themeController, zoom: zoom),
-
-              //auto resize
-              allowColumnsResizing: true,
-              columnResizeMode: ColumnResizeMode.onResize,
-
-              onColumnResizeStart: GridResizeHelper.onResizeStart,
-              onColumnResizeUpdate:
-                  (details) => GridResizeHelper.onResizeUpdate(
-                    details: details,
-                    columns: columns,
-                    setState: setState,
-                  ),
-              onColumnResizeEnd:
-                  (details) => GridResizeHelper.onResizeEnd(
-                    details: details,
-                    tableKey: 'scrapReport',
-                    columnWidths: columnWidths,
-                    setState: setState,
-                  ),
-
-              onSelectionChanged: (addedRows, removedRows) async {
-                if (addedRows.isEmpty && removedRows.isEmpty) return;
-
-                setState(() {
-                  // Lấy selection thật sự từ controller
-                  final selectedRows = dataGridController.selectedRows;
-
-                  selectedScrapIds =
-                      selectedRows.map((row) {
-                        final cell = row.getCells().firstWhere((c) => c.columnName == 'scrapId');
-                        return cell.value as int;
-                      }).toList();
-
-                  // cập nhật cho datasource
-                  scrapReportDatasource.selectedScrapIds = selectedScrapIds;
-                  scrapReportDatasource.notifyListeners();
-                });
-              },
             );
           },
         );
@@ -544,56 +558,59 @@ class _ScrapReportPaperState extends State<ScrapReportPaper>
             return Column(
               children: [
                 Expanded(
-                  child: SfDataGrid(
-                    controller: palletGridController,
-                    source: _cachedPalletDatasource!,
-                    isScrollbarAlwaysShown: true,
-                    columnWidthMode: ColumnWidthMode.fill,
-                    selectionMode: SelectionMode.single,
-                    headerRowHeight: (35 * zoom).clamp(24.0, 60.0),
-                    rowHeight: (40 * zoom).clamp(24.0, 60.0),
-                    columns: ColumnWidthTable.applySavedWidths(
-                      columns: palletColumns,
-                      widths: palletColumnWidths,
-                      zoom: zoom,
+                  child: SfDataGridTheme(
+                    data: SfDataGridThemeData(selectionColor: Colors.blue.withValues(alpha: 0.3)),
+                    child: SfDataGrid(
+                      controller: palletGridController,
+                      source: _cachedPalletDatasource!,
+                      isScrollbarAlwaysShown: true,
+                      columnWidthMode: ColumnWidthMode.fill,
+                      selectionMode: SelectionMode.single,
+                      headerRowHeight: (35 * zoom).clamp(24.0, 60.0),
+                      rowHeight: (40 * zoom).clamp(24.0, 60.0),
+                      columns: ColumnWidthTable.applySavedWidths(
+                        columns: palletColumns,
+                        widths: palletColumnWidths,
+                        zoom: zoom,
+                      ),
+                      allowColumnsResizing: true,
+                      columnResizeMode: ColumnResizeMode.onResize,
+                      onColumnResizeStart: GridResizeHelper.onResizeStart,
+                      onColumnResizeUpdate:
+                          (details) => GridResizeHelper.onResizeUpdate(
+                            details: details,
+                            columns: palletColumns,
+                            setState: setState,
+                          ),
+                      onColumnResizeEnd:
+                          (details) => GridResizeHelper.onResizeEnd(
+                            details: details,
+                            tableKey: 'scrapPallet',
+                            columnWidths: palletColumnWidths,
+                            setState: setState,
+                          ),
+                      onSelectionChanged: (addedRows, removedRows) {
+                        if (addedRows.isEmpty && removedRows.isEmpty) return;
+                        setState(() {
+                          final selectedRow = palletGridController.selectedRow;
+                          if (selectedRow == null) {
+                            selectedPalletReport = null;
+                          } else {
+                            final id =
+                                selectedRow
+                                    .getCells()
+                                    .firstWhere((c) => c.columnName == "palletScrapId")
+                                    .value as int;
+                            selectedPalletReport = pallets.firstWhereOrNull(
+                              (p) => p.palletScrapId == id,
+                            );
+                          }
+                          _cachedPalletDatasource?.selectedPalletScrapId =
+                              selectedPalletReport?.palletScrapId;
+                          _cachedPalletDatasource?.notifyListeners();
+                        });
+                      },
                     ),
-                    allowColumnsResizing: true,
-                    columnResizeMode: ColumnResizeMode.onResize,
-                    onColumnResizeStart: GridResizeHelper.onResizeStart,
-                    onColumnResizeUpdate:
-                        (details) => GridResizeHelper.onResizeUpdate(
-                          details: details,
-                          columns: palletColumns,
-                          setState: setState,
-                        ),
-                    onColumnResizeEnd:
-                        (details) => GridResizeHelper.onResizeEnd(
-                          details: details,
-                          tableKey: 'scrapPallet',
-                          columnWidths: palletColumnWidths,
-                          setState: setState,
-                        ),
-                    onSelectionChanged: (addedRows, removedRows) {
-                      if (addedRows.isEmpty && removedRows.isEmpty) return;
-                      setState(() {
-                        final selectedRow = palletGridController.selectedRow;
-                        if (selectedRow == null) {
-                          selectedPalletReport = null;
-                        } else {
-                          final id =
-                              selectedRow
-                                  .getCells()
-                                  .firstWhere((c) => c.columnName == "palletScrapId")
-                                  .value as int;
-                          selectedPalletReport = pallets.firstWhereOrNull(
-                            (p) => p.palletScrapId == id,
-                          );
-                        }
-                        _cachedPalletDatasource?.selectedPalletScrapId =
-                            selectedPalletReport?.palletScrapId;
-                        _cachedPalletDatasource?.notifyListeners();
-                      });
-                    },
                   ),
                 ),
                 PaginationControls(

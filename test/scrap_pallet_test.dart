@@ -1,23 +1,13 @@
+import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/scrap/scrap_pallet_model.dart";
 import "package:dongtam/data/models/synthetic/production/production_stage1_report_model.dart";
 import "package:dongtam/presentation/components/dialog/add/dialog_add_scrap_pallet.dart";
 import "package:dongtam/presentation/components/dialog/chart/production_chart_helper.dart";
-import "package:dongtam/presentation/components/dialog/other/dialog_preview_scrap_pallet_allocation.dart";
-import "package:dongtam/utils/handleError/api_exception.dart";
+import "package:dongtam/utils/helper/home/leaf_menu_config.dart";
 import "package:dongtam/utils/validation/validation_helper.dart";
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
-
-ScrapPalletReportModel _makePalletReport({String status = "confirmed"}) {
-  return ScrapPalletReportModel(
-    palletScrapId: 15,
-    dayCompleted: "2026-12-01",
-    qtyPalletScrap: 100,
-    status: status,
-    reportedBy: "Nguyễn Văn A",
-    reportedAt: DateTime(2026, 12, 1, 17, 30),
-  );
-}
+import "package:get/get.dart";
 
 void main() {
   group("ValidationHelper.validatePalletScrapQty", () {
@@ -46,7 +36,6 @@ void main() {
         "qtyPalletScrap": "120.50",
         "status": "pending",
         "reportedBy": "An",
-        "allocations": [],
       });
       expect(pending.qtyPalletScrap, 120.5);
       expect(pending.canEditOrDelete, isTrue);
@@ -58,7 +47,6 @@ void main() {
         "qtyPalletScrap": "50.00",
         "status": "rejected",
         "reportedBy": "An",
-        "allocations": [],
       });
       expect(rejected.canEditOrDelete, isTrue);
       expect(rejected.canAllocate, isFalse);
@@ -69,21 +57,11 @@ void main() {
         "qtyPalletScrap": "100.00",
         "status": "allocated",
         "reportedBy": "An",
-        "allocations": [
-          {
-            "allocationId": 10,
-            "palletScrapId": 2,
-            "dayCompleted": "2026-12-01",
-            "machine": "Máy 1800",
-            "paperUsedKg": "3000.00",
-            "allocationRatio": "100.00",
-            "allocatedScrapKg": "100.00",
-          },
-        ],
+        "allocatedBy": "QC 1",
       });
       expect(allocated.canEditOrDelete, isFalse);
-      expect(allocated.canAllocate, isTrue);
-      expect(allocated.allocations.first.paperUsedTon, 3.0);
+      expect(allocated.canAllocate, isFalse);
+      expect(allocated.allocatedBy, "QC 1");
     });
 
     test("ProductionReportModel tách palletScrapKg và biểu đồ chỉ hiện cho Theo Máy", () {
@@ -123,122 +101,6 @@ void main() {
     });
   });
 
-  group("ScrapPalletAllocationDialog widget tests", () {
-    testWidgets("hiển thị bảng preview phân bổ + dòng tổng và gọi allocateAction khi xác nhận", (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(1400, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      int? allocatedId;
-      bool onAllocatedCalled = false;
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: ScrapPalletAllocationDialog(
-              palletReport: _makePalletReport(status: "pending"),
-              isPreviewMode: true,
-              previewLoader: (_) async => ScrapPalletPreviewModel(
-                palletScrapId: 15,
-                dayCompleted: "2026-12-01",
-                qtyPalletScrap: 100,
-                status: "pending",
-                totalPaperUsedKg: 3000,
-                totalAllocationRatio: 100,
-                totalAllocatedScrapKg: 100,
-                allocations: const [
-                  ScrapPalletAllocationModel(
-                    allocationId: 0,
-                    palletScrapId: 15,
-                    dayCompleted: "2026-12-01",
-                    machine: "Máy 1350",
-                    paperUsedKg: 1000,
-                    allocationRatio: 33.34,
-                    allocatedScrapKg: 33.34,
-                  ),
-                  ScrapPalletAllocationModel(
-                    allocationId: 0,
-                    palletScrapId: 15,
-                    dayCompleted: "2026-12-01",
-                    machine: "Máy 1800",
-                    paperUsedKg: 2000,
-                    allocationRatio: 66.66,
-                    allocatedScrapKg: 66.66,
-                  ),
-                ],
-              ),
-              allocateAction: (id) async {
-                allocatedId = id;
-                return true;
-              },
-              onAllocated: () => onAllocatedCalled = true,
-            ),
-          ),
-        ),
-      );
-
-      await tester.pumpAndSettle();
-
-      expect(find.text("Máy 1350"), findsOneWidget);
-      expect(find.text("Máy 1800"), findsOneWidget);
-      expect(find.text("33.34%"), findsOneWidget);
-      expect(find.text("66.66%"), findsOneWidget);
-      expect(find.text("Tổng cộng"), findsOneWidget);
-
-      await tester.tap(find.text("Xác nhận phân bổ"));
-      await tester.pump();
-      // Đợi loading dialog tối thiểu 1s + timer auto-dismiss snackbar (2.5s)
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pumpAndSettle();
-      await tester.pump(const Duration(seconds: 3));
-      await tester.pumpAndSettle();
-
-      expect(allocatedId, 15);
-      expect(onAllocatedCalled, isTrue);
-    });
-
-    testWidgets("hiển thị thông báo lỗi và vô hiệu hóa nút xác nhận khi ngày chưa có dữ liệu SX", (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(1400, 900);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: ScrapPalletAllocationDialog(
-              palletReport: _makePalletReport(status: "pending"),
-              isPreviewMode: true,
-              previewLoader: (_) async {
-                throw ApiException(
-                  status: 400,
-                  errorCode: "NO_PRODUCTION_PAPER_USAGE",
-                  message:
-                      "Chưa có dữ liệu sản lượng giấy sử dụng trong ngày để phân bổ phế liệu pallet",
-                );
-              },
-            ),
-          ),
-        ),
-      );
-
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text("Chưa có dữ liệu sản lượng giấy sử dụng trong ngày để phân bổ phế liệu pallet"),
-        findsOneWidget,
-      );
-
-      final confirmButton = tester.widget<ElevatedButton>(
-        find.ancestor(of: find.text("Xác nhận phân bổ"), matching: find.byType(ElevatedButton)),
-      );
-      expect(confirmButton.onPressed, isNull);
-    });
-  });
-
   group("DialogAddScrapPallet widget tests", () {
     testWidgets("render gọn đẹp và chặn submit khi trống / 0 / số âm", (tester) async {
       tester.view.physicalSize = const Size(1280, 800);
@@ -264,6 +126,41 @@ void main() {
       await tester.tap(find.text("Lưu phiếu"));
       await tester.pump();
       expect(find.text("Khối lượng phế liệu pallet phải lớn hơn 0"), findsOneWidget);
+    });
+  });
+
+  group("LeafMenuConfig includeInParentBadge", () {
+    test("badge báo cáo phế liệu chỉ hiển thị ở mục con, không cộng lên mục cha Sản Xuất", () {
+      final userController = UserController()..role.value = "admin";
+      final rejectedBadge = 4.obs;
+      final otherBadge = 2.obs;
+
+      final scrapLeaf = LeafMenuConfig(
+        icon: Icons.delete,
+        label: "Báo Cáo Phế Liệu",
+        pageType: DialogAddScrapPallet,
+        badge: rejectedBadge,
+        includeInParentBadge: false,
+      );
+      final normalLeaf = LeafMenuConfig(
+        icon: Icons.list,
+        label: "Mục khác",
+        pageType: SizedBox,
+        badge: otherBadge,
+      );
+
+      final dept = DepartmentMenuConfig(
+        icon: Icons.factory,
+        label: "Sản Xuất",
+        children: [scrapLeaf, normalLeaf],
+      );
+
+      final pageMap = <Type, int>{DialogAddScrapPallet: 0, SizedBox: 1};
+
+      // Bản thân mục Báo Cáo Phế Liệu vẫn hiện badge = 4
+      expect(scrapLeaf.getBadgeValue(), 4);
+      // Mục cha Sản Xuất chỉ cộng các mục mặc định (2), không cộng scrapLeaf (4)
+      expect(dept.getBadgeValue(pageTypeMap: pageMap, userController: userController), 2);
     });
   });
 }

@@ -68,10 +68,13 @@ class ScrapPalletDataSource extends DataGridSource {
   DataGridRowAdapter? buildRow(DataGridRow row) {
     final palletScrapId = getCellValue<int>(row, "palletScrapId", 0);
     final isSelected = selectedPalletScrapId != null && selectedPalletScrapId == palletScrapId;
+    final statusCell = getCellValue<String>(row, "status", "");
 
     Color backgroundColor = Colors.transparent;
     if (isSelected) {
       backgroundColor = Colors.blue.withValues(alpha: 0.3);
+    } else if (statusCell == ScrapReportModel.statusRejected) {
+      backgroundColor = Colors.red.withValues(alpha: 0.3);
     }
 
     return DataGridRowAdapter(

@@ -3,7 +3,6 @@ import "package:dongtam/data/controller/theme_controller.dart";
 import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/scrap/scrap_pallet_model.dart";
 import "package:dongtam/data/models/scrap/scrap_report_model.dart";
-import "package:dongtam/presentation/components/dialog/other/dialog_preview_scrap_pallet_allocation.dart";
 import "package:dongtam/presentation/components/headerTable/other/header_table_scrap_pallet.dart";
 import "package:dongtam/presentation/components/headerTable/other/header_table_scrap_report.dart";
 import "package:dongtam/presentation/components/shared/animation/animated_button.dart";
@@ -160,8 +159,6 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport>
       ),
     );
     selectedPalletReport = null;
-    palletGridController.selectedRows = [];
-    palletGridController.selectedRow = null;
     palletGridController.selectedIndex = -1;
   }
 
@@ -208,7 +205,6 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport>
 
     selectedScrapIds.clear();
     dataGridController.selectedRows = [];
-    dataGridController.selectedRow = null;
     dataGridController.selectedIndex = -1;
   }
 
@@ -543,53 +539,15 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport>
     final selected = selectedPalletReport;
     final canAllocate = selected != null && selected.canAllocate;
     final canConfirmOrReject = selected != null && selected.isPending;
-    final canViewAllocation = selected != null && selected.isAllocated;
 
     return Row(
       children: [
         if (!userController.isReadOnly) ...[
           AnimatedButton(
-            onPressed:
-                canAllocate
-                    ? () {
-                      showDialog(
-                        barrierDismissible: false,
-                        context: context,
-                        builder:
-                            (_) => ScrapPalletAllocationDialog(
-                              palletReport: selected,
-                              isPreviewMode: true,
-                              onAllocated: () {
-                                badgesController.fetchScrapReportWaitingCheck();
-                                loadPalletReports();
-                              },
-                            ),
-                      );
-                    }
-                    : null,
-            label: (selected?.isAllocated ?? false) ? "Phân bổ lại" : "Phân bổ",
+            onPressed: canAllocate ? () => _handleAllocatePalletReport(selected) : null,
+            label: "Phân bổ",
             icon: Symbols.account_tree,
             backgroundColor: themeController.buttonColor,
-          ),
-          const SizedBox(width: 8),
-
-          AnimatedButton(
-            onPressed:
-                canViewAllocation
-                    ? () {
-                      showDialog(
-                        context: context,
-                        builder:
-                            (_) => ScrapPalletAllocationDialog(
-                              palletReport: selected,
-                              isPreviewMode: false,
-                            ),
-                      );
-                    }
-                    : null,
-            label: "Xem phân bổ",
-            icon: Icons.visibility_outlined,
-            backgroundColor: const Color(0xFF0EA5E9),
           ),
           const SizedBox(width: 8),
 
@@ -598,26 +556,6 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport>
             label: "Từ chối",
             icon: Icons.close,
             backgroundColor: Colors.red.shade600,
-          ),
-          const SizedBox(width: 8),
-        ] else ...[
-          AnimatedButton(
-            onPressed:
-                canViewAllocation
-                    ? () {
-                      showDialog(
-                        context: context,
-                        builder:
-                            (_) => ScrapPalletAllocationDialog(
-                              palletReport: selected,
-                              isPreviewMode: false,
-                            ),
-                      );
-                    }
-                    : null,
-            label: "Xem phân bổ",
-            icon: Icons.visibility_outlined,
-            backgroundColor: const Color(0xFF0EA5E9),
           ),
           const SizedBox(width: 8),
         ],
@@ -637,6 +575,43 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport>
         const SizedBox(width: 8),
       ],
     );
+  }
+
+  Future<void> _handleAllocatePalletReport(ScrapPalletReportModel selected) async {
+    final confirmed = await showConfirmDialog(
+      context: context,
+      title: "Phân bổ phiếu phế liệu pallet",
+      content:
+          "Xác nhận phân bổ phiếu phế liệu pallet này? Khối lượng sẽ được tính vào tỷ lệ phế liệu pallet trong tháng.",
+      confirmText: "Phân bổ",
+    );
+    if (!confirmed || !mounted) return;
+
+    try {
+      final ok = await runWithLoadingDialog<bool>(
+        context: context,
+        message: "Đang phân bổ...",
+        minDuration: const Duration(milliseconds: 500),
+        task:
+            () => QualityControlService().allocateScrapPallet(
+              palletScrapId: selected.palletScrapId,
+            ),
+      );
+
+      if (ok && mounted) {
+        showSnackBarSuccess(context, "Phân bổ phiếu phế liệu pallet thành công");
+        badgesController.fetchScrapReportWaitingCheck();
+        loadPalletReports();
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        showSnackBarError(context, e.message ?? "Có lỗi xảy ra, vui lòng thử lại");
+      }
+    } catch (_) {
+      if (mounted) {
+        showSnackBarError(context, "Đã xảy ra lỗi không mong muốn");
+      }
+    }
   }
 
   void _showRejectPalletDialog(ScrapPalletReportModel selected) {
@@ -693,6 +668,7 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport>
                     if (mounted) {
                       showSnackBarSuccess(context, "Từ chối phiếu phế liệu pallet thành công");
                       badgesController.fetchScrapReportWaitingCheck();
+                      badgesController.fetchScrapReportRejected();
                       reasonController.clear();
                       loadPalletReports();
                     }
@@ -1164,6 +1140,7 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport>
                               showSnackBarSuccess(context, "Từ chối báo cáo phế liệu thành công");
 
                               badgesController.fetchScrapReportWaitingCheck();
+                              badgesController.fetchScrapReportRejected();
                               loadScrapReports();
 
                               setState(() {

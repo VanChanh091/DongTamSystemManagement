@@ -144,13 +144,16 @@ class ScrapReportService {
     String? note,
   }) async {
     final body = {
-      "palletScrapId": palletScrapId,
       "dayCompleted": DateFormat("yyyy-MM-dd").format(dayCompleted),
       "qtyPalletScrap": qtyPalletScrap,
       "note": note?.trim() ?? "",
     };
 
-    return HelperService().updateItem(endpoint: "scrapReports/pallet", body: body);
+    return HelperService().updateItem(
+      endpoint: "scrapReports/pallet",
+      queryParameters: {"palletScrapId": palletScrapId},
+      body: body,
+    );
   }
 
   Future<bool> deleteScrapPalletReport({required int palletScrapId}) async {
