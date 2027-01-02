@@ -253,6 +253,20 @@ class _ScrapReportPaperState extends State<ScrapReportPaper>
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
+        AnimatedButton(
+          onPressed: () {
+            showDialog(
+              barrierDismissible: false,
+              context: context,
+              builder: (_) => ScrapReportDialog(onSubmit: loadScrapReports),
+            );
+          },
+          label: "Thêm Báo Cáo",
+          icon: Icons.add,
+          backgroundColor: const Color(0xFF16A34A),
+        ),
+        const SizedBox(width: 8),
+
         // update
         AnimatedButton(
           onPressed:

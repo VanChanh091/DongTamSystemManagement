@@ -83,52 +83,6 @@ class QualityControlService {
     );
   }
 
-  //==========================SCRAP REPORT=================================
-  Future<bool> handleUpdateScrapReport({
-    required List<int> scrapIds,
-    required String action,
-    String? status,
-    String? machine,
-    String? rejectReason,
-    DateTime? dayCompleted,
-    String? shiftProduction,
-  }) async {
-    final data = {
-      "scrapId": scrapIds,
-      "action": action,
-      if (status != null) "status": status,
-      if (machine != null) "machine": machine,
-      if (rejectReason != null) "rejectReason": rejectReason,
-      if (dayCompleted != null) "dayCompleted": dayCompleted.toIso8601String(),
-      if (shiftProduction != null) "shiftProduction": shiftProduction,
-    };
-
-    return HelperService().updateItem(endpoint: "qc/scrap-report", body: data);
-  }
-
-  //==========================SCRAP PALLET=================================
-  /// QC từ chối phiếu phế liệu pallet
-  Future<bool> rejectScrapPallet({
-    required int palletScrapId,
-    required String rejectReason,
-  }) async {
-    return HelperService().addItem(
-      endpoint: "qc/scrap-pallet/reject",
-      body: {
-        "palletScrapId": palletScrapId,
-        "rejectReason": rejectReason.trim(),
-      },
-    );
-  }
-
-  /// QC xác nhận phân bổ phiếu phế liệu pallet (tính vào tỷ lệ phân bổ theo tháng)
-  Future<bool> allocateScrapPallet({required int palletScrapId}) async {
-    return HelperService().addItem(
-      endpoint: "qc/scrap-pallet/allocate",
-      body: {"palletScrapId": palletScrapId},
-    );
-  }
-
   //==========================INSPECTION=================================
   Future<T?> getQcInspectionErr<T>({
     required String isPaper,

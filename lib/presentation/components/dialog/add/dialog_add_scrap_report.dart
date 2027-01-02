@@ -39,11 +39,11 @@ class _ScrapReportDialogState extends State<ScrapReportDialog> {
 
   final badgesController = Get.find<BadgesController>();
 
-  late String shiftProduction = "Ca 1";
+  String? shiftProduction;
   final List<String> itemShiftProduction = ["Ca 1", "Ca 2", "Ca 3"];
 
   //machine
-  late String machine = "Máy 1350";
+  String? machine;
   List<String> machineList = [];
   Map<String, int?> rawMachineMap = {};
 
@@ -90,24 +90,29 @@ class _ScrapReportDialogState extends State<ScrapReportDialog> {
       shiftManagementSelected = lastReporter ?? shiftManagementSelected;
       shiftProduction = _getLastShift(
         widget.initialData["shiftProduction"]?.toString(),
-        fallback: shiftProduction,
+        fallback: shiftProduction ?? "Ca 1",
       );
       dayCompleted = widget.initialData["dayCompleted"] ?? dayCompleted;
 
       _dayCompletedController.text =
           dayCompleted != null ? DateFormat("dd/MM/yyyy").format(dayCompleted!) : "";
+    } else {
+      // Chế độ thêm mới: mặc định ngày hôm nay, để trống Máy và Ca SX cho user tự chọn
+      dayCompleted = DateTime.now();
+      _dayCompletedController.text = DateFormat("dd/MM/yyyy").format(dayCompleted!);
     }
   }
 
   Future<void> _loadRawMachine() async {
     await loadMachineDropdown(
       context: context,
-      currentMachine: machine,
+      currentMachine: machine ?? "",
       onUpdate: (map, list, selected) {
         setState(() {
           rawMachineMap = map;
           machineList = list;
-          if (selected != null) {
+          // Chỉ tự đồng bộ máy khi đang sửa / có initialData; thêm mới để trống cho user chọn
+          if ((widget.scrapReport != null || widget.initialData != null) && selected != null) {
             machine = selected;
           }
         });
@@ -138,6 +143,13 @@ class _ScrapReportDialogState extends State<ScrapReportDialog> {
     if (!formKey.currentState!.validate()) {
       return;
     }
+    if (dayCompleted == null || machine == null || shiftProduction == null) {
+      return;
+    }
+
+    final selectedDay = dayCompleted!;
+    final selectedMachine = machine!;
+    final selectedShift = shiftProduction!;
 
     // Show loading
     showLoadingDialog(context);
@@ -159,25 +171,25 @@ class _ScrapReportDialogState extends State<ScrapReportDialog> {
         "qtyOther": double.tryParse(_qtyOtherController.trimmed) ?? 0,
       };
 
-      final String lastShiftProduction = _getLastShift(shiftProduction);
+      final String lastShiftProduction = _getLastShift(selectedShift);
 
       final bool success;
       if (isAdd) {
         success = await ScrapReportService().addScrapReport(
           scrapData: scrapData,
-          machine: machine,
+          machine: selectedMachine,
           shiftManagement: shiftManagementSelected ?? "",
           shiftProduction: lastShiftProduction,
-          dayCompleted: dayCompleted!,
+          dayCompleted: selectedDay,
         );
       } else {
         success = await ScrapReportService().updateScrapReport(
           scrapId: widget.scrapReport!.scrapId,
           updateScrapData: scrapData,
-          machine: machine,
+          machine: selectedMachine,
           shiftProduction: lastShiftProduction,
           shiftManagement: shiftManagementSelected ?? "",
-          dayCompleted: dayCompleted!,
+          dayCompleted: selectedDay,
         );
       }
 
@@ -423,9 +435,13 @@ class _ScrapReportDialogState extends State<ScrapReportDialog> {
                             child: ValidationHelper.dropdownForTypes(
                               items: machineList,
                               type: machine,
+                              hintText: "Chọn máy",
+                              validator:
+                                  (value) =>
+                                      (value == null || value.isEmpty) ? "Vui lòng chọn máy" : null,
                               onChanged: (value) {
                                 setState(() {
-                                  machine = value!;
+                                  machine = value;
                                 });
                               },
                             ),
@@ -437,9 +453,15 @@ class _ScrapReportDialogState extends State<ScrapReportDialog> {
                             child: ValidationHelper.dropdownForTypes(
                               items: itemShiftProduction,
                               type: shiftProduction,
+                              hintText: "Chọn ca SX",
+                              validator:
+                                  (value) =>
+                                      (value == null || value.isEmpty)
+                                          ? "Vui lòng chọn ca SX"
+                                          : null,
                               onChanged: (value) {
                                 setState(() {
-                                  shiftProduction = value!;
+                                  shiftProduction = value;
                                 });
                               },
                             ),
@@ -452,10 +474,10 @@ class _ScrapReportDialogState extends State<ScrapReportDialog> {
                   const SizedBox(width: 15),
                   AnimatedButton(
                     onPressed: () async {
-                      if (dayCompleted == null) {
+                      if (dayCompleted == null || machine == null || shiftProduction == null) {
                         showSnackBarError(
                           context,
-                          "Vui lòng chọn ngày sản xuất trước khi lọc đơn!",
+                          "Vui lòng chọn đầy đủ ngày sản xuất, máy và ca SX trước khi lọc đơn!",
                         );
                         return;
                       }
@@ -466,9 +488,9 @@ class _ScrapReportDialogState extends State<ScrapReportDialog> {
 
                       try {
                         final result = await ManufactureService().getPlanningPaper(
-                          machine: machine,
+                          machine: machine!,
                           dayCompleted: dayCompleted,
-                          shiftProduction: shiftProduction,
+                          shiftProduction: shiftProduction!,
                         );
 
                         setState(() {

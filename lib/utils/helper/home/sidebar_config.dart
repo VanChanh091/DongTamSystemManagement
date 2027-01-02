@@ -183,7 +183,7 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
         c.syntheticPlanning(),
         c.paperProduction(),
         c.boxProduction(),
-        c.scrapReport(),
+        c.waitingCheckScrap(PageRule.productionManager),
         c.historyProduction(),
         c.historyInbound(),
         c.historyInspection(),
@@ -200,7 +200,6 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
       children: [
         c.inspectionCheck(),
         waitingCheckGroup("Kiểm Hàng Nhập Kho"),
-        c.waitingCheckScrap(),
         GroupMenuConfig(
           icon: Icons.analytics_outlined,
           label: "Thống Kê",
@@ -234,6 +233,7 @@ List<SidebarItem> getSidebarConfigs(BadgesController badges, VoidCallback onChan
           label: "Hàng Chờ Sản Xuất",
           items: [c.paperProduction(), c.boxProduction()],
         ),
+        c.scrapReport(PageRule.storekeeper),
       ],
     ),
 

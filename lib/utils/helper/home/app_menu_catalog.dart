@@ -313,12 +313,10 @@ class AppMenuCatalog {
     rule: rule,
   );
 
-  // Lưu ý: chỗ này code cũ bạn đang gắn badge: badges.numberScrapWaiting (có vẻ bị copy nhầm từ trên)
   LeafMenuConfig inspectionCheck([PageRule? rule]) => _leaf(
     Symbols.precision_manufacturing,
     "Tiến Trình Sản Xuất",
     page: TopTabInspectionCheck,
-    badge: badges.numberScrapWaiting,
     rule: rule,
   );
 

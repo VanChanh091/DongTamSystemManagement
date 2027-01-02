@@ -1,9 +1,11 @@
 import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/scrap/scrap_pallet_model.dart";
 import "package:dongtam/data/models/synthetic/production/production_stage1_report_model.dart";
+import "package:dongtam/data/models/user/user_admin_model.dart";
 import "package:dongtam/presentation/components/dialog/add/dialog_add_scrap_pallet.dart";
 import "package:dongtam/presentation/components/dialog/chart/production_chart_helper.dart";
 import "package:dongtam/utils/helper/home/leaf_menu_config.dart";
+import "package:dongtam/utils/helper/home/page_rule.dart";
 import "package:dongtam/utils/validation/validation_helper.dart";
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -161,6 +163,125 @@ void main() {
       expect(scrapLeaf.getBadgeValue(), 4);
       // Mục cha Sản Xuất chỉ cộng các mục mặc định (2), không cộng scrapLeaf (4)
       expect(dept.getBadgeValue(pageTypeMap: pageMap, userController: userController), 2);
+    });
+  });
+
+  group("Storekeeper permission (PageRule.storekeeper & UserAdminModel)", () {
+    bool canView(UserController u) => u.canView(
+      departments: PageRule.storekeeper.departments,
+      permissions: PageRule.storekeeper.permissions,
+      requireDept: PageRule.storekeeper.requireDept,
+    );
+    bool canAccess(UserController u) => u.canAccess(
+      departments: PageRule.storekeeper.departments,
+      permissions: PageRule.storekeeper.permissions,
+      requireDept: PageRule.storekeeper.requireDept,
+    );
+
+    UserController makeUser({
+      required String role,
+      required String department,
+      List<String> permissions = const [],
+    }) =>
+        UserController()
+          ..role.value = role
+          ..department.value = department
+          ..permissions.value = permissions;
+
+    test("hiển thị nhãn Thủ Kho và phân quyền chính xác theo ma trận", () {
+      expect(UserAdminModel.formatPermissions(["storekeeper"]), "Thủ Kho");
+
+      final admin = makeUser(role: "admin", department: "Operation");
+      final auditor = makeUser(role: "auditor", department: "Operation");
+      final storekeeper = makeUser(
+        role: "user",
+        department: "Delivery",
+        permissions: ["storekeeper"],
+      );
+      final deliveryManager = makeUser(role: "manager", department: "Delivery");
+      final deliveryNoPerm = makeUser(
+        role: "user",
+        department: "Delivery",
+        permissions: ["delivery"],
+      );
+      final prodWithPerm = makeUser(
+        role: "user",
+        department: "Production",
+        permissions: ["storekeeper"],
+      );
+      final qcUser = makeUser(role: "user", department: "QC", permissions: ["QC"]);
+
+      expect(canView(admin), isTrue);
+      expect(canAccess(admin), isTrue);
+      expect(canView(auditor), isTrue);
+      expect(canAccess(auditor), isFalse);
+      expect(canView(storekeeper), isTrue);
+      expect(canAccess(storekeeper), isTrue);
+      expect(canView(deliveryManager), isTrue);
+      expect(canAccess(deliveryManager), isTrue);
+
+      expect(canView(deliveryNoPerm), isFalse);
+      expect(canAccess(deliveryNoPerm), isFalse);
+      expect(canView(prodWithPerm), isFalse);
+      expect(canAccess(prodWithPerm), isFalse);
+      expect(canView(qcUser), isFalse);
+      expect(canAccess(qcUser), isFalse);
+    });
+
+    test("PageRule.productionManager phân quyền đúng và badge dồn lên mục cha Sản Xuất", () {
+      bool canViewPm(UserController u) => u.canView(
+        departments: PageRule.productionManager.departments,
+        roles: PageRule.productionManager.roles,
+        requireDept: PageRule.productionManager.requireDept,
+      );
+      bool canAccessPm(UserController u) => u.canAccess(
+        departments: PageRule.productionManager.departments,
+        roles: PageRule.productionManager.roles,
+        requireDept: PageRule.productionManager.requireDept,
+      );
+
+      final admin = makeUser(role: "admin", department: "Operation");
+      final auditor = makeUser(role: "auditor", department: "Operation");
+      final prodManager = makeUser(role: "manager", department: "Production");
+      final prodUser = makeUser(role: "user", department: "Production", permissions: ["production"]);
+      final storekeeper = makeUser(
+        role: "user",
+        department: "Delivery",
+        permissions: ["storekeeper"],
+      );
+      final qcUser = makeUser(role: "user", department: "QC", permissions: ["QC"]);
+
+      expect(canViewPm(admin), isTrue);
+      expect(canAccessPm(admin), isTrue);
+      expect(canViewPm(auditor), isTrue);
+      expect(canAccessPm(auditor), isFalse);
+      expect(canViewPm(prodManager), isTrue);
+      expect(canAccessPm(prodManager), isTrue);
+
+      expect(canViewPm(prodUser), isFalse);
+      expect(canAccessPm(prodUser), isFalse);
+      expect(canViewPm(storekeeper), isFalse);
+      expect(canAccessPm(storekeeper), isFalse);
+      expect(canViewPm(qcUser), isFalse);
+      expect(canAccessPm(qcUser), isFalse);
+
+      // Badge của Phế Liệu Chờ Kiểm mặc định includeInParentBadge = true -> cộng lên mục cha Sản Xuất
+      final waitingScrapLeaf = LeafMenuConfig(
+        icon: Icons.delete_sweep,
+        label: "Phế Liệu Chờ Kiểm",
+        pageType: DialogAddScrapPallet,
+        badge: 7.obs,
+        rule: PageRule.productionManager,
+      );
+      final prodDept = DepartmentMenuConfig(
+        icon: Icons.precision_manufacturing,
+        label: "Sản Xuất",
+        children: [waitingScrapLeaf],
+      );
+      final pageMap = <Type, int>{DialogAddScrapPallet: 0};
+
+      expect(prodDept.getBadgeValue(pageTypeMap: pageMap, userController: prodManager), 7);
+      expect(prodDept.getBadgeValue(pageTypeMap: pageMap, userController: prodUser), 0);
     });
   });
 }

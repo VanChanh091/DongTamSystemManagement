@@ -145,13 +145,21 @@ class BadgesController extends GetxController {
       numberBoxWaiting.value = 0;
     }
 
-    if (_userController.canView(departments: ["QC"], requireDept: true)) {
+    if (_userController.canView(
+      departments: ["Production"],
+      roles: ["manager"],
+      requireDept: true,
+    )) {
       tasks.add(fetchScrapReportWaitingCheck());
     } else {
       numberScrapWaiting.value = 0;
     }
 
-    if (_userController.canView(departments: ["Production"], requireDept: true)) {
+    if (_userController.canView(
+      departments: ["Delivery"],
+      permissions: ["storekeeper"],
+      requireDept: true,
+    )) {
       tasks.add(fetchScrapReportRejected());
     } else {
       numberScrapRejected.value = 0;
@@ -268,14 +276,26 @@ class BadgesController extends GetxController {
   }
 
   Future<void> fetchScrapReportWaitingCheck() async {
+    if (!_userController.canView(
+      departments: ["Production"],
+      roles: ["manager"],
+      requireDept: true,
+    )) {
+      numberScrapWaiting.value = 0;
+      return;
+    }
     await fetchBadgeCount(
       badgeCount: numberScrapWaiting,
-      fetcher: () => BadgeService().countWaitingCheck("scrap"),
+      fetcher: () => BadgeService().countScrapPending(),
     );
   }
 
   Future<void> fetchScrapReportRejected() async {
-    if (!_userController.canView(departments: ["Production"], requireDept: true)) {
+    if (!_userController.canView(
+      departments: ["Delivery"],
+      permissions: ["storekeeper"],
+      requireDept: true,
+    )) {
       numberScrapRejected.value = 0;
       return;
     }

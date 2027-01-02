@@ -50,6 +50,7 @@ class _DialogPermissionRoleState extends State<DialogPermissionRole> {
     "accountant": "Kế toán",
     "design": "Thiết kế",
     "delivery": "Giao Hàng",
+    "storekeeper": "Thủ Kho",
     "read": "Chỉ đọc",
   };
 

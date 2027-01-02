@@ -13,7 +13,6 @@ import "package:dongtam/presentation/components/shared/planning/handle_request_c
 import "package:dongtam/presentation/components/shared/planning/widgets_planning.dart";
 import "package:dongtam/presentation/components/sources/other/scrap_pallet_data_source.dart";
 import "package:dongtam/presentation/components/sources/other/scrap_report_data_source.dart";
-import "package:dongtam/service/quality_control_service.dart";
 import "package:dongtam/service/scrap_report_service.dart";
 import "package:dongtam/utils/handleError/api_exception.dart";
 import "package:dongtam/utils/handleError/show_snack_bar.dart";
@@ -415,7 +414,7 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport>
                           orElse: () => throw Exception("Không tìm thấy báo cáo"),
                         );
 
-                        await QualityControlService().handleUpdateScrapReport(
+                        await ScrapReportService().handleUpdateScrapReport(
                           scrapIds: selectedScrapIds,
                           machine: machine,
                           dayCompleted: selectedScrap.dayCompleted,
@@ -593,7 +592,7 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport>
         message: "Đang phân bổ...",
         minDuration: const Duration(milliseconds: 500),
         task:
-            () => QualityControlService().allocateScrapPallet(
+            () => ScrapReportService().allocateScrapPallet(
               palletScrapId: selected.palletScrapId,
             ),
       );
@@ -660,7 +659,7 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport>
                   Navigator.pop(dialogContext);
 
                   try {
-                    await QualityControlService().rejectScrapPallet(
+                    await ScrapReportService().rejectScrapPallet(
                       palletScrapId: selected.palletScrapId,
                       rejectReason: reason,
                     );
@@ -1063,7 +1062,7 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport>
             );
 
             if (success) {
-              await QualityControlService().handleUpdateScrapReport(
+              await ScrapReportService().handleUpdateScrapReport(
                 scrapIds: selectedScrapIds,
                 action: "CONFIRM_OR_REJECT",
                 status: "confirmed",
@@ -1129,7 +1128,7 @@ class _WaitingCheckScrapReportState extends State<WaitingCheckScrapReport>
                           if (formKey.currentState!.validate()) {
                             Navigator.pop(context);
 
-                            await QualityControlService().handleUpdateScrapReport(
+                            await ScrapReportService().handleUpdateScrapReport(
                               scrapIds: [selectedScrapIds.first],
                               action: "CONFIRM_OR_REJECT",
                               status: "rejected",

@@ -163,6 +163,49 @@ class ScrapReportService {
     );
   }
 
+  // ==================== DUYỆT PHẾ LIỆU (QUẢN LÝ SẢN XUẤT) ====================
+  Future<bool> handleUpdateScrapReport({
+    required List<int> scrapIds,
+    required String action,
+    String? status,
+    String? machine,
+    String? rejectReason,
+    DateTime? dayCompleted,
+    String? shiftProduction,
+  }) async {
+    final data = {
+      "scrapId": scrapIds,
+      "action": action,
+      if (status != null) "status": status,
+      if (machine != null) "machine": machine,
+      if (rejectReason != null) "rejectReason": rejectReason,
+      if (dayCompleted != null) "dayCompleted": dayCompleted.toIso8601String(),
+      if (shiftProduction != null) "shiftProduction": shiftProduction,
+    };
+
+    return HelperService().updateItem(endpoint: "scrapReports/review", body: data);
+  }
+
+  Future<bool> rejectScrapPallet({
+    required int palletScrapId,
+    required String rejectReason,
+  }) async {
+    return HelperService().addItem(
+      endpoint: "scrapReports/pallet/reject",
+      body: {
+        "palletScrapId": palletScrapId,
+        "rejectReason": rejectReason.trim(),
+      },
+    );
+  }
+
+  Future<bool> allocateScrapPallet({required int palletScrapId}) async {
+    return HelperService().addItem(
+      endpoint: "scrapReports/pallet/allocate",
+      queryParameters: {"palletScrapId": palletScrapId},
+    );
+  }
+
   //export scrap reports
   Future<File?> exportExcelScrapReports({
     DateTime? fromDate,

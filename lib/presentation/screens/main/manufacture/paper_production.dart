@@ -2,7 +2,6 @@ import "package:dongtam/data/controller/theme_controller.dart";
 import "package:dongtam/data/controller/user_controller.dart";
 import "package:dongtam/data/models/planning/planning_paper_model.dart";
 import "package:dongtam/presentation/components/dialog/add/dialog_report_production.dart";
-import "package:dongtam/presentation/components/dialog/add/dialog_add_scrap_report.dart";
 import "package:dongtam/presentation/components/dialog/qc/dialog_inspection_check.dart";
 import "package:dongtam/presentation/components/headerTable/planning/header_table_machine_paper.dart";
 import "package:dongtam/presentation/components/shared/other/left_button_search.dart";
@@ -686,52 +685,6 @@ class _PaperProductionState extends State<PaperProduction> {
                                             ),
                                         onLoadPlanning: loadPlanning,
                                       );
-                                    } else if (value == "scrapReport") {
-                                      if (selectedPlanningIds.isEmpty) {
-                                        showSnackBarError(
-                                          context,
-                                          "Chưa chọn dòng để báo cáo phế liệu",
-                                        );
-                                        return;
-                                      }
-
-                                      final int selectedPlanningId = int.parse(
-                                        selectedPlanningIds.first,
-                                      );
-
-                                      final selectedPlanning = planningList.firstWhere(
-                                        (p) => p.planningId == selectedPlanningId,
-                                        orElse: () => throw Exception("Không tìm thấy kế hoạch"),
-                                      );
-
-                                      if (selectedPlanning.qtyProduced == null ||
-                                          selectedPlanning.qtyProduced! == 0) {
-                                        showSnackBarError(
-                                          context,
-                                          "Chưa có số lượng sản xuất, không thể báo cáo phế liệu",
-                                        );
-                                        return;
-                                      }
-
-                                      final existingData = {
-                                        "machine": selectedPlanning.chooseMachine,
-                                        "shiftManagement": selectedPlanning.shiftManagement,
-                                        "shiftProduction": selectedPlanning.shiftProduction,
-                                        "dayCompleted": selectedPlanning.dayCompleted,
-                                      };
-
-                                      showDialog(
-                                        barrierDismissible: false,
-                                        context: context,
-                                        builder:
-                                            (_) => ScrapReportDialog(
-                                              scrapReport: null,
-                                              initialData: existingData,
-                                              onSubmit: () {
-                                                loadPlanning();
-                                              },
-                                            ),
-                                      );
                                     } else if (value == "confirmFixErr") {
                                       await handlePlanningTask(
                                         context: context,
@@ -767,13 +720,6 @@ class _PaperProductionState extends State<PaperProduction> {
                                           child: ListTile(
                                             leading: Icon(Symbols.send),
                                             title: Text("Yêu Cầu Hoàn Thành"),
-                                          ),
-                                        ),
-                                        const PopupMenuItem<String>(
-                                          value: "scrapReport",
-                                          child: ListTile(
-                                            leading: Icon(Symbols.add),
-                                            title: Text("Báo Cáo Phế Liệu"),
                                           ),
                                         ),
                                         const PopupMenuItem<String>(

@@ -23,6 +23,16 @@ class PageRule {
     permissions: ["delivery"],
     requireDept: true,
   );
+  static const storekeeper = PageRule(
+    departments: ["Delivery"],
+    permissions: ["storekeeper"],
+    requireDept: true,
+  );
+  static const productionManager = PageRule(
+    departments: ["Production"],
+    roles: ["manager"],
+    requireDept: true,
+  );
   static const plan = PageRule(
     departments: ["Operation"],
     permissions: ["plan"],

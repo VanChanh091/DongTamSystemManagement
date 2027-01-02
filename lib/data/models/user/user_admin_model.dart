@@ -79,6 +79,7 @@ class UserAdminModel {
       "step2Production": "Công Đoạn 2",
       "QC": "Chất Lượng",
       "delivery": "Giao Hàng",
+      "storekeeper": "Thủ Kho",
       "read": "Chỉ đọc",
     };
 
